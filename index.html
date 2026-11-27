@@ -2174,7 +2174,7 @@
         #floatingSubpanel select { padding-right: 36px !important; background-position: right 10px center; }
         #floatingSubpanel .brush-tools-row, #floatingSubpanel .shape-buttons {
             display: grid !important;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
+            grid-template-columns: repeat(6, minmax(0, 1fr));
             gap: 6px !important;
         }
         #floatingSubpanel :is(.brush-tool-btn, .brush-color-display, .shape-btn) {
@@ -2647,6 +2647,7 @@
                             <button type="button" class="brush-tool-btn" id="brushEyedropperBtn" onclick="activateBrushEyedropper()" title="Conta-gotas"><span data-icon="palette"></span></button>
                             <button type="button" class="brush-tool-btn" id="eraserBtn" onclick="toggleEraser()" title="Borracha"><span data-icon="eraser"></span></button>
                             <button type="button" class="brush-tool-btn" id="undoBtn" onclick="undoLastEditAction()" disabled title="Desfazer"><span data-icon="undo" data-icon-size="14"></span></button>
+                            <button type="button" class="brush-tool-btn" id="redoBtn" onclick="redoLastEditAction()" disabled title="Refazer"><span data-icon="redo" data-icon-size="14"></span></button>
                             <button type="button" class="brush-tool-btn" onclick="resetBrushDrawing()" title="Limpar"><span data-icon="trash"></span></button>
                         </div>
                     </div>
@@ -2657,8 +2658,10 @@
                             <button class="shape-btn" onclick="setShapeMode('rectangle')" id="shapeRectBtn" title="Retângulo">▭</button>
                             <button class="shape-btn" onclick="setShapeMode('circle')" id="shapeCircleBtn" title="Círculo">○</button>
                             <button class="shape-btn" onclick="setShapeMode('line')" id="shapeLineBtn" title="Linha">╱</button>
+                            <button class="shape-btn" onclick="setShapeMode('solidRectangle')" id="shapeSolidRectBtn" title="Retângulo preenchido (arraste para definir o tamanho)">■</button>
                             <button class="shape-btn" onclick="toggleShapeFill()" id="shapeFillBtn" title="Preenchido/Contorno" style="font-size:11px; padding:0 6px;">■/□</button>
                         </div>
+                        <button type="button" id="shapePrivacyBtn" class="batch-action-btn" onclick="setShapeMode('privacy')" style="width:100%;margin-top:8px;"><span data-icon="pixelate" data-icon-size="17"></span>&nbsp; Ocultar dados (pixelizar)</button>
                     </div>
                 </div>
             </div>
@@ -2689,6 +2692,7 @@
                     <option value="contain" selected>Conter</option>
                     <option value="fill">Esticar</option>
                 </select>
+                <button type="button" id="applyFitToAll" class="batch-action-btn" onclick="applyAppearanceToBatch('fit')" style="display:flex;width:100%;margin-top:8px;padding:10px;background:#eef2ff;border-color:#c7d2fe;color:#343fa0;">Aplicar a todas as imagens</button>
                 <label for="bgMode" style="font-size:12px; font-weight:700; color:#191e31; display:block; margin:10px 0 6px;">Cor de fundo</label>
                 <select id="bgMode" class="control-select" onchange="updateFrameSettings()" style="width:100%; padding:8px 10px; font-size:13px;">
                     <option value="dominant">Automático</option>
@@ -2746,6 +2750,7 @@
                 <span data-icon="undo" data-icon-size="20"></span>
                 <span class="tooltip">Desfazer (Ctrl+Z)</span>
             </button>
+            <button class="edit-btn" id="ftRedoBtn" onclick="redoLastEditAction()" disabled aria-label="Refazer (Ctrl+Y)"><span data-icon="redo" data-icon-size="20"></span><span class="tooltip">Refazer (Ctrl+Y)</span></button>
             <button class="edit-btn" id="ftFrameBtn" onclick="cycleActiveFrame()" style="display:none;" aria-label="Trocar frame ativo">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/></svg>
                 <span class="tooltip">Próxima Imagem</span>
@@ -2796,6 +2801,8 @@
             barChart: '<path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/>',
             refresh: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>',
             undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a4 4 0 010 8h-1"/>',
+            redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9a4 4 0 000 8h1"/>',
+            pixelate: '<rect x="3" y="3" width="6" height="6"/><rect x="10" y="10" width="6" height="6"/><rect x="17" y="17" width="4" height="4"/><path d="M13 3h8v8M3 13v8h8"/>',
             palette: '<circle cx="13.5" cy="6.5" r="0.5"/><circle cx="17.5" cy="10.5" r="0.5"/><circle cx="8.5" cy="7.5" r="0.5"/><circle cx="6.5" cy="12.5" r="0.5"/><path d="M12 2a10 10 0 000 20 1.5 1.5 0 001.5-1.5c0-.4-.15-.76-.4-1.03-.24-.27-.4-.62-.4-1.02a1.5 1.5 0 011.5-1.5H16a5 5 0 005-5c0-5-4.48-9-9-9z"/>',
             eraser: '<path d="M20 20H8.5L3 14.5a1 1 0 010-1.41l9.5-9.5a1 1 0 011.41 0l6.09 6.09a1 1 0 010 1.41L13.5 18"/><path d="M6 12l6 6"/>',
             wrench: '<path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>',
@@ -4360,6 +4367,7 @@
                 return;
             }
             
+            pushEditHistory();
             const restoredImage = new Image();
             restoredImage.onload = function() {
                 frame.uploadedImage = restoredImage;
@@ -4414,6 +4422,7 @@
         }
 
         function resetResize() {
+            pushEditHistory();
             frames[activeFrameIndex].imageScale = 1.0;
             document.getElementById('resizeSlider').value = 100;
             document.getElementById('resizeValue').textContent = '100%';
@@ -4434,6 +4443,11 @@
 
         function setShapeMode(mode) {
             shapeMode = mode;
+            if (isEraserActive && mode === 'privacy') toggleEraser();
+            document.getElementById('shapeSolidRectBtn').classList.toggle('active', mode === 'solidRectangle');
+            const privacy = document.getElementById('shapePrivacyBtn');
+            privacy.setAttribute('aria-pressed', String(mode === 'privacy'));
+            privacy.style.background = mode === 'privacy' ? '#dce3ff' : '';
             
             document.getElementById('shapeBrushBtn').classList.toggle('active', mode === 'brush');
             document.getElementById('shapeRectBtn').classList.toggle('active', mode === 'rectangle');
@@ -4444,6 +4458,8 @@
             if (mode === 'rectangle') shapeName = 'Retângulo';
             else if (mode === 'circle') shapeName = 'Círculo';
             else if (mode === 'line') shapeName = 'Linha';
+            else if (mode === 'solidRectangle') shapeName = 'Retângulo preenchido';
+            else if (mode === 'privacy') shapeName = 'Ocultar dados (pixelizar)';
             
             showNotification(`Modo ${shapeName} selecionado`, 'info', 2000);
         }
@@ -4496,6 +4512,7 @@
 
         function toggleEraser() {
             isEraserActive = !isEraserActive;
+            if (isEraserActive && shapeMode === 'privacy') setShapeMode('brush');
             const eraserBtn = document.getElementById('eraserBtn');
             
             if (isEraserActive) {
@@ -4514,95 +4531,47 @@
         // pushEditHistory() logo ANTES de aplicar sua mudança, então desfazer sempre volta
         // um passo por vez — não a arte inteira ao estado original (isso é o botão "Cancelar").
         const MAX_EDIT_HISTORY = 5;
-        let editActionHistory = [];
-
+        let editActionHistory = [], redoActionHistory = [];
         function snapshotFrameState(index) {
-            const f = frames[index];
-            if (!f) return null;
-            return {
-                frameIndex: index,
-                uploadedImageSrc: f.uploadedImage ? f.uploadedImage.src : null,
-                offset: f.imageOffset ? { ...f.imageOffset } : { x: 0, y: 0 },
-                scale: f.imageScale,
-                fitMode: f.fitMode,
-                bgMode: f.bgMode,
-                customColor: f.customColor,
-                brushDataUrl: f.brushCanvas ? f.brushCanvas.toDataURL('image/png') : null
-            };
+            const f = frames[index]; if (!f) return null;
+            let brush = null;
+            if (f.brushCanvas) {
+                brush = document.createElement('canvas'); brush.width=f.brushCanvas.width; brush.height=f.brushCanvas.height;
+                brush.getContext('2d').drawImage(f.brushCanvas,0,0);
+            }
+            return {frameIndex:index, uploadedImage:f.uploadedImage, originalImage:f.originalImage,
+                dominantColor:f.dominantColor, offset:{...f.imageOffset}, scale:f.imageScale,
+                fitMode:f.fitMode,bgMode:f.bgMode,customColor:f.customColor,brush};
         }
-
-        function pushEditHistory() {
-            const snap = snapshotFrameState(activeFrameIndex);
-            if (!snap) return;
-            editActionHistory.push(snap);
-            if (editActionHistory.length > MAX_EDIT_HISTORY) editActionHistory.shift();
-            updateUndoButtonState();
+        function captureEditState(indices=[activeFrameIndex], batch=false) {
+            return {slots:indices.map(snapshotFrameState).filter(Boolean), batch:batch?pdfResults.map(result=>({result, state:{...result}})):null};
         }
-
-        function resetEditHistory() {
-            editActionHistory = [];
-            updateUndoButtonState();
+        function pushEditHistory(all=false) {
+            const snap=captureEditState(all===true?frames.map((_,i)=>i):[activeFrameIndex],all===true);
+            if (!snap.slots.length) return;
+            editActionHistory.push(snap); if(editActionHistory.length>MAX_EDIT_HISTORY)editActionHistory.shift();
+            redoActionHistory=[]; updateUndoButtonState();
         }
-
+        function resetEditHistory() { editActionHistory=[]; redoActionHistory=[]; updateUndoButtonState(); }
         function restoreFrameSnapshot(snap) {
-            const f = frames[snap.frameIndex];
-            if (!f) return;
-            f.imageOffset = { ...snap.offset };
-            f.imageScale = snap.scale;
-            f.fitMode = snap.fitMode;
-            f.bgMode = snap.bgMode;
-            f.customColor = snap.customColor;
-
-            function finish() {
-                renderFinalCanvas();
-                if (snap.frameIndex === activeFrameIndex) loadFrameSettings();
-            }
-            function restoreBrush() {
-                if (f.brushCanvas && snap.brushDataUrl) {
-                    const bctx = f.brushCanvas.getContext('2d');
-                    bctx.clearRect(0, 0, f.brushCanvas.width, f.brushCanvas.height);
-                    const bimg = new Image();
-                    bimg.onload = () => { bctx.drawImage(bimg, 0, 0); finish(); };
-                    bimg.onerror = finish;
-                    bimg.src = snap.brushDataUrl;
-                } else if (f.brushCanvas) {
-                    f.brushCanvas.getContext('2d').clearRect(0, 0, f.brushCanvas.width, f.brushCanvas.height);
-                    finish();
-                } else {
-                    finish();
-                }
-            }
-
-            if (f.uploadedImage && snap.uploadedImageSrc && f.uploadedImage.src !== snap.uploadedImageSrc) {
-                const img = new Image();
-                img.onload = () => { f.uploadedImage = img; restoreBrush(); };
-                img.onerror = restoreBrush;
-                img.src = snap.uploadedImageSrc;
-            } else {
-                restoreBrush();
-            }
+            const f=frames[snap.frameIndex]; if(!f)return;
+            Object.assign(f,{uploadedImage:snap.uploadedImage,originalImage:snap.originalImage,dominantColor:snap.dominantColor,
+                imageOffset:{...snap.offset},imageScale:snap.scale,fitMode:snap.fitMode,bgMode:snap.bgMode,customColor:snap.customColor,brushCanvas:snap.brush});
         }
-
-        function undoLastEditAction() {
-            if (!editActionHistory.length) {
-                showNotification('Nada para desfazer', 'info', 1800);
-                return;
-            }
-            const snap = editActionHistory.pop();
-            restoreFrameSnapshot(snap);
-            updateUndoButtonState();
-            showNotification(`Ação desfeita! (${editActionHistory.length} no histórico)`, 'success', 1800);
+        function transferEditHistory(from,to, message) {
+            if(!from.length||editingBusy||frameChangePending||isDrawingBrush||isDragging)return;
+            const snap=from.pop(); to.push(captureEditState(snap.slots.map(x=>x.frameIndex),!!snap.batch));
+            if(to.length>MAX_EDIT_HISTORY)to.shift();
+            snap.slots.forEach(restoreFrameSnapshot);
+            if(snap.batch)snap.batch.forEach(({result,state})=>Object.assign(result,state));
+            loadFrameSettings(); renderFinalCanvas(); updateUndoButtonState(); showNotification(message,'success',1800);
         }
-
-        function updateUndoButtonState() {
-            const hasHistory = editActionHistory.length > 0;
-            ['undoBtn', 'ftUndoBtn'].forEach(id => {
-                const btn = document.getElementById(id);
-                if (!btn) return;
-                btn.disabled = !hasHistory;
-                btn.style.opacity = hasHistory ? '1' : '0.5';
-                btn.style.cursor = hasHistory ? 'pointer' : 'not-allowed';
-            });
+        function undoLastEditAction(){transferEditHistory(editActionHistory,redoActionHistory,'Ação desfeita!');}
+        function redoLastEditAction(){transferEditHistory(redoActionHistory,editActionHistory,'Ação refeita!');}
+        function updateUndoButtonState(){
+            for(const [ids,enabled] of [[['undoBtn','ftUndoBtn'],!!editActionHistory.length],[['redoBtn','ftRedoBtn'],!!redoActionHistory.length]]){
+                for(const id of ids){const b=document.getElementById(id);if(!b)continue;b.disabled=!enabled;b.style.opacity=enabled?'1':'0.5';b.style.cursor=enabled?'pointer':'not-allowed';}
+            }
         }
 
         function getBrushCoordinates(e) {
@@ -4634,6 +4603,30 @@
             return { x: imgX, y: imgY };
         }
 
+        // Mosaic brush: paints opaque, downsampled pixels on the existing annotation layer.
+        // The source is not modified, so the effect can be undone/erased like other marks.
+        function drawPrivacyStroke(x1,y1,x2,y2){
+            const f=frames[activeFrameIndex], out=f.brushCanvas, ctx=out.getContext('2d');
+            const block=Math.max(12,Math.round(brushSize*.75)), radius=brushSize/2;
+            const left=Math.max(0,Math.floor((Math.min(x1,x2)-radius)/block)*block);
+            const top=Math.max(0,Math.floor((Math.min(y1,y2)-radius)/block)*block);
+            const right=Math.min(out.width,Math.ceil((Math.max(x1,x2)+radius)/block)*block);
+            const bottom=Math.min(out.height,Math.ceil((Math.max(y1,y2)+radius)/block)*block);
+            const w=right-left,h=bottom-top;if(w<=0||h<=0)return;
+            const small=document.createElement('canvas');small.width=Math.ceil(w/block);small.height=Math.ceil(h/block);
+            const sc=small.getContext('2d');sc.imageSmoothingEnabled=true;sc.imageSmoothingQuality='high';
+            sc.fillStyle='#fff';sc.fillRect(0,0,small.width,small.height);
+            sc.drawImage(f.uploadedImage,left,top,w,h,0,0,small.width,small.height);
+            const patch=document.createElement('canvas');patch.width=w;patch.height=h;const pc=patch.getContext('2d');
+            pc.imageSmoothingEnabled=false;pc.drawImage(small,0,0,w,h);pc.globalCompositeOperation='destination-in';
+            // Mask on separate canvas (a stroke alone would not clear pixels outside its path).
+            const mask=document.createElement('canvas');mask.width=w;mask.height=h;const mc=mask.getContext('2d');
+            mc.lineWidth=brushSize;mc.lineCap='round';mc.strokeStyle=mc.fillStyle='#000';mc.beginPath();
+            if(x1===x2&&y1===y2){mc.arc(x1-left,y1-top,radius,0,Math.PI*2);mc.fill();}
+            else{mc.moveTo(x1-left,y1-top);mc.lineTo(x2-left,y2-top);mc.stroke();}
+            pc.drawImage(mask,0,0);ctx.save();ctx.globalCompositeOperation='source-over';ctx.drawImage(patch,left,top);ctx.restore();renderFinalCanvas();
+        }
+
         function startBrushDrawing(e) {
             if (!isBrushModeActive || isBrushEyedropperActive) return;
             e.preventDefault();
@@ -4647,7 +4640,7 @@
             isDrawingBrush = true;
             shapeStartPoint = point;
             
-            if (shapeMode === 'brush') {
+            if ((shapeMode === 'brush' || shapeMode === 'privacy')) {
                 pushEditHistory();
                 drawBrushPoint(point.x, point.y);
                 lastBrushPoint = point;
@@ -4665,7 +4658,7 @@
             const point = getBrushCoordinates(e);
             if (!point) return;
             
-            if (shapeMode === 'brush') {
+            if ((shapeMode === 'brush' || shapeMode === 'privacy')) {
                 if (lastBrushPoint) {
                     drawBrushLine(lastBrushPoint.x, lastBrushPoint.y, point.x, point.y);
                 } else {
@@ -4684,14 +4677,14 @@
             const frame = frames[activeFrameIndex];
             const point = shapeStartPoint;
             
-            if (shapeMode !== 'brush' && point) {
+            if ((shapeMode !== 'brush' && shapeMode !== 'privacy') && point) {
                 const endPoint = getBrushCoordinates(e) || shapePreviewEndPoint || point;
                 if (endPoint) {
                     pushEditHistory();
                     drawShape(point.x, point.y, endPoint.x, endPoint.y);
                     showNotification('Forma desenhada com sucesso!', 'success');
                 }
-            } else if (shapeMode === 'brush') {
+            } else if ((shapeMode === 'brush' || shapeMode === 'privacy')) {
                 showNotification('Desenho concluído!', 'success', 2000);
             }
             
@@ -4704,6 +4697,7 @@
         }
 
         function drawBrushPoint(x, y) {
+            if (shapeMode === 'privacy') { drawPrivacyStroke(x,y,x,y); return; }
             const frame = frames[activeFrameIndex];
             const ctx = frame.brushCanvas.getContext('2d');
             
@@ -4717,6 +4711,7 @@
         }
 
         function drawBrushLine(x1, y1, x2, y2) {
+            if (shapeMode === 'privacy') { drawPrivacyStroke(x1,y1,x2,y2); return; }
             const frame = frames[activeFrameIndex];
             const ctx = frame.brushCanvas.getContext('2d');
             
@@ -4746,11 +4741,11 @@
             
             ctx.beginPath();
             
-            if (shapeMode === 'rectangle') {
+            if (shapeMode === 'rectangle' || shapeMode === 'solidRectangle') {
                 const width = x2 - x1;
                 const height = y2 - y1;
                 ctx.rect(x1, y1, width, height);
-                if (shapeFilled) ctx.fill(); else ctx.stroke();
+                if (shapeFilled || shapeMode === 'solidRectangle') ctx.fill(); else ctx.stroke();
             } else if (shapeMode === 'circle') {
                 const radius = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
                 ctx.arc(x1, y1, radius, 0, Math.PI * 2);
@@ -4766,7 +4761,8 @@
 
         function resetBrushDrawing() {
             const frame = frames[activeFrameIndex];
-            if (frame.brushCanvas) {
+            if (frame?.brushCanvas) {
+                pushEditHistory();
                 const ctx = frame.brushCanvas.getContext('2d');
                 ctx.clearRect(0, 0, frame.brushCanvas.width, frame.brushCanvas.height);
                 frame.brushHistory = [];
@@ -4961,13 +4957,15 @@
             const scaleX = drawInfo.width / frame.brushCanvas.width;
             const scaleY = drawInfo.height / frame.brushCanvas.height;
             
-            const canvasX1 = drawInfo.x + (startX * scaleX);
-            const canvasY1 = drawInfo.y + (startY * scaleY);
-            const canvasX2 = drawInfo.x + (endX * scaleX);
-            const canvasY2 = drawInfo.y + (endY * scaleY);
+            const previewCanvas=document.getElementById('canvas');
+            const rect=previewCanvas.getBoundingClientRect(), sx=rect.width/previewCanvas.width, sy=rect.height/previewCanvas.height;
+            const canvasX1 = (drawInfo.x + (startX * scaleX))*sx;
+            const canvasY1 = (drawInfo.y + (startY * scaleY))*sy;
+            const canvasX2 = (drawInfo.x + (endX * scaleX))*sx;
+            const canvasY2 = (drawInfo.y + (endY * scaleY))*sy;
             
             overlay.style.border = `2px dashed ${brushColor}`;
-            overlay.style.backgroundColor = isEraserActive ? 'rgba(255, 255, 255, 0.3)' : `${brushColor}40`;
+            overlay.style.backgroundColor = isEraserActive ? 'rgba(255, 255, 255, 0.3)' : shapeMode === 'solidRectangle' ? brushColor : `${brushColor}40`;
             
             if (shapeMode === 'circle') {
                 const radius = Math.sqrt(Math.pow(canvasX2 - canvasX1, 2) + Math.pow(canvasY2 - canvasY1, 2));
@@ -5916,14 +5914,15 @@
 
         async function applyAppearanceToBatch(kind) {
             if (editingBusy || frameChangePending || isProcessingPdf || !frames.length) return;
-            const useFrame = kind === 'frame';
+            const useFrame = kind === 'frame', useFit=kind==='fit';
+            const fit=frames[activeFrameIndex]?.fitMode || 'contain';
             const config = customFrameStash;
             const color = frames[activeFrameIndex]?.customColor;
-            if (useFrame ? !config : !/^#[0-9a-f]{6}$/i.test(color || '')) return;
-            const backgroundButton = useFrame ? null : document.getElementById('applyBackgroundToAll');
+            if (useFrame ? !config : !useFit && !/^#[0-9a-f]{6}$/i.test(color || '')) return;
+            const backgroundButton = useFrame ? null : document.getElementById(useFit?'applyFitToAll':'applyBackgroundToAll');
             if (backgroundButton) {
                 backgroundButton.disabled = true;
-                backgroundButton.textContent = 'Aplicando cor…';
+                backgroundButton.textContent = useFit?'Aplicando ajuste…':'Aplicando cor…';
             }
             editingBusy = true;
             const currentIndex = editingPdfResultIndex;
@@ -5943,7 +5942,7 @@
             function withAppearance(f, art) {
                 if (!areas.has(art)) areas.set(art, getTransparentArea(art));
                 return { ...f, rawFrameImage: art, frameOrientation: art.width > art.height ? 'horizontal' : 'vertical',
-                    transparentArea: areas.get(art), ...(!useFrame ? { bgMode: 'custom', customColor: color } : {}) };
+                    transparentArea: areas.get(art), ...(useFit ? {fitMode:fit} : !useFrame ? { bgMode: 'custom', customColor: color } : {}) };
             }
             try {
                 const patches = [];
@@ -5962,7 +5961,7 @@
                         const state = result.slotStates?.[j];
                         const f = current ? liveFrames[j] : {
                             ...createEmptyFrame(), uploadedImage,
-                            dominantColor: useFrame && (!state || state.bgMode === 'dominant') ? measureDominantColor(uploadedImage) : '#FFFFFF',
+                            dominantColor: (useFrame || useFit) && (!state || state.bgMode === 'dominant') ? measureDominantColor(uploadedImage) : '#FFFFFF',
                             ...(state ? { imageOffset: state.offset, imageScale: state.scale, fitMode: state.fitMode,
                                 bgMode: state.bgMode, customColor: state.customColor,
                                 brushCanvas: state.brushDataUrl ? await loadImageFromDataUrl(state.brushDataUrl) : null } : {})
@@ -5985,14 +5984,14 @@
                 }
                 if (editingPdfResultIndex !== currentIndex || batch.length !== pdfResults.length || batch.some((r, i) => r !== pdfResults[i])) return;
                 if (!useFrame) {
-                    pushEditHistory();
-                    frames.forEach(f => { f.bgMode = 'custom'; f.customColor = color; });
+                    pushEditHistory(true);
+                    frames.forEach(f => { if(useFit)f.fitMode=fit;else{f.bgMode='custom';f.customColor=color;} });
                     loadFrameSettings();
                 }
                 for (const { result, update } of patches) Object.assign(result, update);
                 renderFinalCanvas();
                 if (currentIndex === null) renderPdfResultsGrid();
-                showNotification(useFrame ? 'Moldura aplicada a todas as imagens de corpo.' : 'Cor aplicada a todas as imagens de corpo.', 'success');
+                showNotification(useFrame ? 'Moldura aplicada a todas as imagens de corpo.' : useFit?'Ajuste aplicado a todas as imagens de corpo.':'Cor aplicada a todas as imagens de corpo.', 'success');
             } catch (err) {
                 showNotification(err?.message || 'Não foi possível atualizar o lote.', 'error');
             } finally {
@@ -7212,16 +7211,16 @@
                 showNotification('Modo de edição cancelado', 'info', 2000);
             }
             
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+            if ((e.ctrlKey || e.metaKey) && ['z','y'].includes(e.key.toLowerCase())) {
                 const target = e.target;
-                const isTyping = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+                const isTyping = target && ((target.tagName === 'INPUT' && !['range','button','checkbox','radio'].includes(target.type)) || target.tagName === 'TEXTAREA' || target.isContentEditable);
                 if (isTyping) return;
 
                 // Ctrl+Z desfaz a última ação (mover/cortar/redimensionar/pincel/ajuste),
                 // não a edição inteira — para isso existe o botão "Cancelar"
                 if (editingPdfResultIndex !== null) {
                     e.preventDefault();
-                    undoLastEditAction();
+                    if(e.key.toLowerCase()==='y'||e.shiftKey)redoLastEditAction();else undoLastEditAction();
                 }
             }
         });
@@ -8607,10 +8606,10 @@
         #bfCoverStudio .bfc-actions { display:flex; flex-wrap:wrap; gap:6px; }
         #bfCoverStudio #bfStudioMessage { flex:1 1 220px; font-size:13px; color:#646c83; }
         @media(max-width:850px) { #bfCoverStudio .bfc-layout { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-auto-rows:max-content; overflow:auto; align-items:start; align-content:start; } #bfCoverStudio .bfc-workspace { grid-row:1; grid-column:1/-1; min-height:260px; } #bfCoverStudio .bfc-canvas-wrap { height:min(40vh,340px); flex:none; } #bfCoverStudio .bfc-panel { overflow:visible; min-height:auto; } #bfCoverStudio #bfStudioPeople { flex:none; max-height:230px; } }
-        @media(max-width:480px) { #bfCoverStudio .bfc-layout { grid-template-columns:minmax(0,1fr); } #bfCoverStudio .bfc-header,#bfCoverStudio .bfc-footer { padding:10px 12px; } #bfCoverStudio .bfc-header .bfc-primary { padding:9px 11px; } #bfCoverStudio .bfc-subtitle { display:none; } #bfCoverStudio .bfc-header .bfc-actions { gap:5px; } }
+        @media(max-width:480px) { #bfCoverStudio .bfc-layout { grid-template-columns:minmax(0,1fr); } #bfCoverStudio .bfc-header,#bfCoverStudio .bfc-footer { padding:10px 12px; } #bfCoverStudio .bfc-header .bfc-primary { padding:9px 11px; } #bfCoverStudio .bfc-subtitle { display:none; } #bfCoverStudio .bfc-header .bfc-actions { gap:5px; flex-wrap:wrap; } }
     </style>
     <dialog id="bfCoverStudio" aria-labelledby="bfStudioTitle">
-        <div class="bfc-header"><div class="bfc-heading"><h2 id="bfStudioTitle">Gerar capa</h2><span class="bfc-subtitle">Monte sua capa com fundos e PNGs.</span></div><div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioCancel">Cancelar</button><button type="button" class="bfc-btn bfc-primary" id="bfStudioSave" disabled>Salvar capa</button><button type="button" class="bfc-btn" id="bfStudioClose" aria-label="Fechar e salvar editor" title="Fechar e salvar">✕</button></div></div>
+        <div class="bfc-header"><div class="bfc-heading"><h2 id="bfStudioTitle">Gerar capa</h2><span class="bfc-subtitle">Monte sua capa com fundos e PNGs.</span></div><div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioUndo" title="Desfazer (Ctrl+Z / ⌘Z)" aria-label="Desfazer" disabled>↶</button><button type="button" class="bfc-btn" id="bfStudioRedo" title="Refazer (Ctrl+Y / Ctrl+Shift+Z)" aria-label="Refazer" disabled>↷</button><button type="button" class="bfc-btn" id="bfStudioCancel">Cancelar</button><button type="button" class="bfc-btn bfc-primary" id="bfStudioSave" disabled>Salvar capa</button><button type="button" class="bfc-btn" id="bfStudioClose" aria-label="Fechar e salvar editor" title="Fechar e salvar">✕</button></div></div>
         <div class="bfc-layout">
             <aside class="bfc-panel bfc-library">
                 <h3>Fundos dos portais</h3>
@@ -8672,6 +8671,14 @@
         const bgNames = Array.from({length:5}, (_,i) => `fundo-${String(i+1).padStart(2,'0')}.png`);
         let bg = null, layers = [], selected = null, drag = null, session = 0, bgRequest = 0, saving = false, pending = 0, libraryRequest = 0, pastedCount = 0, aiBusy = false, aiAbort = null;
         const msg = value => { $('bfStudioMessage').textContent = value; };
+        let studioUndo=[],studioRedo=[],studioPreviousPortal='';
+        function studioState(){return {bg,layers:layers.map(l=>({...l})),selected:layers.indexOf(selected),width:canvas.width,height:canvas.height,portal:$('bfStudioPortal').value};}
+        function studioHistoryButtons(){const blocked=saving||pending>0||!!drag;$('bfStudioUndo').disabled=blocked||!studioUndo.length;$('bfStudioRedo').disabled=blocked||!studioRedo.length;}
+        function rememberStudio(before=studioState()){studioUndo.push(before);if(studioUndo.length>30)studioUndo.shift();studioRedo=[];studioHistoryButtons();}
+        function restoreStudio(from,to){if(!from.length||saving||pending||drag)return;to.push(studioState());const state=from.pop();bg=state.bg;layers=state.layers.map(l=>({...l}));selected=layers[state.selected]||null;canvas.width=state.width;canvas.height=state.height;if($('bfStudioPortal').value!==state.portal){$('bfStudioPortal').value=state.portal;studioPreviousPortal=state.portal;loadBackgrounds();}for(const b of $('bfStudioBackgrounds').querySelectorAll('button'))b.setAttribute('aria-pressed',String(!!bg&&b.querySelector('img')?.src===bg.src));sync();msg('Histórico da capa atualizado.');}
+        $('bfStudioUndo').onclick=()=>restoreStudio(studioUndo,studioRedo);
+        $('bfStudioRedo').onclick=()=>restoreStudio(studioRedo,studioUndo);
+        
         function load(src) { return new Promise((resolve,reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('Imagem não encontrada ou inválida.')); img.src = src; }); }
         function fileImage(file) { const url = URL.createObjectURL(file); return load(url).finally(() => URL.revokeObjectURL(url)); }
         function layerSize(l, c=canvas) { const factor = Math.min(c.width/l.img.naturalWidth,c.height/l.img.naturalHeight)*l.scale/100; return [l.img.naturalWidth*factor,l.img.naturalHeight*factor]; }
@@ -8690,7 +8697,7 @@
             }
         }
         function handleUnit(){const rect=canvas.getBoundingClientRect();return canvas.width/(rect.width||canvas.width);}
-        function draw() { paint(canvas,ctx,true); $('bfStudioSize').textContent = bg ? `${canvas.width} × ${canvas.height} px` : 'Selecione um fundo para definir o tamanho da capa.'; $('bfStudioSave').disabled=!bg||saving||pending>0; }
+        function draw() { paint(canvas,ctx,true); $('bfStudioSize').textContent = bg ? `${canvas.width} × ${canvas.height} px` : 'Selecione um fundo para definir o tamanho da capa.'; $('bfStudioSave').disabled=!bg||saving||pending>0; studioHistoryButtons(); }
         function sync() {
             const list=$('bfStudioLayers'); list.replaceChildren();
             for(const l of [...layers].reverse()) { const b=document.createElement('button'); b.type='button'; b.className='bfc-btn bfc-layer'; b.textContent=l.name; b.title=l.name; b.setAttribute('aria-pressed',String(l===selected)); b.onclick=()=>{ selected=l; sync(); }; list.append(b); }
@@ -8701,8 +8708,8 @@
             $('bfStudioScaleLabel').textContent=selected?`${selected.scale}%`:''; $('bfStudioRotationLabel').textContent=selected?`${selected.angle}°`:'';
             draw();
         }
-        function setBackground(img, button) { bg=img; canvas.width=img.naturalWidth; canvas.height=img.naturalHeight; for(const b of $('bfStudioBackgrounds').querySelectorAll('button')) b.setAttribute('aria-pressed',String(b===button)); draw(); msg('Fundo selecionado. Adicione ou ajuste os PNGs.'); }
-        function addLayer(img,name) { const l={img,name,x:.5,y:.5,scale:layers.length?45:85,angle:0,flip:false}; layers.push(l); selected=l; sync(); msg('PNG adicionado. Arraste para posicionar.'); }
+        function setBackground(img, button) { rememberStudio(); bg=img; canvas.width=img.naturalWidth; canvas.height=img.naturalHeight; for(const b of $('bfStudioBackgrounds').querySelectorAll('button')) b.setAttribute('aria-pressed',String(b===button)); draw(); msg('Fundo selecionado. Adicione ou ajuste os PNGs.'); }
+        function addLayer(img,name) { rememberStudio(); const l={img,name,x:.5,y:.5,scale:layers.length?45:85,angle:0,flip:false}; layers.push(l); selected=l; sync(); msg('PNG adicionado. Arraste para posicionar.'); }
         function populate(container, status, paths, isBackground, ticket) {
             container.replaceChildren(); status.textContent='Carregando…'; let found=0, remaining=paths.length;
             const current=()=>dialog.open&&(isBackground?ticket===libraryRequest:ticket===session);
@@ -8716,13 +8723,13 @@
             }
         }
         function loadBackgrounds() { const portal=$('bfStudioPortal').value; const t=++libraryRequest; populate($('bfStudioBackgrounds'),$('bfStudioBgStatus'),bgNames.map((n,i)=>({src:`${root}${portal}-${n}`,label:`Fundo ${String(i+1).padStart(2,'0')}`})),true,t); }
-        function reset() { aiAbort?.abort(); aiAbort=null; aiBusy=false; $('bfStudioRemoveBg').textContent='✦ Remover fundo com IA'; $('bfStudioAiSettings').hidden=true; $('bfStudioAiToken').value=''; bg=null; layers=[]; selected=null; drag=null; saving=false; pending=0; pastedCount=0; canvas.width=1200; canvas.height=675; sync(); }
+        function reset() { studioUndo=[];studioRedo=[];aiAbort?.abort(); aiAbort=null; aiBusy=false; $('bfStudioRemoveBg').textContent='✦ Remover fundo com IA'; $('bfStudioAiSettings').hidden=true; $('bfStudioAiToken').value=''; bg=null; layers=[]; selected=null; drag=null; saving=false; pending=0; pastedCount=0; canvas.width=1200; canvas.height=675; sync(); }
         window.openBfCoverStudio=()=>{
             if(dialog.open)return;
             ++session; ++bgRequest; reset();
             const select=$('bfStudioPortal'); select.replaceChildren();
             for(const key of Object.keys(PORTALS)) { const option=document.createElement('option'); option.value=key; option.textContent=document.querySelector(`.portal-btn[data-portal="${key}"]`)?.textContent.trim()||key; select.append(option); }
-            select.value=activePortal; msg('Escolha um fundo e adicione pessoas ou outros PNGs.'); dialog.showModal();
+            select.value=activePortal;studioPreviousPortal=activePortal; msg('Escolha um fundo e adicione pessoas ou outros PNGs.'); dialog.showModal();
             loadBackgrounds(); populate($('bfStudioPeople'),$('bfStudioPeopleStatus'),names.map((n,i)=>({src:`${root}${n}`,label:`Pessoa ${String(i+1).padStart(2,'0')}`})),false,session);
         };
         function close() { if(saving)return; if(aiBusy){msg('Aguarde a remoção de fundo antes de fechar.');return;} ++session; ++bgRequest; ++libraryRequest; dialog.close(); reset(); }
@@ -8744,6 +8751,8 @@
         // Impede que os atalhos da edição de molduras atuem enquanto este modal está aberto.
         dialog.addEventListener('keydown',e=>e.stopPropagation());
         document.addEventListener('keydown',e=>{
+            const historyKey=(e.ctrlKey||e.metaKey)&&!e.altKey&&['z','y'].includes(e.key.toLowerCase());
+            if(dialog.open&&!$('bfStock')?.open&&historyKey){const t=e.target;if(t?.isContentEditable||t?.closest('textarea,input:not([type=range]):not([type=file]):not([type=button])'))return;e.preventDefault();e.stopImmediatePropagation();if(e.key.toLowerCase()==='y'||e.shiftKey)restoreStudio(studioRedo,studioUndo);else restoreStudio(studioUndo,studioRedo);return;}
             const orderKey=!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='['||e.key===']');
             if(!dialog.open||$('bfStock')?.open||(!orderKey&&!['Escape','Delete','Backspace'].includes(e.key)))return;
             e.stopImmediatePropagation();
@@ -8755,7 +8764,7 @@
             if(orderKey)reorder(e.key==='['?-1:1);
             else removeSelected();
         },true);
-        $('bfStudioPortal').onchange=()=>{ ++bgRequest; bg=null; draw(); loadBackgrounds(); msg('Escolha o fundo do portal selecionado.'); };
+        $('bfStudioPortal').onchange=()=>{ const state=studioState();state.portal=studioPreviousPortal;rememberStudio(state);studioPreviousPortal=$('bfStudioPortal').value;++bgRequest; bg=null; draw(); loadBackgrounds(); msg('Escolha o fundo do portal selecionado.'); };
         $('bfStudioBgUploadBtn').onclick=()=>$('bfStudioBgUpload').click();
         $('bfStudioPngBtn').onclick=()=>$('bfStudioPngUpload').click();
         // Imagens da área de transferência viram camadas, sem substituir a capa ou o fundo.
@@ -8803,12 +8812,16 @@
         },true);
         $('bfStudioBgUpload').onchange=async e=>{ const file=e.target.files[0]; e.target.value=''; if(!file)return; const t=session, r=++bgRequest; pending++;draw();try { const img=await fileImage(file); if(t===session&&r===bgRequest&&dialog.open)setBackground(img,null); } catch { if(t===session&&r===bgRequest)msg('Não foi possível abrir o fundo.'); } finally { if(t===session){pending--;draw();} } };
         $('bfStudioPngUpload').onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; const t=session; if(!files.length)return; pending++; draw(); let failed=0; try { for(const file of files) { if(t!==session||!dialog.open)return; if(!/\.(png|jpe?g|webp)$/i.test(file.name)&&!['image/png','image/jpeg','image/webp'].includes(file.type)){failed++;continue;} try{const img=await fileImage(file); if(t!==session||!dialog.open)return; addLayer(img,file.name);}catch{failed++;} } if(failed&&t===session)msg(`${failed} arquivo(s) inválido(s). Envie PNG, JPG ou WebP válidos.`); } finally { if(t===session){pending--; draw();} } };
-        $('bfStudioScale').oninput=e=>{if(selected){selected.scale=+e.target.value; sync();}};
-        $('bfStudioRotation').oninput=e=>{if(selected){selected.angle=+e.target.value; sync();}};
-        $('bfStudioMirror').onclick=()=>{if(selected){selected.flip=!selected.flip;draw();}};
-        function reorder(delta){if(!selected)return;const i=layers.indexOf(selected),j=i+delta;if(j<0||j>=layers.length)return;[layers[i],layers[j]]=[layers[j],layers[i]];sync();}
+        for(const [id,prop] of [['bfStudioScale','scale'],['bfStudioRotation','angle']]){
+            const el=$(id);let recorded=false;
+            el.onpointerdown=()=>{recorded=false;};
+            el.oninput=e=>{if(selected){if(!recorded){rememberStudio();recorded=true;}selected[prop]=+e.target.value;sync();}};
+            el.onchange=()=>{recorded=false;};el.onblur=()=>{recorded=false;};
+        }
+        $('bfStudioMirror').onclick=()=>{if(selected){rememberStudio();selected.flip=!selected.flip;draw();}};
+        function reorder(delta){if(!selected)return;const i=layers.indexOf(selected),j=i+delta;if(j<0||j>=layers.length)return;rememberStudio();[layers[i],layers[j]]=[layers[j],layers[i]];sync();}
         $('bfStudioUp').onclick=()=>reorder(1); $('bfStudioDown').onclick=()=>reorder(-1);
-        function removeSelected(){if(!selected||saving)return;const name=selected.name;if(drag?.l===selected){drag=null;canvas.style.cursor='grab';}layers=layers.filter(l=>l!==selected);selected=layers.at(-1)||null;sync();msg(`${name} removido da capa.`);}
+        function removeSelected(){if(!selected||saving)return;rememberStudio();const name=selected.name;if(drag?.l===selected){drag=null;canvas.style.cursor='grab';}layers=layers.filter(l=>l!==selected);selected=layers.at(-1)||null;sync();msg(`${name} removido da capa.`);}
         $('bfStudioRemove').onclick=removeSelected;
         // Remoção de fundo Magnific: somente a camada selecionada, via Worker protegido.
         const aiUrl='https://beframe-magnific.mharlon-saramela.workers.dev/remove-background', tokenKey='bfStudioMagnificAccessV2';
@@ -8876,7 +8889,7 @@
                 }
                 if(t!==session||!dialog.open||!layers.includes(l))return;
                 if(drag?.l===l){drag=null;canvas.style.cursor='grab';}
-                l.img=finalImg;sync();msg(cached?'Recorte recuperado sem nova chamada à API.':'Fundo removido com IA. A camada foi atualizada.');
+                rememberStudio();l.img=finalImg;sync();msg(cached?'Recorte recuperado sem nova chamada à API.':'Fundo removido com IA. A camada foi atualizada.');
             }catch(e){if(t===session&&dialog.open)msg(e.name==='AbortError'?'Processamento interrompido. A imagem original foi mantida.':`${e.message||'Falha na remoção.'} A imagem original foi mantida.`);}
             finally{clearTimeout(timer);if(t===session){aiAbort=null;aiBusy=false;pending--;$('bfStudioRemoveBg').textContent='✦ Remover fundo com IA';sync();}}
         }
@@ -8893,12 +8906,13 @@
             if(e.button!==0||drag||saving)return;const [x,y]=point(e),h=handleAt(x,y);
             if(h){const l=selected,op=corners(l).find(k=>k.sx===-h.sx&&k.sy===-h.sy),vx=h.x-op.x,vy=h.y-op.y;drag={kind:'resize',l,id:e.pointerId,op,vx,vy,scale:l.scale,px:x-h.x,py:y-h.y};canvas.style.cursor=resizeCursor(h);}
             else {const l=[...layers].reverse().find(l=>hit(l,x,y));if(!l){selected=null;sync();return;}selected=l;drag={kind:'move',l,id:e.pointerId,dx:x/canvas.width-l.x,dy:y/canvas.height-l.y};canvas.style.cursor='grabbing';}
-            canvas.setPointerCapture(e.pointerId);sync();e.preventDefault();
+            drag.before=studioState();drag.changed=false;canvas.setPointerCapture(e.pointerId);sync();e.preventDefault();
         });
         canvas.addEventListener('pointermove',e=>{
             const [x,y]=point(e);
             if(!drag){const h=handleAt(x,y);canvas.style.cursor=h?resizeCursor(h):'grab';return;}
             if(drag.id!==e.pointerId)return;
+            drag.changed=true;
             if(drag.kind==='resize'){
                 const {l,op,vx,vy,scale,px,py}=drag,ratio=((x-px-op.x)*vx+(y-py-op.y)*vy)/(vx*vx+vy*vy);
                 l.scale=Math.max(5,Math.min(250,Math.round(scale*ratio)));const f=l.scale/scale;
@@ -8907,7 +8921,7 @@
             }else{drag.l.x=x/canvas.width-drag.dx;drag.l.y=y/canvas.height-drag.dy;}
             draw();
         });
-        function stopDrag(e){if(drag&&drag.id===e.pointerId){drag=null;canvas.style.cursor='grab';sync();}}
+        function stopDrag(e){if(drag&&drag.id===e.pointerId){const d=drag;drag=null;if(d.changed)rememberStudio(d.before);canvas.style.cursor='grab';sync();}}
         if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(dialog.open)draw();}).observe(canvas);
         for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,stopDrag);
         async function saveCover(){if(!bg||saving||pending)return; saving=true; draw(); msg('Preparando a capa…'); try { const out=document.createElement('canvas'); out.width=canvas.width;out.height=canvas.height; paint(out,out.getContext('2d'),false);const blob=await new Promise(resolve=>out.toBlob(resolve,'image/jpeg',.95));if(!blob)throw new Error('Não foi possível exportar a capa.');const dataUrl=out.toDataURL('image/jpeg',.95);setCoverImageFromUrl(dataUrl,blob);saving=false;close();closeCoverModal();showNotification('Capa gerada com sucesso!', 'success'); } catch(err){msg(err.message||'Não foi possível salvar a capa.');} finally { saving=false;draw(); } }
