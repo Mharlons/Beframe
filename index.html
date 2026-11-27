@@ -15,7 +15,7 @@
         
         body {
             font-family: 'Funnel Display', sans-serif;
-            background: url('https://vituchoa.github.io/moldura/src/fundo.png') center/cover no-repeat fixed;
+            background: url('./src/fundo.png') center/cover no-repeat fixed;
             min-height: 100vh;
             padding: 20px;
             overflow-x: hidden;
@@ -2244,7 +2244,7 @@
     <div class="page-layout">
     <div class="container">
         <div class="logo-section">
-            <img src="https://vituchoa.github.io/moldura/src/logo_beframe.png" alt="Beframe Logo" class="logo">
+            <img src="./src/logo_beframe.png" alt="Beframe Logo" class="logo">
         </div>
 
         <div class="section portal-selection" style="padding:20px 14px;">
@@ -2831,20 +2831,26 @@
         // Para adicionar um portal: adicione uma linha abaixo com as URLs das imagens H e V
         const PORTALS = {
             embarkei: { h: './src/embarkei-desktop.png', v: './src/embarkei-mobile.png' },
-            bemotors: { h: 'https://vituchoa.github.io/moldura/src/bemotors-H.png', v: 'https://vituchoa.github.io/moldura/src/bemotors-V.png' },
-            credhelper: { h: 'https://vituchoa.github.io/moldura/src/credhelper-H.png', v: 'https://vituchoa.github.io/moldura/src/credhelper-V.png' },
-            guiadin: { h: 'https://vituchoa.github.io/moldura/src/guiadin-H.png', v: 'https://vituchoa.github.io/moldura/src/guiadin-V.png' },
-            insiderbits: { h: 'https://vituchoa.github.io/moldura/src/insiderbits-H.png', v: 'https://vituchoa.github.io/moldura/src/insiderbits-V.png' },
-            manualweb: { h: 'https://vituchoa.github.io/moldura/src/manualH.png', v: 'https://vituchoa.github.io/moldura/src/manualV.png' },
-            stonkstutors: { h: 'https://vituchoa.github.io/moldura/src/stonkstutors-H.png', v: 'https://vituchoa.github.io/moldura/src/stonkstutors-V.png' },
-            syne: { h: 'https://vituchoa.github.io/moldura/src/syne-H.png', v: 'https://vituchoa.github.io/moldura/src/syne-V.png' },
+            bemotors: { h: './src/bemotors-H.png', v: './src/bemotors-V.png' },
+            credhelper: { h: './src/credhelper-H.png', v: './src/credhelper-V.png' },
+            guiadin: { h: './src/guiadin-H.png', v: './src/guiadin-V.png' },
+            insiderbits: { h: './src/insiderbits-H.png', v: './src/insiderbits-V.png' },
+            manualweb: { h: './src/manualH.png', v: './src/manualV.png' },
+            stonkstutors: { h: './src/stonkstutors-H.png', v: './src/stonkstutors-V.png' },
+            syne: { h: './src/syne-H.png', v: './src/syne-V.png' },
             tuguiasocial: { h: './src/tuguiasocial-desktop.png', v: './src/tuguiasocial-mobile.png' },
-            tutorsya: { h: 'https://vituchoa.github.io/moldura/src/tutorsya-H.png', v: 'https://vituchoa.github.io/moldura/src/tutorsya-V.png' },
-            yacuenta: { h: 'https://vituchoa.github.io/moldura/src/yacuenta-H.png', v: 'https://vituchoa.github.io/moldura/src/yacuenta-V.png' },
+            tutorsya: { h: './src/tutorsya-H.png', v: './src/tutorsya-V.png' },
+            yacuenta: { h: './src/yacuenta-H.png', v: './src/yacuenta-V.png' },
             cursya: { h: './src/desktop-cursya.png', v: './src/mobile-cursya.png' },
             carreiraemcurso: { h: './src/carreiraemcurso-desktop.png', v: './src/carreiraemcurso-mobile.png' },
             pasofacil: { h: './src/pasofacil-desktop.png', v: './src/pasofacil-mobile.png' },
         };
+        // Atualiza os PNGs a cada abertura da pagina, mantendo o cache em memoria da sessao.
+        const frameAssetVersion = Date.now();
+        Object.values(PORTALS).forEach(portal => {
+            portal.h += `?v=${frameAssetVersion}`;
+            portal.v += `?v=${frameAssetVersion}`;
+        });
         let activePortal = 'manualweb'; // portal selecionado
 
 
