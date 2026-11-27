@@ -9061,12 +9061,24 @@
  function dataURL(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('Não foi possível ler a imagem.'));r.readAsDataURL(file);});}
  async function imageFromFile(file){const src=await dataURL(file);return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('Imagem inválida.'));img.src=src;});}
  async function download(item,decode=true){
-  const blob=await api('/stock/download',{id:item.id},true);
-  if(!['image/png','image/jpeg','image/webp'].includes(blob.type))throw Error('Este recurso veio como ZIP/arquivo editável. Escolha uma fotografia em JPG, PNG ou WebP.');
+  let blob=await api('/stock/download',{id:item.id},true);
+  const photoTypes={'jpg':'image/jpeg','jpeg':'image/jpeg','png':'image/png','webp':'image/webp','avif':'image/avif','gif':'image/gif'};
+  if(blob.type==='application/zip'){
+   if(typeof JSZip==='undefined')throw Error('O arquivo oficial veio em ZIP, mas a biblioteca JSZip não carregou.');
+   let zip;try{zip=await JSZip.loadAsync(blob);}catch{throw Error('Não foi possível abrir o ZIP oficial.');}
+   const photos=Object.values(zip.files).filter(f=>!f.dir&&/\.(?:jpe?g|png|webp|avif|gif)$/i.test(f.name)&&!/(?:^|\/)(?:__MACOSX|\.DS_Store)(?:\/|$)|(?:^|\/)[^/]*(?:license|licence|preview|thumbnail|watermark)[^/]*$/i.test(f.name));
+   if(photos.length!==1)throw Error(`O ZIP oficial contém ${photos.length} imagens candidatas; não é possível identificar com segurança a fotografia desejada.`);
+   const entry=photos[0], size=entry._data?.uncompressedSize;
+   if(!Number.isSafeInteger(size)||size<=0||size>40*1024*1024)throw Error('A fotografia dentro do ZIP é inválida ou excede 40 MB.');
+   const bytes=await entry.async('uint8array');
+   if(bytes.byteLength!==size)throw Error('Tamanho inesperado da fotografia no ZIP.');
+   blob=new Blob([bytes],{type:photoTypes[entry.name.split('.').pop().toLowerCase()]});
+  }
+  if(!Object.values(photoTypes).includes(blob.type))throw Error(`Formato recebido: ${blob.type||'desconhecido'}. Escolha uma fotografia.`);
   const ext=blob.type==='image/jpeg'?'jpg':blob.type.split('/')[1];
   const file=new File([blob],`magnific-${item.id}.${ext}`,{type:blob.type});
-  // Decodificar antes de alterar a capa, moldura ou camada atual.
-  const img=decode?await imageFromFile(file):null;return {file,img,item};
+  // Validar mesmo no modo manual, antes de contabilizar como importada.
+  const img=await imageFromFile(file);return {file,img:decode?img:null,item};
  }
  // Reutilização da API de stock na importação automática de PDF.
  window.bfPdfStockResourceId=value=>{try{return resourceId(value);}catch{return null;}};
