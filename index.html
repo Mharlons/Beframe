@@ -8381,7 +8381,7 @@
                         <label for="bfStudioAiToken" class="bfc-small">Código de acesso BeFrame</label>
                         <input type="password" id="bfStudioAiToken" autocomplete="off" style="width:100%;min-width:0;padding:7px;border:1px solid #dfe4f7;border-radius:7px;font:inherit;font-size:12px">
                         <button type="button" class="bfc-btn" id="bfStudioAiApply">Salvar acesso</button>
-                        <button type="button" class="bfc-btn" id="bfStudioAiForget">Limpar acesso</button>
+                        <button type="button" class="bfc-btn" id="bfStudioAiForget">Restaurar padrão</button>
                     </div>
                 </div>
             </aside>
@@ -8540,12 +8540,15 @@
         const aiUrl='https://beframe-magnific.mharlon-saramela.workers.dev/remove-background', tokenKey='bfStudioMagnificAccessV2';
         const readStore=(store,key)=>{try{return window[store].getItem(key)||'';}catch{return '';}};
         const writeStore=(store,key,value)=>{try{if(value)window[store].setItem(key,value);else window[store].removeItem(key);}catch{}};
-        let aiToken=readStore('localStorage',tokenKey);
+        // Acesso compartilhado predefinido a pedido do administrador. Público no HTML; nunca usar a chave Magnific aqui.
+        const defaultAiToken='BeFrame-BesideMedia-2026-Studio!84';
+        let aiToken=readStore('localStorage',tokenKey)||defaultAiToken;
+        const aiResultCache=new WeakMap();
         
         function showAiSettings(){ $('bfStudioAiSettings').hidden=false; $('bfStudioAiToken').value=aiToken; }
         $('bfStudioAiConfig').onclick=()=>{if($('bfStudioAiSettings').hidden)showAiSettings();else {$('bfStudioAiSettings').hidden=true;$('bfStudioAiToken').value='';}};
         $('bfStudioAiApply').onclick=()=>{try{const token=$('bfStudioAiToken').value.trim();if(token.length<32)throw new Error('Informe o código de acesso de pelo menos 32 caracteres (não a chave Magnific).');aiToken=token;writeStore('localStorage',tokenKey,aiToken);$('bfStudioAiSettings').hidden=true;$('bfStudioAiToken').value='';msg('Acesso salvo neste navegador.');if(selected)void aiRemoveBackground();}catch(e){msg(e.message);}};
-        $('bfStudioAiForget').onclick=()=>{aiToken='';writeStore('localStorage',tokenKey,'');$('bfStudioAiToken').value='';msg('Acesso da IA removido deste navegador.');};
+        $('bfStudioAiForget').onclick=()=>{aiToken=defaultAiToken;writeStore('localStorage',tokenKey,'');$('bfStudioAiToken').value='';msg('Acesso padrão restaurado.');};
         async function aiRemoveBackground(){
             if(!selected||aiBusy||saving)return;
             if(!aiToken){showAiSettings();msg('Informe o código de acesso da equipe para usar a Magnific.');return;}
@@ -8553,22 +8556,44 @@
             aiBusy=true;pending++;$('bfStudioRemoveBg').textContent='Removendo fundo…';sync();msg('Enviando imagem selecionada para a Magnific…');
             const timer=setTimeout(()=>controller.abort(),120000);
             try{
-                const c=document.createElement('canvas'), w=original.naturalWidth,h=original.naturalHeight;
-                const ratio=Math.min(1,Math.sqrt(25000000/(w*h)));c.width=Math.max(1,Math.floor(w*ratio));c.height=Math.max(1,Math.floor(h*ratio));c.getContext('2d').drawImage(original,0,0,c.width,c.height);
-                const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob||blob.size>20*1024*1024)throw new Error('A imagem excede 20 MB após conversão. Use uma imagem menor.');
-                if(t!==session||!layers.includes(l))return;
-                const response=await fetch(aiUrl,{method:'POST',headers:{Authorization:'Bearer '+aiToken,'Content-Type':'image/png'},body:blob,signal:controller.signal,redirect:'error'});
-                if(!response.ok){let error;try{error=(await response.json()).error;}catch{}if(response.status===401){aiToken='';writeStore('localStorage',tokenKey,'');if(t===session)showAiSettings();}throw new Error(error||`Falha no serviço (HTTP ${response.status}).`);}
-                const result=await response.blob();if(result.type!=='image/png')throw new Error('O serviço não retornou um PNG.');
-                const img=await fileImage(result);
-                if(t!==session||!dialog.open||!layers.includes(l))return;
-                // O resultado mantém o enquadramento original, inclusive se mudar a resolução.
-                const restored=document.createElement('canvas');restored.width=c.width;restored.height=c.height;restored.getContext('2d').drawImage(img,0,0,c.width,c.height);
-                const restoredBlob=await new Promise(r=>restored.toBlob(r,'image/png'));if(!restoredBlob)throw new Error('Não foi possível preparar o recorte.');
-                const finalImg=await fileImage(restoredBlob);
+                // Limita resolução de envio à necessidade da capa; preserva imagens menores.
+                const w=original.naturalWidth,h=original.naturalHeight;
+                const longest=Math.max(w,h), coverSide=Math.max(canvas.width,canvas.height,...layerSize(l));
+                const target=Math.min(2048,Math.max(1600,Math.ceil(coverSide*1.25)));
+                const ratio=Math.min(1,target/longest);
+                const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*ratio));c.height=Math.max(1,Math.round(h*ratio));
+                const cacheKey=`${c.width}x${c.height}`;
+                const cached=aiResultCache.get(original)?.get(cacheKey);
+                let finalImg=cached;
+                if(!finalImg){
+                    msg('Otimizando imagem para envio…');
+                    const cc=c.getContext('2d',{willReadFrequently:true});cc.imageSmoothingQuality='high';cc.drawImage(original,0,0,c.width,c.height);
+                    // JPEG reduz drasticamente o upload de fotos opacas. PNG mantém transparência real.
+                    const data=cc.getImageData(0,0,c.width,c.height).data;let opaque=true;
+                    for(let i=3;i<data.length;i+=4){if(data[i]!==255){opaque=false;break;}}
+                    const mime=opaque?'image/jpeg':'image/png';
+                    const blob=await new Promise(r=>c.toBlob(r,mime,0.92));
+                    if(!blob||blob.size>20*1024*1024)throw new Error('A imagem excede 20 MB após conversão. Use uma imagem menor.');
+                    if(t!==session||!layers.includes(l))return;
+                    msg('Magnific: enviando e removendo fundo…');
+                    const response=await fetch(aiUrl,{method:'POST',headers:{Authorization:'Bearer '+aiToken,'Content-Type':blob.type},body:blob,signal:controller.signal,redirect:'error'});
+                    if(!response.ok){let error;try{error=(await response.json()).error;}catch{}if(response.status===401){aiToken='';writeStore('localStorage',tokenKey,'');if(t===session)showAiSettings();}throw new Error(error||`Falha no serviço (HTTP ${response.status}).`);}
+                    msg('Aplicando recorte à capa…');
+                    const result=await response.blob();if(result.type!=='image/png')throw new Error('O serviço não retornou um PNG.');
+                    const img=await fileImage(result);
+                    if(t!==session||!dialog.open||!layers.includes(l))return;
+                    // Evita decodificar/recodificar o PNG novamente quando mantém a proporção original.
+                    if(Math.abs(img.naturalWidth/img.naturalHeight-w/h)/(w/h)<0.003){finalImg=img;}
+                    else{
+                        const restored=document.createElement('canvas');restored.width=c.width;restored.height=c.height;restored.getContext('2d').drawImage(img,0,0,c.width,c.height);
+                        const restoredBlob=await new Promise(r=>restored.toBlob(r,'image/png'));if(!restoredBlob)throw new Error('Não foi possível preparar o recorte.');
+                        finalImg=await fileImage(restoredBlob);
+                    }
+                    let entries=aiResultCache.get(original);if(!entries){entries=new Map();aiResultCache.set(original,entries);}if(entries.size>=3)entries.delete(entries.keys().next().value);entries.set(cacheKey,finalImg);
+                }
                 if(t!==session||!dialog.open||!layers.includes(l))return;
                 if(drag?.l===l){drag=null;canvas.style.cursor='grab';}
-                l.img=finalImg;sync();msg('Fundo removido com IA. A camada foi atualizada.');
+                l.img=finalImg;sync();msg(cached?'Recorte recuperado sem nova chamada à API.':'Fundo removido com IA. A camada foi atualizada.');
             }catch(e){if(t===session&&dialog.open)msg(e.name==='AbortError'?'Processamento interrompido. A imagem original foi mantida.':`${e.message||'Falha na remoção.'} A imagem original foi mantida.`);}
             finally{clearTimeout(timer);if(t===session){aiAbort=null;aiBusy=false;pending--;$('bfStudioRemoveBg').textContent='✦ Remover fundo com IA';sync();}}
         }
