@@ -8946,6 +8946,14 @@
 .bfs-slot-btn {z-index:2;position:relative;background:white;color:#191e31;font-weight:700;font-size:12px;line-height:1.2}
 #bfCoverStudio .bfs-studio-stock {margin:0 0 7px}
 @media(max-width:600px){#bfStock .bfs-header,#bfStock .bfs-footer{padding:11px 12px}#bfStock .bfs-controls{padding:10px 12px}#bfStock .bfs-results{padding:8px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}#bfStock .bfs-line{gap:6px}#bfStock{width:calc(100vw - 16px);max-width:calc(100vw - 16px);height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);border-radius:12px}#bfStock .bfs-wrap{max-height:100%}}
+#bfStockPayment {width:min(450px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;margin:auto;padding:28px;border:1px solid #e0e7ff;border-radius:18px;color:#191e31;background:#fff;font:inherit;box-shadow:0 24px 70px #151b3455;text-align:left}
+#bfStockPayment::backdrop {background:rgba(16,22,42,.58);backdrop-filter:blur(3px)}
+#bfStockPayment .bfs-payment-icon {display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#fff4de;color:#9a5a00;font-size:26px;font-weight:800;margin-bottom:16px}
+#bfStockPayment h2 {font-size:21px;line-height:1.2;margin:0 0 12px}
+#bfStockPayment p {font-size:14px;line-height:1.55;margin:0 0 12px;color:#515a72}
+#bfStockPayment .bfs-payment-code {font-size:12px;color:#646c83;margin-top:16px}
+#bfStockPayment button {display:block;width:100%;margin-top:18px;padding:12px;border:0;border-radius:10px;background:#667eea;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#bfStockPayment button:hover {background:#5568d3}
 </style>
 <dialog id="bfStock" aria-labelledby="bfStockTitle">
  <div class="bfs-wrap">
@@ -8959,6 +8967,13 @@
   <div class="bfs-results" id="bfStockResults"><div class="bfs-empty">Busque fotos sem sair do BeFrame.</div></div>
   <footer class="bfs-footer"><div class="bfs-pager"><button type="button" id="bfStockPrev" disabled>‹</button><span id="bfStockPage">Página 1</span><button type="button" id="bfStockNext" disabled>›</button></div><span class="bfs-status" id="bfStockSelected">0 selecionadas</span><button type="button" class="bfs-primary" id="bfStockImport" disabled>Importar imagens</button></footer>
  </div>
+</dialog>
+<dialog id="bfStockPayment" aria-labelledby="bfStockPaymentTitle" aria-describedby="bfStockPaymentText bfStockPaymentHelp">
+ <div class="bfs-payment-icon" aria-hidden="true">!</div>
+ <h2 id="bfStockPaymentTitle">Uau, você está baixando muito!</h2>
+ <p id="bfStockPaymentText">Adoramos ver você aproveitar o máximo do Magnific. Para manter nossa plataforma segura, aplicamos uma pausa temporária após 100 downloads. Mas não se preocupe: eles serão renovados automaticamente em 24 horas.</p>
+ <p id="bfStockPaymentHelp">Enquanto isso, por que você não mantém a criatividade fluindo? Descubra nossas ferramentas de IA!</p>
+ <form method="dialog"><button type="submit" autofocus>Entendi</button></form>
 </dialog>
 <script>
 (() => {
@@ -8985,7 +9000,7 @@
   const timeout=new AbortController(), timer=setTimeout(()=>timeout.abort(),90000);
   try{
    const r=await fetch(base+path,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(data),signal:timeout.signal});
-   if(!r.ok){let detail='';try{detail=(await r.json()).error||'';}catch{}throw Error(detail||`HTTP ${r.status}. Verifique se o Worker foi atualizado.`);}
+   if(!r.ok){let detail='';try{detail=(await r.json()).error||'';}catch{}const error=Error(detail||`HTTP ${r.status}. Verifique se o Worker foi atualizado.`);error.status=r.status;throw error;}
    return binary?await r.blob():await r.json();
   }catch(e){if(e.name==='AbortError')throw Error('Tempo limite excedido. Tente novamente.');throw e;}finally{clearTimeout(timer);}
  }
@@ -9094,7 +9109,7 @@
   throw Error('Destino da imagem inválido.');
  }
  $('bfStockImport').onclick=async()=>{
-  if(busy||!selected.size)return;busy=true;controls();let done=0,failed=[];const items=[...selected.values()];
+  if(busy||!selected.size)return;busy=true;controls();let done=0,failed=[],paymentBlocked=false;const items=[...selected.values()];
   try{
    // Small parallel batches; preserve selection order when applying to the article/editor.
    const manualFiles=[];
@@ -9111,14 +9126,20 @@
       const data=result.value;
       if(dest.kind==='manual')manualFiles.push(data.file);else await use(data);
       selected.delete(item.id);done++;
-     }catch(e){failed.push(`${item.title}: ${e.message}`);if(/HTTP (401|402|403|429)|Código de acesso/.test(e.message))stop=true;}
+     }catch(e){failed.push(`${item.title}: ${e.message}`);if(e.status===402||/HTTP 402\b/.test(e.message)){paymentBlocked=true;stop=true;}if([401,403,429].includes(e.status)||/HTTP (401|402|403|429)|Código de acesso/.test(e.message))stop=true;}
     }
    }
    if(manualFiles.length)handleManualBulkUpload(manualFiles);
    if(failed.length){render();message(`${done} importada(s). ${failed.join(' · ')}`);}
    else{dialog.close();if(dest.kind!=='studio')showNotification(`${done} imagem(ns) importada(s) da Magnific.`, 'success');}
-  }finally{busy=false;controls();}
+  }finally{
+   busy=false;controls();
+   if(paymentBlocked){
+    const popup=$('bfStockPayment');if(!popup.open)popup.showModal();
+   }
+  }
  };
+ $('bfStockPayment').addEventListener('keydown',e=>e.stopPropagation());
  $('bfStockClose').onclick=()=>{if(!busy)dialog.close();};
  dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy)dialog.close();});
  dialog.addEventListener('keydown',e=>e.stopPropagation());
