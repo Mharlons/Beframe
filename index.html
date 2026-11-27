@@ -2460,6 +2460,8 @@
                             </div>
                         </div>
 
+                        <button type="button" class="action-btn download-btn" onclick="openBfCoverStudio()" style="margin:0;">Gerar capa</button>
+
                     </div>
                 </div>
             </div>
@@ -8266,6 +8268,214 @@
                 regroupDialog.querySelectorAll('[data-join]').forEach(b => b.disabled = false);
             }
         }
+    </script>
+    <!-- BeFrame: editor de capas (módulo isolado) -->
+    <style>
+        #bfCoverStudio { border:0; border-radius:24px; padding:0; margin:auto; width:min(1180px,96vw); max-width:96vw; max-height:94vh; overflow:auto; background:white; color:#191e31; font-family:inherit; box-shadow:0 24px 80px #10162d55; }
+        #bfCoverStudio::backdrop { background:rgba(15,20,40,.62); backdrop-filter:blur(4px); }
+        #bfCoverStudio * { box-sizing:border-box; }
+        #bfCoverStudio button, #bfCoverStudio select, #bfCoverStudio input { font:inherit; }
+        #bfCoverStudio button { cursor:pointer; }
+        #bfCoverStudio button:disabled { cursor:not-allowed; opacity:.45; }
+        #bfCoverStudio .bfc-header, #bfCoverStudio .bfc-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 24px; flex-wrap:wrap; }
+        #bfCoverStudio .bfc-header { border-bottom:1px solid #e0e7ff; }
+        #bfCoverStudio .bfc-header h2 { font-size:21px; margin:0; }
+        #bfCoverStudio .bfc-footer { border-top:1px solid #e0e7ff; }
+        #bfCoverStudio .bfc-layout { display:grid; grid-template-columns:minmax(200px,245px) minmax(0,1fr) minmax(175px,215px); gap:14px; padding:18px; align-items:start; }
+        #bfCoverStudio .bfc-panel { background:#f8f9ff; border:1px solid #e0e7ff; border-radius:15px; padding:13px; min-width:0; }
+        #bfCoverStudio h3 { font-size:15px; margin:0 0 10px; }
+        #bfCoverStudio .bfc-small { font-size:12px; color:#646c83; line-height:1.4; margin:7px 0; }
+        #bfCoverStudio .bfc-btn { background:white; border:1px solid #cbd3f3; border-radius:9px; padding:9px 12px; color:#191e31; font-size:13px; font-weight:700; }
+        #bfCoverStudio .bfc-btn:hover:not(:disabled) { border-color:#667eea; }
+        #bfCoverStudio .bfc-primary { background:#667eea; border-color:#667eea; color:white; }
+        #bfCoverStudio .bfc-wide { width:100%; }
+        #bfCoverStudio select { width:100%; border:1px solid #cbd3f3; border-radius:8px; background:white; color:#191e31; padding:8px; font-size:13px; }
+        #bfCoverStudio .bfc-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; max-height:205px; overflow:auto; padding:3px; }
+        #bfCoverStudio .bfc-grid button { min-width:0; border:2px solid #e0e7ff; border-radius:8px; overflow:hidden; background:white; padding:0; color:#191e31; }
+        #bfCoverStudio .bfc-grid button[hidden] { display:none; }
+        #bfCoverStudio .bfc-grid button:hover, #bfCoverStudio .bfc-grid button[aria-pressed=true] { border-color:#667eea; }
+        #bfCoverStudio .bfc-grid img { display:block; width:100%; height:65px; object-fit:contain; background:repeating-conic-gradient(#e5e7ee 0% 25%,white 0% 50%) 50%/12px 12px; }
+        #bfCoverStudio .bfc-grid span { display:block; font-size:11px; padding:4px; }
+        #bfCoverStudio .bfc-workspace { min-width:0; text-align:center; }
+        #bfCoverStudio .bfc-canvas-wrap { background:#e9edf5; border:1px solid #e0e7ff; border-radius:15px; min-height:180px; padding:12px; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+        #bfStudioCanvas { display:block; width:auto; height:auto; max-width:100%; max-height:60vh; touch-action:none; cursor:grab; background:white; box-shadow:0 4px 18px #191e3120; }
+        #bfCoverStudio .bfc-divider { border:0; border-top:1px solid #e0e7ff; margin:14px 0; }
+        #bfCoverStudio .bfc-layers { display:flex; flex-direction:column; gap:5px; max-height:200px; overflow:auto; }
+        #bfCoverStudio .bfc-layer { text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        #bfCoverStudio .bfc-layer[aria-pressed=true] { background:#e0e7ff; border-color:#667eea; }
+        #bfCoverStudio .bfc-controls { display:grid; gap:9px; }
+        #bfCoverStudio .bfc-controls label { display:grid; gap:5px; font-size:12px; font-weight:700; }
+        #bfCoverStudio input[type=range] { width:100%; accent-color:#667eea; }
+        #bfCoverStudio .bfc-actions { display:flex; flex-wrap:wrap; gap:6px; }
+        #bfCoverStudio #bfStudioMessage { flex:1 1 220px; font-size:13px; color:#646c83; }
+        @media(max-width:850px) { #bfCoverStudio .bfc-layout { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } #bfCoverStudio .bfc-workspace { grid-row:1; grid-column:1/-1; } }
+        @media(max-width:480px) { #bfCoverStudio .bfc-layout { grid-template-columns:minmax(0,1fr); } #bfCoverStudio .bfc-header,#bfCoverStudio .bfc-footer { padding:13px; } }
+    </style>
+    <dialog id="bfCoverStudio" aria-labelledby="bfStudioTitle">
+        <div class="bfc-header"><h2 id="bfStudioTitle">Gerar capa</h2><button type="button" class="bfc-btn" id="bfStudioClose" aria-label="Fechar editor">✕</button></div>
+        <div class="bfc-layout">
+            <aside class="bfc-panel">
+                <h3>Fundos dos portais</h3>
+                <select id="bfStudioPortal" aria-label="Portal dos fundos"></select>
+                <p id="bfStudioBgStatus" class="bfc-small" role="status"></p>
+                <div id="bfStudioBackgrounds" class="bfc-grid"></div>
+                <button type="button" class="bfc-btn bfc-wide" id="bfStudioBgUploadBtn" style="margin-top:8px">Enviar fundo</button>
+                <input type="file" id="bfStudioBgUpload" accept="image/png,image/jpeg,image/webp">
+                <hr class="bfc-divider">
+                <h3>Banco de imagens</h3>
+                <p class="bfc-small">Pessoas usando celular. Clique para adicionar à capa.</p>
+                <p id="bfStudioPeopleStatus" class="bfc-small" role="status"></p>
+                <div id="bfStudioPeople" class="bfc-grid"></div>
+                <hr class="bfc-divider">
+                <button type="button" class="bfc-btn bfc-primary bfc-wide" id="bfStudioPngBtn">+ Adicionar PNGs</button>
+                <input type="file" id="bfStudioPngUpload" accept="image/png" multiple>
+                <button type="button" class="bfc-btn bfc-wide" id="bfStudioPasteBtn" style="margin-top:8px">Colar PNG copiado</button>
+                <p class="bfc-small">Ou use Ctrl+V / ⌘+V para colar uma imagem diretamente no editor.</p>
+                <p class="bfc-small">Envie pessoas ou outros elementos transparentes. Você pode adicionar várias camadas.</p>
+            </aside>
+            <section class="bfc-workspace">
+                <div class="bfc-canvas-wrap"><canvas id="bfStudioCanvas" width="1200" height="675" aria-label="Prévia da capa; arraste as camadas para posicioná-las"></canvas></div>
+                <p class="bfc-small" id="bfStudioSize"></p>
+                <p class="bfc-small">Clique e arraste um PNG para mover. Selecione uma camada para ajustar o tamanho e a ordem.</p>
+            </section>
+            <aside class="bfc-panel">
+                <h3>Camadas</h3>
+                <div id="bfStudioLayers" class="bfc-layers"></div>
+                <p class="bfc-small">Fundo fixo na última camada.</p>
+                <hr class="bfc-divider">
+                <div class="bfc-controls" id="bfStudioControls">
+                    <label>Tamanho <span id="bfStudioScaleLabel"></span><input id="bfStudioScale" type="range" min="5" max="250" step="1" value="85"></label>
+                    <label>Rotação <span id="bfStudioRotationLabel"></span><input id="bfStudioRotation" type="range" min="-180" max="180" step="1" value="0"></label>
+                    <div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioUp">À frente</button><button type="button" class="bfc-btn" id="bfStudioDown">Atrás</button></div>
+                    <button type="button" class="bfc-btn" id="bfStudioMirror">Espelhar</button>
+                    <button type="button" class="bfc-btn" id="bfStudioRemove" style="color:#dc2626">Remover camada</button>
+                </div>
+            </aside>
+        </div>
+        <div class="bfc-footer"><span id="bfStudioMessage" role="status"></span><div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioCancel">Cancelar</button><button type="button" class="bfc-btn bfc-primary" id="bfStudioSave" disabled>Usar capa</button></div></div>
+    </dialog>
+    <script>
+    (() => {
+        'use strict';
+        const $ = id => document.getElementById(id);
+        const dialog = $('bfCoverStudio'), canvas = $('bfStudioCanvas'), ctx = canvas.getContext('2d');
+        const root = './capas/';
+        const names = Array.from({length:50}, (_,i) => `pessoa-${String(i+1).padStart(2,'0')}.png`);
+        const bgNames = Array.from({length:5}, (_,i) => `fundo-${String(i+1).padStart(2,'0')}.png`);
+        let bg = null, layers = [], selected = null, drag = null, session = 0, bgRequest = 0, saving = false, pending = 0, libraryRequest = 0, pastedCount = 0;
+        const msg = value => { $('bfStudioMessage').textContent = value; };
+        function load(src) { return new Promise((resolve,reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('Imagem não encontrada ou inválida.')); img.src = src; }); }
+        function fileImage(file) { const url = URL.createObjectURL(file); return load(url).finally(() => URL.revokeObjectURL(url)); }
+        function layerSize(l, c=canvas) { const factor = Math.min(c.width/l.img.naturalWidth,c.height/l.img.naturalHeight)*l.scale/100; return [l.img.naturalWidth*factor,l.img.naturalHeight*factor]; }
+        function paint(c, context, outline) {
+            context.clearRect(0,0,c.width,c.height); context.fillStyle='#fff'; context.fillRect(0,0,c.width,c.height);
+            if(bg) context.drawImage(bg,0,0,c.width,c.height);
+            else if(outline) { context.fillStyle='#f5f6fb'; context.fillRect(0,0,c.width,c.height); context.fillStyle='#77809b'; context.font=`${Math.max(14,Math.round(c.width/45))}px sans-serif`; context.textAlign='center'; context.fillText('Selecione um fundo',c.width/2,c.height/2); }
+            for(const l of layers) { const [w,h]=layerSize(l,c); context.save(); context.translate(l.x*c.width,l.y*c.height); context.rotate(l.angle*Math.PI/180); context.scale(l.flip?-1:1,1); context.drawImage(l.img,-w/2,-h/2,w,h); context.restore(); }
+            if(outline && selected) { const l=selected, [w,h]=layerSize(l,c); context.save(); context.translate(l.x*c.width,l.y*c.height); context.rotate(l.angle*Math.PI/180); context.strokeStyle='#667eea'; context.lineWidth=Math.max(2,c.width/400); context.setLineDash([c.width/100,c.width/150]); context.strokeRect(-w/2,-h/2,w,h); context.restore(); }
+        }
+        function draw() { paint(canvas,ctx,true); $('bfStudioSize').textContent = bg ? `${canvas.width} × ${canvas.height} px` : 'Selecione um fundo para definir o tamanho da capa.'; $('bfStudioSave').disabled=!bg||saving||pending>0; }
+        function sync() {
+            const list=$('bfStudioLayers'); list.replaceChildren();
+            for(const l of [...layers].reverse()) { const b=document.createElement('button'); b.type='button'; b.className='bfc-btn bfc-layer'; b.textContent=l.name; b.title=l.name; b.setAttribute('aria-pressed',String(l===selected)); b.onclick=()=>{ selected=l; sync(); }; list.append(b); }
+            if(!layers.length) { const p=document.createElement('p'); p.className='bfc-small'; p.textContent='Nenhum PNG adicionado.'; list.append(p); }
+            for(const el of $('bfStudioControls').querySelectorAll('button,input')) el.disabled=!selected;
+            if(selected) { $('bfStudioScale').value=selected.scale; $('bfStudioRotation').value=selected.angle; $('bfStudioUp').disabled=layers.indexOf(selected)===layers.length-1; $('bfStudioDown').disabled=layers.indexOf(selected)===0; }
+            $('bfStudioScaleLabel').textContent=selected?`${selected.scale}%`:''; $('bfStudioRotationLabel').textContent=selected?`${selected.angle}°`:'';
+            draw();
+        }
+        function setBackground(img, button) { bg=img; canvas.width=img.naturalWidth; canvas.height=img.naturalHeight; for(const b of $('bfStudioBackgrounds').querySelectorAll('button')) b.setAttribute('aria-pressed',String(b===button)); draw(); msg('Fundo selecionado. Adicione ou ajuste os PNGs.'); }
+        function addLayer(img,name) { const l={img,name,x:.5,y:.5,scale:layers.length?45:85,angle:0,flip:false}; layers.push(l); selected=l; sync(); msg('PNG adicionado. Arraste para posicionar.'); }
+        function populate(container, status, paths, isBackground, ticket) {
+            container.replaceChildren(); status.textContent='Carregando…'; let found=0, remaining=paths.length;
+            const current=()=>dialog.open&&(isBackground?ticket===libraryRequest:ticket===session);
+            for(const path of paths) {
+                const b=document.createElement('button'); b.type='button'; b.hidden=true; b.setAttribute('aria-pressed','false');
+                const img=new Image(); img.alt=''; img.decoding='async'; const label=document.createElement('span'); label.textContent=path.label; b.append(img,label); container.append(b);
+                const finish=ok=>{ if(!current())return; if(ok){found++; b.hidden=false;} else b.remove(); remaining--; status.textContent=remaining?`${found} encontrado(s) · carregando…`:found?`${found} disponível(is)`:(isBackground?'Nenhum fundo cadastrado. Envie um fundo ou adicione os arquivos à pasta capas com o prefixo do portal.':'Nenhuma pessoa cadastrada. Adicione os PNGs à pasta capas.'); };
+                img.onload=()=>finish(true); img.onerror=()=>finish(false);
+                b.onclick=()=>{ if(!current())return; if(isBackground){ ++bgRequest; setBackground(img,b); } else addLayer(img,path.label); };
+                img.src=path.src;
+            }
+        }
+        function loadBackgrounds() { const portal=$('bfStudioPortal').value; const t=++libraryRequest; populate($('bfStudioBackgrounds'),$('bfStudioBgStatus'),bgNames.map((n,i)=>({src:`${root}${portal}-${n}`,label:`Fundo ${String(i+1).padStart(2,'0')}`})),true,t); }
+        function reset() { bg=null; layers=[]; selected=null; drag=null; saving=false; pending=0; pastedCount=0; canvas.width=1200; canvas.height=675; sync(); }
+        window.openBfCoverStudio=()=>{
+            if(dialog.open)return;
+            ++session; ++bgRequest; reset();
+            const select=$('bfStudioPortal'); select.replaceChildren();
+            for(const key of Object.keys(PORTALS)) { const option=document.createElement('option'); option.value=key; option.textContent=document.querySelector(`.portal-btn[data-portal="${key}"]`)?.textContent.trim()||key; select.append(option); }
+            select.value=activePortal; msg('Escolha um fundo e adicione pessoas ou outros PNGs.'); dialog.showModal();
+            loadBackgrounds(); populate($('bfStudioPeople'),$('bfStudioPeopleStatus'),names.map((n,i)=>({src:`${root}${n}`,label:`Pessoa ${String(i+1).padStart(2,'0')}`})),false,session);
+        };
+        function close() { if(saving)return; ++session; ++bgRequest; ++libraryRequest; dialog.close(); reset(); }
+        $('bfStudioClose').onclick=close; $('bfStudioCancel').onclick=close;
+        dialog.addEventListener('cancel',e=>{e.preventDefault(); close();});
+        // Impede que os atalhos da edição de molduras atuem enquanto este modal está aberto.
+        dialog.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Escape'){e.preventDefault();close();} });
+        $('bfStudioPortal').onchange=()=>{ ++bgRequest; bg=null; draw(); loadBackgrounds(); msg('Escolha o fundo do portal selecionado.'); };
+        $('bfStudioBgUploadBtn').onclick=()=>$('bfStudioBgUpload').click();
+        $('bfStudioPngBtn').onclick=()=>$('bfStudioPngUpload').click();
+        // Imagens da área de transferência viram camadas, sem substituir a capa ou o fundo.
+        async function pasteStudioImages(getFiles) {
+            if(!dialog.open || saving) return;
+            const t=session;
+            pending++; draw();
+            try {
+                const files=await getFiles();
+                if(t!==session || !dialog.open) return;
+                if(!files.length) { msg('Nenhuma imagem copiada. Copie a imagem (não o link) e tente novamente com Ctrl+V / ⌘+V.'); return; }
+                let added=0, failed=0;
+                for(const file of files) {
+                    try {
+                        const img=await fileImage(file);
+                        if(t!==session || !dialog.open) return;
+                        addLayer(img,`PNG colado ${String(++pastedCount).padStart(2,'0')}`);
+                        added++;
+                    } catch { failed++; }
+                }
+                if(t===session && dialog.open) msg(added ? `${added} imagem(ns) colada(s) como camada.${failed?' Algumas imagens não puderam ser abertas.':''}` : 'Não foi possível abrir a imagem copiada.');
+            } catch {
+                if(t===session && dialog.open) msg('O navegador não permitiu acessar a área de transferência. Use Ctrl+V / ⌘+V ou Adicionar PNGs.');
+            } finally { if(t===session){ pending--; draw(); } }
+        }
+        $('bfStudioPasteBtn').onclick=()=>pasteStudioImages(async()=>{
+            if(!navigator.clipboard?.read) throw new Error('Área de transferência indisponível');
+            const files=[];
+            for(const item of await navigator.clipboard.read()) {
+                const type=item.types.includes('image/png')?'image/png':item.types.find(type=>type.startsWith('image/'));
+                if(type) files.push(await item.getType(type));
+            }
+            return files;
+        });
+        // Captura antes dos atalhos globais do BeFrame, somente com o editor aberto.
+        document.addEventListener('paste',e=>{
+            if(!dialog.open) return;
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            if(saving) return;
+            let files=Array.from(e.clipboardData?.items||[]).filter(item=>item.kind==='file' && item.type.startsWith('image/')).map(item=>item.getAsFile()).filter(Boolean);
+            if(!files.length) files=Array.from(e.clipboardData?.files||[]).filter(file=>file.type.startsWith('image/'));
+            void pasteStudioImages(()=>files);
+        },true);
+        $('bfStudioBgUpload').onchange=async e=>{ const file=e.target.files[0]; e.target.value=''; if(!file)return; const t=session, r=++bgRequest; try { const img=await fileImage(file); if(t===session&&r===bgRequest&&dialog.open)setBackground(img,null); } catch { if(t===session&&r===bgRequest)msg('Não foi possível abrir o fundo.'); } };
+        $('bfStudioPngUpload').onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; const t=session; if(!files.length)return; pending++; draw(); let failed=0; try { for(const file of files) { if(t!==session||!dialog.open)return; if(!/\.png$/i.test(file.name)&&file.type!=='image/png'){failed++;continue;} try{const img=await fileImage(file); if(t!==session||!dialog.open)return; addLayer(img,file.name);}catch{failed++;} } if(failed&&t===session)msg(`${failed} arquivo(s) inválido(s). Envie PNGs válidos.`); } finally { if(t===session){pending--; draw();} } };
+        $('bfStudioScale').oninput=e=>{if(selected){selected.scale=+e.target.value; sync();}};
+        $('bfStudioRotation').oninput=e=>{if(selected){selected.angle=+e.target.value; sync();}};
+        $('bfStudioMirror').onclick=()=>{if(selected){selected.flip=!selected.flip;draw();}};
+        function reorder(delta){if(!selected)return;const i=layers.indexOf(selected),j=i+delta;if(j<0||j>=layers.length)return;[layers[i],layers[j]]=[layers[j],layers[i]];sync();}
+        $('bfStudioUp').onclick=()=>reorder(1); $('bfStudioDown').onclick=()=>reorder(-1);
+        $('bfStudioRemove').onclick=()=>{if(!selected)return;layers=layers.filter(l=>l!==selected);selected=layers.at(-1)||null;sync();};
+        function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height];}
+        // Hit-test em coordenadas locais, respeitando rotação e transparência do PNG.
+        const hitCanvas=document.createElement('canvas'); hitCanvas.width=hitCanvas.height=1; const hitCtx=hitCanvas.getContext('2d',{willReadFrequently:true});
+        function hit(l,x,y){const [w,h]=layerSize(l),a=-l.angle*Math.PI/180,dx=x-l.x*canvas.width,dy=y-l.y*canvas.height; const u=(dx*Math.cos(a)-dy*Math.sin(a))*(l.flip?-1:1),v=dx*Math.sin(a)+dy*Math.cos(a); if(Math.abs(u)>w/2||Math.abs(v)>h/2)return false; const sx=Math.min(l.img.naturalWidth-1,Math.max(0,Math.floor((u/w+.5)*l.img.naturalWidth))),sy=Math.min(l.img.naturalHeight-1,Math.max(0,Math.floor((v/h+.5)*l.img.naturalHeight))); try{hitCtx.clearRect(0,0,1,1);hitCtx.drawImage(l.img,sx,sy,1,1,0,0,1,1);return hitCtx.getImageData(0,0,1,1).data[3]>12;}catch{return true;}}
+        canvas.addEventListener('pointerdown',e=>{if(e.button!==0||drag)return;const [x,y]=point(e);const l=[...layers].reverse().find(l=>hit(l,x,y));if(!l){selected=null;sync();return;}selected=l;drag={l,id:e.pointerId,dx:x/canvas.width-l.x,dy:y/canvas.height-l.y};canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';sync();e.preventDefault();});
+        canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const [x,y]=point(e);drag.l.x=x/canvas.width-drag.dx;drag.l.y=y/canvas.height-drag.dy;draw();});
+        function stopDrag(e){if(drag&&drag.id===e.pointerId){drag=null;canvas.style.cursor='grab';}}
+        for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,stopDrag);
+        $('bfStudioSave').onclick=async()=>{if(!bg||saving||pending)return; saving=true; draw(); msg('Preparando a capa…'); try { const out=document.createElement('canvas'); out.width=canvas.width;out.height=canvas.height; paint(out,out.getContext('2d'),false);const blob=await new Promise(resolve=>out.toBlob(resolve,'image/jpeg',.95));if(!blob)throw new Error('Não foi possível exportar a capa.');const dataUrl=out.toDataURL('image/jpeg',.95);setCoverImageFromUrl(dataUrl,blob);saving=false;close();closeCoverModal();showNotification('Capa gerada com sucesso!', 'success'); } catch(err){msg(err.message||'Não foi possível salvar a capa.');} finally { saving=false;draw(); } };
+    })();
     </script>
 </body>
 </html>
