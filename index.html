@@ -2360,7 +2360,7 @@
                             Cada bloco vai virar uma moldura. Clique em <span data-icon="scissors" data-icon-size="13"></span>/<span data-icon="link" data-icon-size="13"></span> entre as imagens para unir ou separar antes de montar.
                         </p>
                         <div id="pdfGroupingGrid" style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; justify-content:center; margin-top:16px;"></div>
-                        <button class="action-btn download-btn" style="margin:20px auto 0; display:block;" onclick="confirmPdfGrouping()"><span data-icon="check"></span> Montar Molduras</button>
+                        <button class="action-btn download-btn" style="margin:20px auto 0; display:block;" id="pdfConfirmGroupingBtn" onclick="confirmPdfGrouping()"><span data-icon="check"></span> Montar Molduras</button>
                     </div>
                 </div>
             </div>
@@ -5462,6 +5462,99 @@
 
         let pdfFlatImages = [];
         let pdfJoinWithNext = [];
+        let pdfMissingStockCount = 0;
+
+        // Remove uma entrada sem deslocar os ajustes de divisão e agrupamento.
+        function removePdfGroupingImage(index) {
+            if (index < 0 || index >= pdfFlatImages.length) return;
+            if (index > 0) pdfJoinWithNext[index - 1] = !!(pdfJoinWithNext[index - 1] && pdfJoinWithNext[index]);
+            pdfFlatImages.splice(index, 1);
+            pdfJoinWithNext.splice(index, 1);
+            if (pdfJoinWithNext.length) pdfJoinWithNext[pdfJoinWithNext.length - 1] = false;
+            const nextSplits = {};
+            for (const [key, value] of Object.entries(pdfSplits)) {
+                const k = Number(key);
+                if (k !== index) nextSplits[k > index ? k - 1 : k] = value;
+            }
+            pdfSplits = nextSplits;
+        }
+
+        // Compara a foto do PDF com o original baixado, tolerando redução de
+        // resolução, compressão e recortes usuais, sem apagar fotos distintas.
+        function pdfPhotoSignature(img, aspect = null, ax = 0.5, ay = 0.5) {
+            const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+            let cw = w, ch = h;
+            if (aspect && w / h > aspect) cw = h * aspect;
+            else if (aspect && w / h < aspect) ch = w / aspect;
+            const c = document.createElement('canvas');
+            c.width = c.height = 24;
+            const ctx = c.getContext('2d', {willReadFrequently:true});
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 24, 24);
+            ctx.drawImage(img, (w-cw)*ax, (h-ch)*ay, cw, ch, 0, 0, 24, 24);
+            return ctx.getImageData(0, 0, 24, 24).data;
+        }
+        function pdfPhotoDistance(a,b) {
+            let color=0, sa=0, sb=0, saa=0, sbb=0, sab=0, n=0;
+            for(let i=0;i<a.length;i+=4){
+                color += (Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]))/3;
+                const x=.299*a[i]+.587*a[i+1]+.114*a[i+2], y=.299*b[i]+.587*b[i+1]+.114*b[i+2];
+                sa+=x; sb+=y; saa+=x*x; sbb+=y*y; sab+=x*y; n++;
+            }
+            const va=saa-sa*sa/n, vb=sbb-sb*sb/n;
+            const corr=va>n*60&&vb>n*60?(sab-sa*sb/n)/Math.sqrt(va*vb):0;
+            return {error:color/n, corr};
+        }
+        async function mergePdfStockDuplicates() {
+            const images = new Map();
+            async function get(entry) {
+                if (!images.has(entry)) images.set(entry,loadImageFromDataUrl(entry.dataUrl).catch(()=>null));
+                return images.get(entry);
+            }
+            const orphanLinks=pdfFlatImages.filter(e=>e.linkOnly&&e.stockSource==='magnific');
+            for(const stock of orphanLinks){
+                if(!pdfFlatImages.includes(stock))continue;
+                const original=await get(stock);
+                if(!original)continue;
+                const candidates=[];
+                for(const embedded of pdfFlatImages){
+                    if(embedded===stock||embedded.pageNum!==stock.pageNum||embedded.linkOnly||embedded.stockSource==='magnific'||!embedded.dataUrl)continue;
+                    const image=await get(embedded);
+                    if(!image)continue;
+                    try{
+                        const target=pdfPhotoSignature(image);
+                        const aspect=image.naturalWidth/image.naturalHeight;
+                        const variants=[pdfPhotoSignature(original)];
+                        for(const x of [0,.5,1])for(const y of [0,.5,1])variants.push(pdfPhotoSignature(original,aspect,x,y));
+                        let best=Infinity;
+                        for(const variant of variants){
+                            const d=pdfPhotoDistance(target,variant);
+                            // Exigir similaridade de cores E estrutura, não só de tema.
+                            if((d.error<=24&&d.corr>=.85)||(d.error<=10&&d.corr>=.68))best=Math.min(best,d.error+40*(1-d.corr));
+                        }
+                        if(Number.isFinite(best))candidates.push({embedded,score:best});
+                    }catch(e){console.warn('PDF: não foi possível comparar uma miniatura.');}
+                }
+                candidates.sort((a,b)=>a.score-b.score);
+                if(!candidates.length||(candidates.length>1&&candidates[1].score-candidates[0].score<4))continue;
+                const entry=candidates[0].embedded;
+                entry.dataUrl=stock.dataUrl;
+                entry.stockId=stock.stockId;
+                entry.stockSource='magnific';
+                entry.stockError=null;
+                removePdfGroupingImage(pdfFlatImages.indexOf(stock));
+            }
+        }
+        function updatePdfGroupingSummary(){
+            const stockOk=pdfFlatImages.filter(x=>x.stockSource==='magnific').length;
+            const stockFallback=pdfFlatImages.filter(x=>x.stockSource==='fallback').length;
+            const summary=[stockOk?`${stockOk} da Magnific`:'',stockFallback?`${stockFallback} mantida(s) do PDF`:'',pdfMissingStockCount?`${pdfMissingStockCount} link(s) sem imagem disponível`:''].filter(Boolean).join(' · ');
+            setPdfProgress(100,`${pdfFlatImages.length} imagem(ns) encontradas${summary?' · '+summary:''}. ${pdfFlatImages.length?'Confira o agrupamento abaixo.':'Nenhuma imagem selecionada para montar.'}`);
+            const btn=document.getElementById('pdfConfirmGroupingBtn');
+            btn.disabled=!pdfFlatImages.length;
+            btn.style.opacity=btn.disabled?'.5':'';
+            btn.style.cursor=btn.disabled?'not-allowed':'';
+            return summary;
+        }
 
         async function processPdfFile(file) {
             if (isProcessingPdf) return;
@@ -5483,6 +5576,7 @@
                 pdfFlatImages = [];
                 pdfJoinWithNext = [];
                 pdfSplits = {};
+                pdfMissingStockCount = 0;
                 const preferStock = document.getElementById('pdfPreferStock').checked;
                 for (let p = 1; p <= pdf.numPages; p++) {
                     setPdfProgress(Math.round((p - 1) / pdf.numPages * (preferStock ? 55 : 90)) + 2, `Analisando página ${p} de ${pdf.numPages}...`);
@@ -5495,7 +5589,7 @@
                     const groups = groupImageBlocks(allBlocks);
                     groups.forEach(group => {
                         group.forEach((block, gi) => {
-                            pdfFlatImages.push({ dataUrl: block.linkOnly ? null : cropBlockFromCanvas(pageCanvas, block), pageNum: p, stockId: block.stockId || null, stockSource: 'pdf' });
+                            pdfFlatImages.push({ dataUrl: block.linkOnly ? null : cropBlockFromCanvas(pageCanvas, block), pageNum: p, stockId: block.stockId || null, linkOnly: !!block.linkOnly, stockSource: 'pdf' });
                             pdfJoinWithNext.push(gi < group.length - 1);
                         });
                     });
@@ -5525,18 +5619,19 @@
                     }
                     // Sem foto embutida, uma falha de link não cria uma moldura vazia.
                     for(let i=pdfFlatImages.length-1;i>=0;i--)if(!pdfFlatImages[i].dataUrl){
-                        if(i>0)pdfJoinWithNext[i-1]=false;
-                        pdfFlatImages.splice(i,1);pdfJoinWithNext.splice(i,1);
+                        removePdfGroupingImage(i);
                     }
+                    setPdfProgress(98,'Conferindo imagens duplicadas…');
+                    await mergePdfStockDuplicates();
                 }
+                pdfMissingStockCount=stockMissing;
                 if (pdfFlatImages.length === 0) {
                     showNotification(stockMissing ? 'Não foi possível baixar as imagens dos links da Magnific.' : 'Nenhuma imagem foi encontrada no PDF.', 'warning');
                     document.getElementById('pdfProgress').style.display = 'none';
                     return;
                 }
 
-                const stockSummary = [stockOk ? `${stockOk} da Magnific` : '',stockFallback ? `${stockFallback} mantida(s) do PDF` : '',stockMissing ? `${stockMissing} link(s) sem imagem disponível` : ''].filter(Boolean).join(' · ');
-                setPdfProgress(100, `${pdfFlatImages.length} imagem(ns) encontradas${stockSummary?' · '+stockSummary:''}. Confira o agrupamento abaixo.`);
+                const stockSummary = updatePdfGroupingSummary();
                 showNotification(stockSummary || 'Imagens extraídas! Confira e ajuste o agrupamento antes de montar as molduras.', stockFallback||stockMissing?'warning':'success', 6000);
                 renderPdfGroupingGrid();
                 const groupingSection = document.getElementById('pdfGroupingSection');
@@ -5579,6 +5674,13 @@
         function renderPdfGroupingGrid() {
             const grid = document.getElementById('pdfGroupingGrid');
             grid.innerHTML = '';
+            if (!pdfFlatImages.length) {
+                const empty=document.createElement('p');
+                empty.textContent='Nenhuma imagem restante. Importe o PDF novamente se desejar.';
+                empty.style.cssText='color:#59627a;font-size:13px;padding:12px;text-align:center;';
+                grid.appendChild(empty);
+                return;
+            }
 
             pdfFlatImages.forEach((imgObj, i) => {
                 const splitN = pdfSplits[i] || 1;
@@ -5606,6 +5708,20 @@
                 }
 
                 card.appendChild(imgWrap);
+
+                const deleteBtn=document.createElement('button');
+                deleteBtn.type='button';
+                deleteBtn.title='Excluir imagem do agrupamento';
+                deleteBtn.setAttribute('aria-label','Excluir imagem '+(i+1));
+                deleteBtn.innerHTML=ICON('trash',14);
+                deleteBtn.style.cssText='position:absolute;top:9px;right:9px;z-index:4;width:25px;height:25px;display:grid;place-items:center;padding:0;border:1px solid #fecaca;border-radius:7px;background:#fff;color:#dc2626;cursor:pointer;box-shadow:0 1px 4px #0002;';
+                deleteBtn.onclick=(event)=>{
+                    event.stopPropagation();
+                    removePdfGroupingImage(i);
+                    updatePdfGroupingSummary();
+                    renderPdfGroupingGrid();
+                };
+                card.appendChild(deleteBtn);
 
                 const pageLabel = document.createElement('p');
                 pageLabel.style.cssText = 'font-size:10px; color:#999; margin-top:4px;';
@@ -5678,6 +5794,7 @@
         }
 
         async function confirmPdfGrouping() {
+            if (!pdfFlatImages.length) return;
             // Primeiro expande as imagens que foram marcadas para divisão
             closePdfModal();
             document.getElementById('pdfGroupingSection').style.display = 'none';
