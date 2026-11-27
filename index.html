@@ -8360,7 +8360,7 @@
             <section class="bfc-workspace">
                 <div class="bfc-workspace-head"><h3>Prévia da capa</h3><p class="bfc-small" id="bfStudioSize"></p></div>
                 <div class="bfc-canvas-wrap"><canvas id="bfStudioCanvas" width="1200" height="675" aria-label="Prévia da capa; arraste as camadas para posicioná-las"></canvas></div>
-                <p class="bfc-key">Arraste o PNG para mover · Arraste um canto para redimensionar · <kbd>Ctrl</kbd> + <kbd>/</kbd> atrás · <kbd>Ctrl</kbd> + <kbd>\</kbd> à frente · <kbd>Delete</kbd> para excluir (⌘ no Mac)</p>
+                <p class="bfc-key">Arraste o PNG para mover · Arraste um canto para redimensionar · <kbd>/</kbd> atrás · <kbd>\</kbd> à frente · <kbd>Delete</kbd> para excluir</p>
             </section>
             <aside class="bfc-panel">
                 <h3>Camadas</h3>
@@ -8470,7 +8470,7 @@
         // Impede que os atalhos da edição de molduras atuem enquanto este modal está aberto.
         dialog.addEventListener('keydown',e=>e.stopPropagation());
         document.addEventListener('keydown',e=>{
-            const orderKey=(e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='/'||e.key==='\\');
+            const orderKey=!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='/'||e.key==='\\');
             if(!dialog.open||(!orderKey&&!['Escape','Delete','Backspace'].includes(e.key)))return;
             e.stopImmediatePropagation();
             if(e.key==='Escape'){e.preventDefault();saveOnExit();return;}
