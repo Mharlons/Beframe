@@ -2343,6 +2343,10 @@
                                     <p class="upload-description">Clique ou arraste o PDF aqui<br><small>Extração automática, com pré-visualização antes de baixar</small></p>
                                     <input type="file" id="pdfUploadInput" accept="application/pdf">
                                 </div>
+                                <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#59627a;cursor:pointer;">
+                                    <input type="checkbox" id="pdfPreferStock" checked style="accent-color:#667eea;width:15px;height:15px;flex-shrink:0;">
+                                    Priorizar imagens originais da Magnific / Freepik
+                                </label>
                                 <div class="pdf-progress" id="pdfProgress">
                                     <div class="pdf-progress-bar-track"><div class="pdf-progress-bar-fill" id="pdfProgressFill"></div></div>
                                     <p class="pdf-progress-text" id="pdfProgressText"></p>
@@ -2439,7 +2443,8 @@
                             <button class="action-btn download-btn" onclick="document.getElementById('coverUploadInput').click()" style="margin:0;">
                                 <span data-icon="camera"></span> Enviar Capa
                             </button>
-                            <button type="button" class="action-btn download-btn bfc-cover-generate" onclick="openBfCoverStudio()" style="margin:0;"><span data-icon="frame"></span> Gerar capa</button>
+                            <button type="button" class="action-btn download-btn" onclick="openBfCoverStudio()" style="margin:0;"><span data-icon="frame"></span> Gerar capa</button>
+                            <button type="button" class="action-btn" onclick="openBfStock('cover')" style="margin:0;"><span data-icon="search"></span> Buscar na Magnific</button>
                         </div>
 
                         <!-- Depois de escolher: preview + salvar -->
@@ -2458,7 +2463,8 @@
                                 <button type="button" class="action-btn" onclick="openGallery()" style="margin:0;"><span data-icon="folderOpen"></span> Escolher outra</button>
                                 <button type="button" class="action-btn" onclick="document.getElementById('coverUploadInput').value=''; document.getElementById('coverUploadInput').click()" style="margin:0;"><span data-icon="camera"></span> Trocar arquivo</button>
                                 <button class="action-btn" onclick="removeCover()" style="margin:0; background:#fee2e2; color:#dc2626; border-color:#fca5a5;"><span data-icon="trash"></span> Remover</button>
-                                <button type="button" class="action-btn download-btn bfc-cover-generate" onclick="openBfCoverStudio()" style="margin:0;"><span data-icon="frame"></span> Gerar capa</button>
+                                <button type="button" class="action-btn download-btn" onclick="openBfCoverStudio()" style="margin:0;"><span data-icon="frame"></span> Gerar capa</button>
+                            <button type="button" class="action-btn" onclick="openBfStock('cover')" style="margin:0;"><span data-icon="search"></span> Buscar na Magnific</button>
                             </div>
                         </div>
 
@@ -2495,6 +2501,7 @@
                     <span class="upload-description">Clique ou arraste uma ou várias imagens aqui<br><small>Cada imagem vira uma moldura separada — você escolhe quais unir depois</small></span>
                 </button>
                 <input type="file" id="manualBulkUploadInput" accept="image/*" multiple hidden>
+                <button type="button" class="action-btn" style="margin:10px auto;display:flex;justify-content:center;" onclick="openBfStock('manual')"><span data-icon="search"></span> Buscar na Magnific</button>
             <div id="manualCreatePanel">
                 <div id="manualGroupingSection" style="display:none; margin-top:20px;">
                     <p style="text-align:center; color:#888; font-size:13px;">
@@ -3356,6 +3363,10 @@
                 // Ações do slot: reordenar (para juntar imagens que ficaram separadas
                 // aproximando-as uma da outra) e remover, sem precisar "escolher quantidade" antes.
                 const actions = box.querySelector(`#imageSlotActions${i}`);
+                const stockBtn = document.createElement('button');
+                stockBtn.type = 'button';stockBtn.className = 'image-slot-btn bfs-slot-btn';stockBtn.textContent='Buscar na Magnific';
+                stockBtn.title='Pesquisar ou importar link da Magnific';stockBtn.onclick=e=>{e.stopPropagation();openBfStock('slot',i);};actions.appendChild(stockBtn);
+
                 if (i > 0) {
                     const leftBtn = document.createElement('button');
                     leftBtn.type = 'button';
@@ -5182,9 +5193,110 @@
             return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
         }
 
+        // Links do banco stock no PDF: só importar IDs aceitos pelo módulo Magnific.
+        function pdfLinkRect(viewport, rect) {
+            const [a,b,c,d] = viewport.convertToViewportRectangle(rect);
+            return {x0:Math.min(a,c),x1:Math.max(a,c),y0:Math.min(b,d),y1:Math.max(b,d)};
+        }
+        function pdfTextRect(viewport, item) {
+            const [a,b,c,d,x,y] = item.transform;
+            const len = Math.hypot(a,b) || 1, h = Math.hypot(c,d) || item.height || 10;
+            const w = item.width || len, ux=a/len, uy=b/len;
+            const vx=c/h, vy=d/h;
+            const pts=[[x,y],[x+ux*w,y+uy*w],[x+vx*h,y+vy*h],[x+ux*w+vx*h,y+uy*w+vy*h]]
+                .map(([px,py])=>viewport.convertToViewportPoint(px,py));
+            return {x0:Math.min(...pts.map(p=>p[0])),x1:Math.max(...pts.map(p=>p[0])),y0:Math.min(...pts.map(p=>p[1])),y1:Math.max(...pts.map(p=>p[1]))};
+        }
+        function pdfUnion(a,b) {
+            return {x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1)};
+        }
+        function pdfStockLinks(viewport, items, annotations) {
+            const idOf = v=>window.bfPdfStockResourceId?.(v) || null;
+            const scale=viewport.scale;
+            const links=[];
+            const lines=[];
+            for(const item of items){
+                if(!item.str?.trim()||!item.transform)continue;
+                const r=pdfTextRect(viewport,item), cy=(r.y0+r.y1)/2;
+                let line=lines.find(l=>Math.abs(l.cy-cy)<=3*scale);
+                if(!line){line={cy,parts:[],rect:r};lines.push(line);}
+                line.parts.push({str:item.str,rect:r});line.rect=pdfUnion(line.rect,r);
+            }
+            lines.sort((a,b)=>a.cy-b.cy);
+            for(const line of lines){
+                line.parts.sort((a,b)=>a.rect.x0-b.rect.x0);
+                line.text=line.parts.map((part,i)=>{
+                    if(!i)return part.str;
+                    const prev=line.parts[i-1];
+                    return (part.rect.x0-prev.rect.x1>2*scale?' ':'')+part.str;
+                }).join('');
+            }
+            for(const ann of annotations||[]){
+                const id=idOf(ann.url||ann.unsafeUrl||'');
+                if(!id||!Array.isArray(ann.rect)||ann.rect.length!==4)continue;
+                const r=pdfLinkRect(viewport,ann.rect);
+                const line=lines.find(l=>Math.abs(l.cy-(r.y0+r.y1)/2)<=8*scale&&l.rect.x0<=r.x1&&l.rect.x1>=r.x0);
+                // A anotação clicável pode estar sobre a foto ou em uma legenda.
+                links.push({...r,id,annotation:true,standalone:!!line&&/^\s*(?:(?:fonte|source|imagem|image|foto|photo|link|crédito|credit)\s*:\s*)?(?:https?:\/\/\S+|(?:magnific|freepik)(?:\.com)?|(?:ver|baixar|download)\s+(?:imagem|image|foto|photo))\s*$/i.test(line.text)});
+            }
+            for(let i=0;i<lines.length;i++){
+                const line=lines[i];
+                for(const match of line.text.matchAll(/https?:\/\/[^\s<>"']+/gi)){
+                    let url=match[0].replace(/[),.;\]]+$/,'');let id=idOf(url),rect=line.rect,full=line.text;
+                    // URLs longas podem quebrar em duas linhas no PDF.
+                    if(!id&&/https?:\/\/(?:[\w-]+\.)?(?:magnific|freepik)\.com\//i.test(url)&&i+1<lines.length){
+                        const next=lines[i+1];
+                        const tail=next.text.trim();
+                        if(next.cy-line.cy<=25*scale&&/^[\w%/?=&._#~-]+$/.test(tail)){
+                            const joined=url+tail;id=idOf(joined);
+                            if(id){rect=pdfUnion(rect,next.rect);full=line.text+tail;}
+                        }
+                    }
+                    if(!id)continue;
+                    const standalone=/^\s*(?:(?:fonte|source|imagem|image|foto|photo|link|crédito|credit)\s*:\s*)?https?:\/\/\S+\s*$/i.test(full);
+                    // A mesma URL pode aparecer no texto e em uma anotação clicável.
+                    const same=links.find(l=>l.id===id&&Math.abs((l.y0+l.y1)-(rect.y0+rect.y1))<=24*scale&&l.x0<=rect.x1&&l.x1>=rect.x0);
+                    if(same){same.standalone ||= standalone;continue;}
+                    links.push({...rect,id,annotation:false,standalone});
+                }
+            }
+            return links;
+        }
+        function assignPdfStockLinks(images, links, scale) {
+            const overlap=(a,b)=>Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0));
+            const verticalOverlap=(a,b)=>Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
+            const ranked=[];
+            for(const link of links){
+                const choices=[];
+                for(const img of images){
+                    const ox=overlap(link,img), oy=verticalOverlap(link,img);
+                    const contains=ox>0&&oy>0;
+                    const gap=Math.max(0,link.y0-img.y1,img.y0-link.y1)/scale;
+                    const dx=Math.max(0,link.x0-img.x1,img.x0-link.x1)/scale;
+                    // Link sobre a imagem tem prioridade; legendas próximas só com alinhamento horizontal.
+                    if(contains&&link.annotation){choices.push({img,score:-1000-ox*oy/Math.max(1,(link.x1-link.x0)*(link.y1-link.y0))});continue;}
+                    if(gap>60||dx>20||(!link.standalone&&!link.annotation))continue;
+                    // Preferir legenda logo abaixo; não trocar imagens quando a associação é ambígua.
+                    choices.push({img,score:gap+dx*2+(link.y1<=img.y0?6:0)});
+                }
+                choices.sort((a,b)=>a.score-b.score);
+                if(choices.length&&(!choices[1]||choices[1].score-choices[0].score>5))ranked.push({link,...choices[0]});
+                else if(!choices.length&&link.standalone)link.linkOnly=true;
+            }
+            ranked.sort((a,b)=>a.score-b.score);
+            const chosen=new Map();
+            for(const {link,img,score} of ranked){
+                const old=chosen.get(img);
+                if(!old)chosen.set(img,{id:link.id,score});
+                else if(old.id!==link.id&&Math.abs(old.score-score)<=5)old.ambiguous=true;
+            }
+            for(const [img,value] of chosen)if(!value.ambiguous)img.stockId=value.id;
+            return links.filter(l=>l.linkOnly&&!images.some(img=>img.stockId===l.id));
+        }
+
         // Percorre a página em busca de imagens (com sua posição real) e blocos de texto,
         // usando a lista de operadores do PDF.js para reconstituir a matriz de transformação.
-        async function extractPageBlocks(page, scale) {
+        async function extractPageBlocks(page, scale, preferStock = false) {
             const viewport = page.getViewport({ scale });
 
             const pageCanvas = document.createElement('canvas');
@@ -5243,7 +5355,14 @@
                 });
             }
 
-            const allBlocks = [...imageBlocks, ...textBlocks];
+            let linkOnly = [];
+            if(preferStock){
+                let annotations=[];
+                try{annotations=await page.getAnnotations({intent:'display'});}catch(e){console.warn('PDF: anotações indisponíveis');}
+                const links=pdfStockLinks(viewport,textContent.items,annotations);
+                linkOnly=assignPdfStockLinks(imageBlocks,links,scale).map(l=>({type:'image',stockId:l.id,linkOnly:true,x0:l.x0,x1:l.x1,y0:l.y0,y1:l.y1,w:l.x1-l.x0,h:l.y1-l.y0,vertical:false}));
+            }
+            const allBlocks = [...imageBlocks, ...linkOnly, ...textBlocks];
             allBlocks.sort((a, b) => {
                 const ya = (a.y0 + a.y1) / 2, yb = (b.y0 + b.y1) / 2;
                 if (Math.abs(ya - yb) > 8) return ya - yb;
@@ -5364,31 +5483,61 @@
                 pdfFlatImages = [];
                 pdfJoinWithNext = [];
                 pdfSplits = {};
+                const preferStock = document.getElementById('pdfPreferStock').checked;
                 for (let p = 1; p <= pdf.numPages; p++) {
-                    setPdfProgress(Math.round((p - 1) / pdf.numPages * 90) + 2, `Analisando página ${p} de ${pdf.numPages}...`);
+                    setPdfProgress(Math.round((p - 1) / pdf.numPages * (preferStock ? 55 : 90)) + 2, `Analisando página ${p} de ${pdf.numPages}...`);
                     const page = await pdf.getPage(p);
                     // Escala de renderização da página para extração dos blocos de imagem.
                     // Quanto maior, mais nítido o recorte final (a foto embutida no PDF é
                     // rasterizada nessa resolução antes de ser cortada — não dá pra recuperar
                     // detalhe perdido aqui depois). 6.0 ≈ 432 DPI, suficiente até pra impressão.
-                    const { allBlocks, pageCanvas } = await extractPageBlocks(page, 6.0);
+                    const { allBlocks, pageCanvas } = await extractPageBlocks(page, 6.0, preferStock);
                     const groups = groupImageBlocks(allBlocks);
                     groups.forEach(group => {
                         group.forEach((block, gi) => {
-                            pdfFlatImages.push({ dataUrl: cropBlockFromCanvas(pageCanvas, block), pageNum: p });
+                            pdfFlatImages.push({ dataUrl: block.linkOnly ? null : cropBlockFromCanvas(pageCanvas, block), pageNum: p, stockId: block.stockId || null, stockSource: 'pdf' });
                             pdfJoinWithNext.push(gi < group.length - 1);
                         });
                     });
                 }
 
+                let stockOk=0,stockFallback=0,stockMissing=0;
+                if(preferStock){
+                    const cache=new Map();
+                    const linked=pdfFlatImages.filter(x=>x.stockId);
+                    let stopReason='';
+                    for(let i=0;i<linked.length;i++){
+                        const entry=linked[i];
+                        setPdfProgress(58+Math.round(i/Math.max(1,linked.length)*40),`Buscando originais na Magnific: ${i+1} de ${linked.length}…`);
+                        try{
+                            if(!cache.has(entry.stockId)){
+                                if(stopReason)throw Error(stopReason);
+                                // Reutiliza a mesma imagem dentro deste PDF, sem novo download da API.
+                                cache.set(entry.stockId,window.bfPdfStockDownload(entry.stockId));
+                            }
+                            entry.dataUrl=await cache.get(entry.stockId);
+                            entry.stockSource='magnific';stockOk++;
+                        }catch(e){
+                            entry.stockError=String(e.message||e).slice(0,250);
+                            if(/HTTP (401|402|403|429)|Código de acesso|Configure os secrets|Rota não encontrada/i.test(entry.stockError))stopReason=entry.stockError;
+                            if(entry.dataUrl){entry.stockSource='fallback';stockFallback++;}else stockMissing++;
+                        }
+                    }
+                    // Sem foto embutida, uma falha de link não cria uma moldura vazia.
+                    for(let i=pdfFlatImages.length-1;i>=0;i--)if(!pdfFlatImages[i].dataUrl){
+                        if(i>0)pdfJoinWithNext[i-1]=false;
+                        pdfFlatImages.splice(i,1);pdfJoinWithNext.splice(i,1);
+                    }
+                }
                 if (pdfFlatImages.length === 0) {
-                    showNotification('Nenhuma imagem foi encontrada no PDF.', 'warning');
+                    showNotification(stockMissing ? 'Não foi possível baixar as imagens dos links da Magnific.' : 'Nenhuma imagem foi encontrada no PDF.', 'warning');
                     document.getElementById('pdfProgress').style.display = 'none';
                     return;
                 }
 
-                setPdfProgress(100, `${pdfFlatImages.length} imagem(ns) encontradas. Confira o agrupamento abaixo.`);
-                showNotification('Imagens extraídas! Confira e ajuste o agrupamento antes de montar as molduras.', 'success', 6000);
+                const stockSummary = [stockOk ? `${stockOk} da Magnific` : '',stockFallback ? `${stockFallback} mantida(s) do PDF` : '',stockMissing ? `${stockMissing} link(s) sem imagem disponível` : ''].filter(Boolean).join(' · ');
+                setPdfProgress(100, `${pdfFlatImages.length} imagem(ns) encontradas${stockSummary?' · '+stockSummary:''}. Confira o agrupamento abaixo.`);
+                showNotification(stockSummary || 'Imagens extraídas! Confira e ajuste o agrupamento antes de montar as molduras.', stockFallback||stockMissing?'warning':'success', 6000);
                 renderPdfGroupingGrid();
                 const groupingSection = document.getElementById('pdfGroupingSection');
                 groupingSection.style.display = 'block';
@@ -5462,6 +5611,13 @@
                 pageLabel.style.cssText = 'font-size:10px; color:#999; margin-top:4px;';
                 pageLabel.innerHTML = `pág. ${imgObj.pageNum}${splitN > 1 ? ` · ${splitN}${ICON('scissors', 10)}` : ''}`;
                 card.appendChild(pageLabel);
+                if(imgObj.stockSource==='magnific'||imgObj.stockSource==='fallback'){
+                    const source=document.createElement('p');
+                    source.style.cssText='font-size:10px;font-weight:700;margin-top:3px;color:'+(imgObj.stockSource==='magnific'?'#5568d3':'#946117');
+                    source.textContent=imgObj.stockSource==='magnific'?'Magnific':'PDF (alternativa)';
+                    source.title=imgObj.stockSource==='magnific'?'Original stock · ID '+imgObj.stockId:imgObj.stockError||'';
+                    card.appendChild(source);
+                }
 
                 // Botões de divisão
                 const splitRow = document.createElement('div');
@@ -8351,6 +8507,7 @@
                 <p id="bfStudioPeopleStatus" class="bfc-small" role="status"></p>
                 <div id="bfStudioPeople" class="bfc-grid"></div>
                 <div class="bfc-library-actions">
+                <button type="button" class="bfc-btn bfc-wide bfs-studio-stock" onclick="openBfStock('studio')">⌕ Buscar na Magnific</button>
                 <button type="button" class="bfc-btn bfc-primary bfc-wide" id="bfStudioPngBtn">+ Adicionar PNGs</button>
                 <input type="file" id="bfStudioPngUpload" accept="image/png,image/jpeg,image/webp" multiple>
                 <button type="button" class="bfc-btn bfc-wide" id="bfStudioPasteBtn">Colar PNG copiado</button>
@@ -8360,7 +8517,7 @@
             <section class="bfc-workspace">
                 <div class="bfc-workspace-head"><h3>Prévia da capa</h3><p class="bfc-small" id="bfStudioSize"></p></div>
                 <div class="bfc-canvas-wrap"><canvas id="bfStudioCanvas" width="1200" height="675" aria-label="Prévia da capa; arraste as camadas para posicioná-las"></canvas></div>
-                <p class="bfc-key">Arraste o PNG para mover · Arraste um canto para redimensionar · <kbd>/</kbd> atrás · <kbd>\</kbd> à frente · <kbd>Delete</kbd> para excluir</p>
+                <p class="bfc-key">Arraste o PNG para mover · Arraste um canto para redimensionar · <kbd>[</kbd> atrás · <kbd>]</kbd> à frente · <kbd>Delete</kbd> para excluir</p>
             </section>
             <aside class="bfc-panel">
                 <h3>Camadas</h3>
@@ -8470,15 +8627,15 @@
         // Impede que os atalhos da edição de molduras atuem enquanto este modal está aberto.
         dialog.addEventListener('keydown',e=>e.stopPropagation());
         document.addEventListener('keydown',e=>{
-            const orderKey=!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='/'||e.key==='\\');
-            if(!dialog.open||(!orderKey&&!['Escape','Delete','Backspace'].includes(e.key)))return;
+            const orderKey=!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='['||e.key===']');
+            if(!dialog.open||$('bfStock')?.open||(!orderKey&&!['Escape','Delete','Backspace'].includes(e.key)))return;
             e.stopImmediatePropagation();
             if(e.key==='Escape'){e.preventDefault();saveOnExit();return;}
             const target=e.target;
             if(target?.isContentEditable||target?.closest('textarea, [contenteditable="true"], input:not([type="range"]):not([type="file"]):not([type="button"])'))return;
             e.preventDefault();
             if(!selected||saving||e.repeat)return;
-            if(orderKey)reorder(e.key==='/'?-1:1);
+            if(orderKey)reorder(e.key==='['?-1:1);
             else removeSelected();
         },true);
         $('bfStudioPortal').onchange=()=>{ ++bgRequest; bg=null; draw(); loadBackgrounds(); msg('Escolha o fundo do portal selecionado.'); };
@@ -8518,7 +8675,7 @@
         });
         // Captura antes dos atalhos globais do BeFrame, somente com o editor aberto.
         document.addEventListener('paste',e=>{
-            if(!dialog.open) return;
+            if(!dialog.open||$('bfStock')?.open) return;
             e.stopImmediatePropagation();
             if(e.target?.closest('#bfStudioAiSettings'))return;
             e.preventDefault();
@@ -8543,6 +8700,15 @@
         // Acesso compartilhado predefinido a pedido do administrador. Público no HTML; nunca usar a chave Magnific aqui.
         const defaultAiToken='BeFrame-BesideMedia-2026-Studio!84';
         let aiToken=readStore('localStorage',tokenKey)||defaultAiToken;
+        // Shared stock picker uses exactly the same access and editor state.
+        window.bfStudioStockToken=()=>aiToken;
+        window.bfStudioImportStock=async(file,title)=>{
+            if(!dialog.open||saving)throw new Error('O editor de capas não está aberto.');
+            const t=session;pending++;draw();
+            try{const img=await fileImage(file);if(t!==session||!dialog.open)throw new Error('O editor foi fechado.');addLayer(img,title||file.name);msg('Imagem da Magnific adicionada. Arraste para posicionar.');}
+            finally{if(t===session){pending--;draw();}}
+        };
+
         const aiResultCache=new WeakMap();
         
         function showAiSettings(){ $('bfStudioAiSettings').hidden=false; $('bfStudioAiToken').value=aiToken; }
@@ -8631,5 +8797,162 @@
         $('bfStudioSave').onclick=saveCover;
     })();
     </script>
+<style>
+#bfStock { width:min(1040px,94vw); max-width:94vw; max-height:92dvh; border:1px solid #dce2f4; border-radius:18px; padding:0; margin:auto; background:#fff; color:#191e31; box-shadow:0 24px 70px #151b3455; font:inherit; overflow:hidden; }
+#bfStock::backdrop {background:rgba(16,22,42,.62); backdrop-filter:blur(3px)}
+#bfStock .bfs-wrap {display:flex;flex-direction:column;max-height:90dvh;min-height:min(560px,80dvh)}
+#bfStock .bfs-header,#bfStock .bfs-footer {padding:15px 20px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #e0e7ff;flex-shrink:0}
+#bfStock .bfs-header h2 {font-size:19px;margin:0;flex:1} #bfStock .bfs-header small{display:block;font-size:12px;color:#646c83;font-weight:500;margin-top:4px}
+#bfStock .bfs-controls {padding:14px 20px 10px;display:grid;gap:9px;flex-shrink:0}
+#bfStock .bfs-line {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#bfStock input,#bfStock select {padding:10px;border:1px solid #cbd3f3;border-radius:9px;font:inherit;color:inherit;min-width:0;background:#fff;font-size:13px}
+#bfStock input {flex:1 1 220px} #bfStock select {flex:1 1 125px}
+#bfStock button {font:inherit;cursor:pointer; font-size:13px;font-weight:700; border:1px solid #cbd3f3;border-radius:9px;padding:9px 12px;color:#191e31;background:white;min-width:0}
+#bfStock button:hover:not(:disabled){border-color:#667eea} #bfStock button:disabled{opacity:.55;cursor:not-allowed}
+#bfStock button.bfs-primary {background:#667eea;border-color:#667eea;color:#fff}
+#bfStock .bfs-results {padding:8px 20px 16px;overflow:auto;flex:1;min-height:120px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-content:start}
+#bfStock .bfs-card {padding:0;display:flex;flex-direction:column;text-align:left;overflow:hidden;border:2px solid #e0e7ff;border-radius:11px;background:#fff;position:relative}
+#bfStock .bfs-card[aria-pressed=true] {border-color:#667eea;box-shadow:0 0 0 2px #667eea33}
+#bfStock .bfs-card img {width:100%;aspect-ratio:4/3;object-fit:contain;background:#f0f2f8;display:block}
+#bfStock .bfs-card .bfs-card-title {padding:8px 9px 3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.3}
+#bfStock .bfs-card .bfs-author {padding:0 9px 8px;color:#646c83;font-size:10px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#bfStock .bfs-mark {position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#fff;border:1px solid #cbd3f3;display:grid;place-items:center;font-size:13px;color:#fff}
+#bfStock .bfs-card[aria-pressed=true] .bfs-mark {background:#667eea;border-color:#667eea}
+#bfStock .bfs-footer {border-top:1px solid #e0e7ff;border-bottom:0;flex-wrap:wrap;justify-content:space-between}
+#bfStock .bfs-status {font-size:12px;color:#646c83;min-height:17px;overflow-wrap:anywhere}
+#bfStock .bfs-empty {grid-column:1/-1;padding:26px;text-align:center;color:#646c83;font-size:14px;align-self:start}
+#bfStock .bfs-pager {display:flex;align-items:center;gap:7px;font-size:12px;color:#646c83}
+.bfs-slot-btn {z-index:2;position:relative;background:white;color:#191e31;font-weight:700;font-size:12px;line-height:1.2}
+#bfCoverStudio .bfs-studio-stock {margin:0 0 7px}
+@media(max-width:600px){#bfStock .bfs-header,#bfStock .bfs-footer{padding:11px 12px}#bfStock .bfs-controls{padding:10px 12px}#bfStock .bfs-results{padding:8px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}#bfStock .bfs-line{gap:6px}#bfStock .bfs-wrap{max-height:93dvh}}
+</style>
+<dialog id="bfStock" aria-labelledby="bfStockTitle">
+ <div class="bfs-wrap">
+  <header class="bfs-header"><h2 id="bfStockTitle">Buscar na Magnific<small id="bfStockDestination"></small></h2><button type="button" id="bfStockClose" aria-label="Fechar">✕</button></header>
+  <div class="bfs-controls">
+   <form id="bfStockSearch" class="bfs-line"><input id="bfStockTerm" placeholder="Pesquisar imagens (ex.: woman using smartphone)" aria-label="Pesquisar imagens" maxlength="200" required><button class="bfs-primary" type="submit">Buscar</button></form>
+   <div class="bfs-line"><select id="bfStockOrientation" aria-label="Orientação"><option value="">Todas as orientações</option><option value="landscape">Horizontal</option><option value="portrait">Vertical</option><option value="square">Quadrada</option><option value="panoramic">Panorâmica</option></select><select id="bfStockAI" aria-label="Conteúdo gerado por IA"><option value="">Todas as fotos</option><option value="exclude">Sem IA</option><option value="include">Incluir IA</option></select><select id="bfStockOrder" aria-label="Ordenar"><option value="relevance">Relevância</option><option value="recent">Recentes</option></select><select id="bfStockLanguage" aria-label="Idioma da busca"><option value="en-US">Inglês</option><option value="pt-BR">Português</option></select></div>
+   <form id="bfStockLinkForm" class="bfs-line"><input id="bfStockLink" aria-label="Link do recurso" placeholder="Cole o link da página da Magnific / Freepik ou o ID" maxlength="2048" required><button type="submit">Localizar link</button></form>
+   <div class="bfs-status" id="bfStockStatus" role="status" aria-live="polite">Pesquise uma imagem ou cole o link de um recurso stock.</div>
+  </div>
+  <div class="bfs-results" id="bfStockResults"><div class="bfs-empty">Busque fotos sem sair do BeFrame.</div></div>
+  <footer class="bfs-footer"><div class="bfs-pager"><button type="button" id="bfStockPrev" disabled>‹</button><span id="bfStockPage">Página 1</span><button type="button" id="bfStockNext" disabled>›</button></div><span class="bfs-status" id="bfStockSelected">0 selecionadas</span><button type="button" class="bfs-primary" id="bfStockImport" disabled>Importar imagens</button></footer>
+ </div>
+</dialog>
+<script>
+(() => {
+ 'use strict';
+ const $=id=>document.getElementById(id), dialog=$('bfStock'), results=$('bfStockResults'), status=$('bfStockStatus');
+ const base='https://beframe-magnific.mharlon-saramela.workers.dev';
+ let dest=null, max=1, page=1, last=1, query=null, busy=false, selected=new Map(), shown=[], controller=null, ticket=0;
+ const message=t=>status.textContent=t;
+ function controls(){
+  for(const el of dialog.querySelectorAll('input,select,form button'))el.disabled=busy;
+  $('bfStockClose').disabled=busy;
+  $('bfStockPrev').disabled=busy||!query||page<=1;
+  $('bfStockNext').disabled=busy||!query||page>=last;
+  $('bfStockImport').disabled=busy||!selected.size;
+  $('bfStockSelected').textContent=`${selected.size} selecionada(s)${max===1?' · escolha 1 imagem':''}`;
+  $('bfStockImport').textContent=max===1?'Importar imagem':`Importar ${selected.size||''} imagem(ns)`.replace('  ',' ');
+  $('bfStockPage').textContent=`Página ${page}${query?' / '+last:''}`;
+  for(const el of results.querySelectorAll('button'))el.disabled=busy;
+ }
+ function empty(t){const d=document.createElement('div');d.className='bfs-empty';d.textContent=t;results.replaceChildren(d);}
+ function token(){return window.bfStudioStockToken?.()||'';}
+ async function api(path,data,binary=false){
+  const t=token();if(!t)throw Error('Configure o Acesso da IA no editor de capas.');
+  const timeout=new AbortController(), timer=setTimeout(()=>timeout.abort(),90000);
+  try{
+   const r=await fetch(base+path,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(data),signal:timeout.signal});
+   if(!r.ok){let detail='';try{detail=(await r.json()).error||'';}catch{}throw Error(detail||`HTTP ${r.status}. Verifique se o Worker foi atualizado.`);}
+   return binary?await r.blob():await r.json();
+  }catch(e){if(e.name==='AbortError')throw Error('Tempo limite excedido. Tente novamente.');throw e;}finally{clearTimeout(timer);}
+ }
+ function render(){
+  results.replaceChildren();
+  if(!shown.length){empty('Nenhuma imagem encontrada. Tente outros termos ou filtros.');controls();return;}
+  for(const item of shown){
+   const b=document.createElement('button');b.type='button';b.className='bfs-card';b.setAttribute('aria-pressed',String(selected.has(item.id)));b.title=item.title;
+   if(item.preview){const img=new Image();img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.src=item.preview;img.onerror=()=>{img.removeAttribute('src');img.alt='Prévia indisponível';};b.append(img);}
+   const mark=document.createElement('span');mark.className='bfs-mark';mark.textContent='✓';
+   const title=document.createElement('span');title.className='bfs-card-title';title.textContent=item.title;
+   const author=document.createElement('span');author.className='bfs-author';author.textContent=item.author||'Magnific';
+   b.append(mark,title,author);b.onclick=()=>{if(busy)return;if(selected.has(item.id))selected.delete(item.id);else{if(max===1)selected.clear();else if(selected.size>=max){message(`Selecione até ${max} imagens nesta importação.`);return;}selected.set(item.id,item);}for(const el of results.querySelectorAll('.bfs-card'))el.setAttribute('aria-pressed',String(selected.has(el.dataset.id)));controls();};b.dataset.id=item.id;results.append(b);
+  }controls();
+ }
+ async function search(p){
+  if(busy||!query)return;busy=true;controls();message('Buscando na Magnific…');empty('Carregando resultados…');
+  try{const data=await api('/stock/search',{...query,page:p});page=data.page;last=data.lastPage;shown=data.items||[];render();message(`${data.total||shown.length} resultado(s) · selecione as imagens que deseja importar.`);}
+  catch(e){shown=[];empty('Não foi possível pesquisar.');message(e.message);}
+  finally{busy=false;controls();}
+ }
+ function resourceId(value){
+  const text=value.trim();if(/^\d{1,16}$/.test(text))return text;
+  let u;try{u=new URL(text);}catch{return null;}
+  const h=u.hostname.toLowerCase();if(u.protocol!=='https:'||!['freepik.com','www.freepik.com','magnific.com','www.magnific.com','br.freepik.com','es.freepik.com','fr.freepik.com','de.freepik.com'].includes(h))return null;
+  const match=u.pathname.match(/_(\d{1,16})(?:\.html?|\/)?$/i);if(match)return match[1];
+  const param=u.searchParams.get('resource_id')||u.searchParams.get('resource-id');return /^\d{1,16}$/.test(param||'')?param:null;
+ }
+ async function locate(){
+  if(busy)return;const id=resourceId($('bfStockLink').value);if(!id){message('Use o link da página de um recurso stock (com ID numérico), não um link de CDN ou projeto privado.');return;}
+  busy=true;controls();message('Localizando recurso…');
+  try{const data=await api('/stock/detail',{id});query=null;page=last=1;shown=[data.item];if(max===1)selected.clear();if(selected.size<max||selected.has(id))selected.set(id,data.item);render();message('Recurso localizado. Confirme em Importar para baixar o arquivo oficial.');}
+  catch(e){message(e.message);}finally{busy=false;controls();}
+ }
+ $('bfStockSearch').onsubmit=e=>{e.preventDefault();if(busy)return;const term=$('bfStockTerm').value.trim();if(!term)return;if(/^https:\/\//i.test(term)){ $('bfStockLink').value=term;void locate();return; }query={term,orientation:$('bfStockOrientation').value,ai:$('bfStockAI').value,order:$('bfStockOrder').value,language:$('bfStockLanguage').value};selected.clear();void search(1);};
+ $('bfStockLinkForm').onsubmit=e=>{e.preventDefault();void locate();};
+ $('bfStockLink').addEventListener('paste',()=>setTimeout(()=>{if(resourceId($('bfStockLink').value))void locate();},0));
+ $('bfStockPrev').onclick=()=>search(page-1);$('bfStockNext').onclick=()=>search(page+1);
+ function dataURL(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('Não foi possível ler a imagem.'));r.readAsDataURL(file);});}
+ async function imageFromFile(file){const src=await dataURL(file);return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('Imagem inválida.'));img.src=src;});}
+ async function download(item){
+  const blob=await api('/stock/download',{id:item.id},true);
+  if(!['image/png','image/jpeg','image/webp'].includes(blob.type))throw Error('Este recurso veio como ZIP/arquivo editável. Escolha uma fotografia em JPG, PNG ou WebP.');
+  const ext=blob.type==='image/jpeg'?'jpg':blob.type.split('/')[1];
+  const file=new File([blob],`magnific-${item.id}.${ext}`,{type:blob.type});
+  // Decodificar antes de alterar a capa, moldura ou camada atual.
+  const img=await imageFromFile(file);return {file,img,item};
+ }
+ // Reutilização da API de stock na importação automática de PDF.
+ window.bfPdfStockResourceId=value=>{try{return resourceId(value);}catch{return null;}};
+ window.bfPdfStockDownload=async id=>(await download({id})).img.src;
+ async function use(item){
+  if(dest.kind==='cover'){setCoverImage(item.img.src);return;}
+  if(dest.kind==='studio'){await window.bfStudioImportStock(item.file,item.item.title);return;}
+  if(dest.kind==='slot'){
+   if(!frames[dest.index])throw Error('O espaço da imagem não está mais disponível.');
+   await loadImageIntoFrameSlot(dest.index,item.img);createMultipleUploadBoxes();updateUploadBoxesStatus();renderFinalCanvas();return;
+  }
+  if(dest.kind==='manual'){handleManualBulkUpload([item.file]);return;}
+  throw Error('Destino da imagem inválido.');
+ }
+ $('bfStockImport').onclick=async()=>{
+  if(busy||!selected.size)return;busy=true;controls();let done=0,failed=[];const items=[...selected.values()];
+  try{
+   // Sequencial: respeita o limite do provedor, registra somente as importações solicitadas.
+   const manualFiles=[];
+   for(let i=0;i<items.length;i++){
+    const item=items[i];message(`Importando ${i+1} de ${items.length}…`);
+    try{const data=await download(item);if(dest.kind==='manual')manualFiles.push(data.file);else await use(data);selected.delete(item.id);done++;}
+    catch(e){failed.push(`${item.title}: ${e.message}`);if(/HTTP (401|402|403|429)|Código de acesso/.test(e.message))break;}
+   }
+   if(manualFiles.length)handleManualBulkUpload(manualFiles);
+   if(failed.length){render();message(`${done} importada(s). ${failed.join(' · ')}`);}
+   else{dialog.close();if(dest.kind!=='studio')showNotification(`${done} imagem(ns) importada(s) da Magnific.`, 'success');}
+  }finally{busy=false;controls();}
+ };
+ $('bfStockClose').onclick=()=>{if(!busy)dialog.close();};
+ dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy)dialog.close();});
+ dialog.addEventListener('keydown',e=>e.stopPropagation());
+ window.openBfStock=(kind,index)=>{
+  if(dialog.open)return;
+  dest={kind,index};max=kind==='manual'?20:kind==='studio'?10:1;page=last=1;query=null;selected.clear();shown=[];busy=false;
+  $('bfStockTerm').value='';$('bfStockLink').value='';
+  $('bfStockDestination').textContent=kind==='cover'?'Capa do artigo · uma imagem':kind==='studio'?'Editor de capa · adicionar camadas':kind==='manual'?'Corpo do artigo · selecionar várias imagens':`Corpo do artigo · imagem ${index+1}`;
+  empty('Busque fotos sem sair do BeFrame.');message('Pesquise uma imagem ou cole o link de um recurso stock.');controls();dialog.showModal();$('bfStockTerm').focus();
+ };
+})();
+</script>
+
 </body>
 </html>
