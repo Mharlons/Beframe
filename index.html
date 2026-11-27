@@ -8352,7 +8352,7 @@
                 <div id="bfStudioPeople" class="bfc-grid"></div>
                 <div class="bfc-library-actions">
                 <button type="button" class="bfc-btn bfc-primary bfc-wide" id="bfStudioPngBtn">+ Adicionar PNGs</button>
-                <input type="file" id="bfStudioPngUpload" accept="image/png" multiple>
+                <input type="file" id="bfStudioPngUpload" accept="image/png,image/jpeg,image/webp" multiple>
                 <button type="button" class="bfc-btn bfc-wide" id="bfStudioPasteBtn">Colar PNG copiado</button>
                 <p class="bfc-small" style="margin:0">Cole também com Ctrl+V / ⌘+V.</p>
                 </div>
@@ -8372,7 +8372,17 @@
                     <label>Rotação <span id="bfStudioRotationLabel"></span><input id="bfStudioRotation" type="range" min="-180" max="180" step="1" value="0"></label>
                     <div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioUp">À frente</button><button type="button" class="bfc-btn" id="bfStudioDown">Atrás</button></div>
                     <button type="button" class="bfc-btn" id="bfStudioMirror">Espelhar</button>
+                    <button type="button" class="bfc-btn bfc-primary" id="bfStudioRemoveBg" disabled>✦ Remover fundo com IA</button>
                     <button type="button" class="bfc-btn" id="bfStudioRemove" style="color:#dc2626">Remover camada</button>
+                </div>
+                <button type="button" class="bfc-btn bfc-wide" id="bfStudioAiConfig" style="margin-top:9px;font-size:11px">Acesso da IA</button>
+                <div id="bfStudioAiSettings" hidden style="margin-top:9px">
+                    <div style="display:grid;gap:7px">
+                        <label for="bfStudioAiToken" class="bfc-small">Código de acesso BeFrame</label>
+                        <input type="password" id="bfStudioAiToken" autocomplete="off" style="width:100%;min-width:0;padding:7px;border:1px solid #dfe4f7;border-radius:7px;font:inherit;font-size:12px">
+                        <button type="button" class="bfc-btn" id="bfStudioAiApply">Salvar acesso</button>
+                        <button type="button" class="bfc-btn" id="bfStudioAiForget">Limpar acesso</button>
+                    </div>
                 </div>
             </aside>
         </div>
@@ -8386,7 +8396,7 @@
         const root = './capas/';
         const names = Array.from({length:50}, (_,i) => `pessoa-${String(i+1).padStart(2,'0')}.png`);
         const bgNames = Array.from({length:5}, (_,i) => `fundo-${String(i+1).padStart(2,'0')}.png`);
-        let bg = null, layers = [], selected = null, drag = null, session = 0, bgRequest = 0, saving = false, pending = 0, libraryRequest = 0, pastedCount = 0;
+        let bg = null, layers = [], selected = null, drag = null, session = 0, bgRequest = 0, saving = false, pending = 0, libraryRequest = 0, pastedCount = 0, aiBusy = false, aiAbort = null;
         const msg = value => { $('bfStudioMessage').textContent = value; };
         function load(src) { return new Promise((resolve,reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('Imagem não encontrada ou inválida.')); img.src = src; }); }
         function fileImage(file) { const url = URL.createObjectURL(file); return load(url).finally(() => URL.revokeObjectURL(url)); }
@@ -8412,6 +8422,7 @@
             for(const l of [...layers].reverse()) { const b=document.createElement('button'); b.type='button'; b.className='bfc-btn bfc-layer'; b.textContent=l.name; b.title=l.name; b.setAttribute('aria-pressed',String(l===selected)); b.onclick=()=>{ selected=l; sync(); }; list.append(b); }
             if(!layers.length) { const p=document.createElement('p'); p.className='bfc-small'; p.textContent='Nenhum PNG adicionado.'; list.append(p); }
             for(const el of $('bfStudioControls').querySelectorAll('button,input')) el.disabled=!selected;
+            $('bfStudioRemoveBg').disabled=!selected||aiBusy||saving;
             if(selected) { $('bfStudioScale').value=selected.scale; $('bfStudioRotation').value=selected.angle; $('bfStudioUp').disabled=layers.indexOf(selected)===layers.length-1; $('bfStudioDown').disabled=layers.indexOf(selected)===0; }
             $('bfStudioScaleLabel').textContent=selected?`${selected.scale}%`:''; $('bfStudioRotationLabel').textContent=selected?`${selected.angle}°`:'';
             draw();
@@ -8431,7 +8442,7 @@
             }
         }
         function loadBackgrounds() { const portal=$('bfStudioPortal').value; const t=++libraryRequest; populate($('bfStudioBackgrounds'),$('bfStudioBgStatus'),bgNames.map((n,i)=>({src:`${root}${portal}-${n}`,label:`Fundo ${String(i+1).padStart(2,'0')}`})),true,t); }
-        function reset() { bg=null; layers=[]; selected=null; drag=null; saving=false; pending=0; pastedCount=0; canvas.width=1200; canvas.height=675; sync(); }
+        function reset() { aiAbort?.abort(); aiAbort=null; aiBusy=false; $('bfStudioRemoveBg').textContent='✦ Remover fundo com IA'; $('bfStudioAiSettings').hidden=true; $('bfStudioAiToken').value=''; bg=null; layers=[]; selected=null; drag=null; saving=false; pending=0; pastedCount=0; canvas.width=1200; canvas.height=675; sync(); }
         window.openBfCoverStudio=()=>{
             if(dialog.open)return;
             ++session; ++bgRequest; reset();
@@ -8440,10 +8451,10 @@
             select.value=activePortal; msg('Escolha um fundo e adicione pessoas ou outros PNGs.'); dialog.showModal();
             loadBackgrounds(); populate($('bfStudioPeople'),$('bfStudioPeopleStatus'),names.map((n,i)=>({src:`${root}${n}`,label:`Pessoa ${String(i+1).padStart(2,'0')}`})),false,session);
         };
-        function close() { if(saving)return; ++session; ++bgRequest; ++libraryRequest; dialog.close(); reset(); }
+        function close() { if(saving)return; if(aiBusy){msg('Aguarde a remoção de fundo antes de fechar.');return;} ++session; ++bgRequest; ++libraryRequest; dialog.close(); reset(); }
         function saveOnExit() {
             if(saving)return;
-            if(pending){msg('Aguarde o carregamento das imagens antes de salvar.');return;}
+            if(pending){msg('Aguarde o processamento das imagens antes de salvar.');return;}
             if(bg){void saveCover();return;}
             if(layers.length){msg('Escolha um fundo para salvar a capa, ou clique em Cancelar para descartar.');return;}
             close();
@@ -8509,6 +8520,7 @@
         document.addEventListener('paste',e=>{
             if(!dialog.open) return;
             e.stopImmediatePropagation();
+            if(e.target?.closest('#bfStudioAiSettings'))return;
             e.preventDefault();
             if(saving) return;
             let files=Array.from(e.clipboardData?.items||[]).filter(item=>item.kind==='file' && item.type.startsWith('image/')).map(item=>item.getAsFile()).filter(Boolean);
@@ -8516,7 +8528,7 @@
             void pasteStudioImages(()=>files);
         },true);
         $('bfStudioBgUpload').onchange=async e=>{ const file=e.target.files[0]; e.target.value=''; if(!file)return; const t=session, r=++bgRequest; pending++;draw();try { const img=await fileImage(file); if(t===session&&r===bgRequest&&dialog.open)setBackground(img,null); } catch { if(t===session&&r===bgRequest)msg('Não foi possível abrir o fundo.'); } finally { if(t===session){pending--;draw();} } };
-        $('bfStudioPngUpload').onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; const t=session; if(!files.length)return; pending++; draw(); let failed=0; try { for(const file of files) { if(t!==session||!dialog.open)return; if(!/\.png$/i.test(file.name)&&file.type!=='image/png'){failed++;continue;} try{const img=await fileImage(file); if(t!==session||!dialog.open)return; addLayer(img,file.name);}catch{failed++;} } if(failed&&t===session)msg(`${failed} arquivo(s) inválido(s). Envie PNGs válidos.`); } finally { if(t===session){pending--; draw();} } };
+        $('bfStudioPngUpload').onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; const t=session; if(!files.length)return; pending++; draw(); let failed=0; try { for(const file of files) { if(t!==session||!dialog.open)return; if(!/\.(png|jpe?g|webp)$/i.test(file.name)&&!['image/png','image/jpeg','image/webp'].includes(file.type)){failed++;continue;} try{const img=await fileImage(file); if(t!==session||!dialog.open)return; addLayer(img,file.name);}catch{failed++;} } if(failed&&t===session)msg(`${failed} arquivo(s) inválido(s). Envie PNG, JPG ou WebP válidos.`); } finally { if(t===session){pending--; draw();} } };
         $('bfStudioScale').oninput=e=>{if(selected){selected.scale=+e.target.value; sync();}};
         $('bfStudioRotation').oninput=e=>{if(selected){selected.angle=+e.target.value; sync();}};
         $('bfStudioMirror').onclick=()=>{if(selected){selected.flip=!selected.flip;draw();}};
@@ -8524,6 +8536,43 @@
         $('bfStudioUp').onclick=()=>reorder(1); $('bfStudioDown').onclick=()=>reorder(-1);
         function removeSelected(){if(!selected||saving)return;const name=selected.name;if(drag?.l===selected){drag=null;canvas.style.cursor='grab';}layers=layers.filter(l=>l!==selected);selected=layers.at(-1)||null;sync();msg(`${name} removido da capa.`);}
         $('bfStudioRemove').onclick=removeSelected;
+        // Remoção de fundo Magnific: somente a camada selecionada, via Worker protegido.
+        const aiUrl='https://beframe-magnific.mharlon-saramela.workers.dev/remove-background', tokenKey='bfStudioMagnificAccessV2';
+        const readStore=(store,key)=>{try{return window[store].getItem(key)||'';}catch{return '';}};
+        const writeStore=(store,key,value)=>{try{if(value)window[store].setItem(key,value);else window[store].removeItem(key);}catch{}};
+        let aiToken=readStore('localStorage',tokenKey);
+        
+        function showAiSettings(){ $('bfStudioAiSettings').hidden=false; $('bfStudioAiToken').value=aiToken; }
+        $('bfStudioAiConfig').onclick=()=>{if($('bfStudioAiSettings').hidden)showAiSettings();else {$('bfStudioAiSettings').hidden=true;$('bfStudioAiToken').value='';}};
+        $('bfStudioAiApply').onclick=()=>{try{const token=$('bfStudioAiToken').value.trim();if(token.length<32)throw new Error('Informe o código de acesso de pelo menos 32 caracteres (não a chave Magnific).');aiToken=token;writeStore('localStorage',tokenKey,aiToken);$('bfStudioAiSettings').hidden=true;$('bfStudioAiToken').value='';msg('Acesso salvo neste navegador.');if(selected)void aiRemoveBackground();}catch(e){msg(e.message);}};
+        $('bfStudioAiForget').onclick=()=>{aiToken='';writeStore('localStorage',tokenKey,'');$('bfStudioAiToken').value='';msg('Acesso da IA removido deste navegador.');};
+        async function aiRemoveBackground(){
+            if(!selected||aiBusy||saving)return;
+            if(!aiToken){showAiSettings();msg('Informe o código de acesso da equipe para usar a Magnific.');return;}
+            const l=selected,t=session,original=l.img,controller=new AbortController();aiAbort=controller;
+            aiBusy=true;pending++;$('bfStudioRemoveBg').textContent='Removendo fundo…';sync();msg('Enviando imagem selecionada para a Magnific…');
+            const timer=setTimeout(()=>controller.abort(),120000);
+            try{
+                const c=document.createElement('canvas'), w=original.naturalWidth,h=original.naturalHeight;
+                const ratio=Math.min(1,Math.sqrt(25000000/(w*h)));c.width=Math.max(1,Math.floor(w*ratio));c.height=Math.max(1,Math.floor(h*ratio));c.getContext('2d').drawImage(original,0,0,c.width,c.height);
+                const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob||blob.size>20*1024*1024)throw new Error('A imagem excede 20 MB após conversão. Use uma imagem menor.');
+                if(t!==session||!layers.includes(l))return;
+                const response=await fetch(aiUrl,{method:'POST',headers:{Authorization:'Bearer '+aiToken,'Content-Type':'image/png'},body:blob,signal:controller.signal,redirect:'error'});
+                if(!response.ok){let error;try{error=(await response.json()).error;}catch{}if(response.status===401){aiToken='';writeStore('localStorage',tokenKey,'');if(t===session)showAiSettings();}throw new Error(error||`Falha no serviço (HTTP ${response.status}).`);}
+                const result=await response.blob();if(result.type!=='image/png')throw new Error('O serviço não retornou um PNG.');
+                const img=await fileImage(result);
+                if(t!==session||!dialog.open||!layers.includes(l))return;
+                // O resultado mantém o enquadramento original, inclusive se mudar a resolução.
+                const restored=document.createElement('canvas');restored.width=c.width;restored.height=c.height;restored.getContext('2d').drawImage(img,0,0,c.width,c.height);
+                const restoredBlob=await new Promise(r=>restored.toBlob(r,'image/png'));if(!restoredBlob)throw new Error('Não foi possível preparar o recorte.');
+                const finalImg=await fileImage(restoredBlob);
+                if(t!==session||!dialog.open||!layers.includes(l))return;
+                if(drag?.l===l){drag=null;canvas.style.cursor='grab';}
+                l.img=finalImg;sync();msg('Fundo removido com IA. A camada foi atualizada.');
+            }catch(e){if(t===session&&dialog.open)msg(e.name==='AbortError'?'Processamento interrompido. A imagem original foi mantida.':`${e.message||'Falha na remoção.'} A imagem original foi mantida.`);}
+            finally{clearTimeout(timer);if(t===session){aiAbort=null;aiBusy=false;pending--;$('bfStudioRemoveBg').textContent='✦ Remover fundo com IA';sync();}}
+        }
+        $('bfStudioRemoveBg').onclick=aiRemoveBackground;
         function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height];}
         // Hit-test em coordenadas locais, respeitando rotação e transparência do PNG.
         const hitCanvas=document.createElement('canvas'); hitCanvas.width=hitCanvas.height=1; const hitCtx=hitCanvas.getContext('2d',{willReadFrequently:true});
