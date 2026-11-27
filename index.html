@@ -8271,18 +8271,36 @@
     </script>
     <!-- BeFrame: editor de capas (módulo isolado) -->
     <style>
-        #bfCoverStudio { border:0; border-radius:24px; padding:0; margin:auto; width:min(1180px,96vw); max-width:96vw; max-height:94vh; overflow:auto; background:white; color:#191e31; font-family:inherit; box-shadow:0 24px 80px #10162d55; }
+        #bfCoverStudio { border:0; border-radius:24px; padding:0; margin:auto; width:min(1420px,96vw); max-width:96vw; height:min(820px,92vh); height:min(820px,92dvh); max-height:92vh; overflow:hidden; background:white; color:#191e31; font-family:inherit; box-shadow:0 24px 80px #10162d55; }
+        #bfCoverStudio[open] { display:flex; flex-direction:column; }
         #bfCoverStudio::backdrop { background:rgba(15,20,40,.62); backdrop-filter:blur(4px); }
         #bfCoverStudio * { box-sizing:border-box; }
         #bfCoverStudio button, #bfCoverStudio select, #bfCoverStudio input { font:inherit; }
         #bfCoverStudio button { cursor:pointer; }
         #bfCoverStudio button:disabled { cursor:not-allowed; opacity:.45; }
-        #bfCoverStudio .bfc-header, #bfCoverStudio .bfc-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 24px; flex-wrap:wrap; }
+        #bfCoverStudio .bfc-header, #bfCoverStudio .bfc-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px; flex-wrap:wrap; flex-shrink:0; background:white; }
         #bfCoverStudio .bfc-header { border-bottom:1px solid #e0e7ff; }
-        #bfCoverStudio .bfc-header h2 { font-size:21px; margin:0; }
+        #bfCoverStudio .bfc-header h2 { font-size:20px; margin:0; }
+        #bfCoverStudio .bfc-heading { display:flex; flex-direction:column; gap:3px; }
+        #bfCoverStudio .bfc-header .bfc-actions { align-items:center; gap:8px; }
+        #bfCoverStudio .bfc-header .bfc-primary { padding:11px 18px; box-shadow:0 3px 10px #667eea30; }
+        #bfCoverStudio .bfc-subtitle { font-size:12px; color:#646c83; }
+        #bfCoverStudio #bfStudioClose { font-size:17px; line-height:1; padding:10px; }
+        #bfCoverStudio .bfc-panel-head { display:flex; align-items:center; justify-content:space-between; gap:5px; margin-bottom:7px; }
+        #bfCoverStudio .bfc-panel-head h3 { margin:0; }
+        #bfCoverStudio .bfc-library-actions { display:grid; gap:7px; }
+        #bfCoverStudio .bfc-key { font-size:11px; color:#646c83; }
+        #bfCoverStudio .bfc-key kbd { background:white; border:1px solid #dfe4f7; border-radius:4px; padding:2px 4px; font:inherit; }
+        #bfCoverStudio .bfc-workspace-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 2px; }
+        #bfCoverStudio .bfc-workspace-head h3 { margin:0; }
+        #bfCoverStudio .bfc-workspace-head .bfc-small { margin:0; text-align:right; }
+        #bfCoverStudio .bfc-library { display:flex; flex-direction:column; min-height:0; gap:0; }
+        #bfCoverStudio .bfc-library .bfc-grid { flex-shrink:0; }
+        #bfCoverStudio #bfStudioPeople { flex:1 1 120px; min-height:65px; max-height:none; }
+        #bfCoverStudio .bfc-library-actions { margin-top:auto; padding-top:10px; }
         #bfCoverStudio .bfc-footer { border-top:1px solid #e0e7ff; }
-        #bfCoverStudio .bfc-layout { display:grid; grid-template-columns:minmax(200px,245px) minmax(0,1fr) minmax(175px,215px); gap:14px; padding:18px; align-items:start; }
-        #bfCoverStudio .bfc-panel { background:#f8f9ff; border:1px solid #e0e7ff; border-radius:15px; padding:13px; min-width:0; }
+        #bfCoverStudio .bfc-layout { display:grid; grid-template-columns:minmax(200px,245px) minmax(0,1fr) minmax(175px,215px); gap:12px; padding:14px; align-items:stretch; flex:1 1 auto; min-height:0; overflow:hidden; background:#f0f2f8; }
+        #bfCoverStudio .bfc-panel { background:#f8f9ff; border:1px solid #e0e7ff; border-radius:12px; padding:13px; min-width:0; min-height:0; overflow:auto; background:white; }
         #bfCoverStudio h3 { font-size:15px; margin:0 0 10px; }
         #bfCoverStudio .bfc-small { font-size:12px; color:#646c83; line-height:1.4; margin:7px 0; }
         #bfCoverStudio .bfc-btn { background:white; border:1px solid #cbd3f3; border-radius:9px; padding:9px 12px; color:#191e31; font-size:13px; font-weight:700; }
@@ -8290,15 +8308,15 @@
         #bfCoverStudio .bfc-primary { background:#667eea; border-color:#667eea; color:white; }
         #bfCoverStudio .bfc-wide { width:100%; }
         #bfCoverStudio select { width:100%; border:1px solid #cbd3f3; border-radius:8px; background:white; color:#191e31; padding:8px; font-size:13px; }
-        #bfCoverStudio .bfc-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; max-height:205px; overflow:auto; padding:3px; }
+        #bfCoverStudio .bfc-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; max-height:172px; overflow:auto; padding:3px; align-content:start; scrollbar-width:thin; }
         #bfCoverStudio .bfc-grid button { min-width:0; border:2px solid #e0e7ff; border-radius:8px; overflow:hidden; background:white; padding:0; color:#191e31; }
         #bfCoverStudio .bfc-grid button[hidden] { display:none; }
         #bfCoverStudio .bfc-grid button:hover, #bfCoverStudio .bfc-grid button[aria-pressed=true] { border-color:#667eea; }
-        #bfCoverStudio .bfc-grid img { display:block; width:100%; height:65px; object-fit:contain; background:repeating-conic-gradient(#e5e7ee 0% 25%,white 0% 50%) 50%/12px 12px; }
+        #bfCoverStudio .bfc-grid img { display:block; width:100%; height:74px; object-fit:contain; background:repeating-conic-gradient(#e5e7ee 0% 25%,white 0% 50%) 50%/12px 12px; }
         #bfCoverStudio .bfc-grid span { display:block; font-size:11px; padding:4px; }
-        #bfCoverStudio .bfc-workspace { min-width:0; text-align:center; }
-        #bfCoverStudio .bfc-canvas-wrap { background:#e9edf5; border:1px solid #e0e7ff; border-radius:15px; min-height:180px; padding:12px; display:flex; align-items:center; justify-content:center; overflow:hidden; }
-        #bfStudioCanvas { display:block; width:auto; height:auto; max-width:100%; max-height:60vh; touch-action:none; cursor:grab; background:white; box-shadow:0 4px 18px #191e3120; }
+        #bfCoverStudio .bfc-workspace { min-width:0; min-height:0; text-align:center; display:flex; flex-direction:column; gap:10px; overflow:hidden; }
+        #bfCoverStudio .bfc-canvas-wrap { background:#e9edf5; border:1px solid #e0e7ff; border-radius:12px; min-height:0; flex:1 1 auto; padding:14px; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+        #bfStudioCanvas { display:block; width:auto; height:auto; max-width:100%; max-height:100%; object-fit:contain; touch-action:none; cursor:grab; background:white; box-shadow:0 4px 18px #191e3120; }
         #bfCoverStudio .bfc-divider { border:0; border-top:1px solid #e0e7ff; margin:14px 0; }
         #bfCoverStudio .bfc-layers { display:flex; flex-direction:column; gap:5px; max-height:200px; overflow:auto; }
         #bfCoverStudio .bfc-layer { text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -8308,13 +8326,13 @@
         #bfCoverStudio input[type=range] { width:100%; accent-color:#667eea; }
         #bfCoverStudio .bfc-actions { display:flex; flex-wrap:wrap; gap:6px; }
         #bfCoverStudio #bfStudioMessage { flex:1 1 220px; font-size:13px; color:#646c83; }
-        @media(max-width:850px) { #bfCoverStudio .bfc-layout { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } #bfCoverStudio .bfc-workspace { grid-row:1; grid-column:1/-1; } }
-        @media(max-width:480px) { #bfCoverStudio .bfc-layout { grid-template-columns:minmax(0,1fr); } #bfCoverStudio .bfc-header,#bfCoverStudio .bfc-footer { padding:13px; } }
+        @media(max-width:850px) { #bfCoverStudio .bfc-layout { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-auto-rows:max-content; overflow:auto; align-items:start; align-content:start; } #bfCoverStudio .bfc-workspace { grid-row:1; grid-column:1/-1; min-height:260px; } #bfCoverStudio .bfc-canvas-wrap { height:min(40vh,340px); flex:none; } #bfCoverStudio .bfc-panel { overflow:visible; min-height:auto; } #bfCoverStudio #bfStudioPeople { flex:none; max-height:230px; } }
+        @media(max-width:480px) { #bfCoverStudio .bfc-layout { grid-template-columns:minmax(0,1fr); } #bfCoverStudio .bfc-header,#bfCoverStudio .bfc-footer { padding:10px 12px; } #bfCoverStudio .bfc-header .bfc-primary { padding:9px 11px; } #bfCoverStudio .bfc-subtitle { display:none; } #bfCoverStudio .bfc-header .bfc-actions { gap:5px; } }
     </style>
     <dialog id="bfCoverStudio" aria-labelledby="bfStudioTitle">
-        <div class="bfc-header"><h2 id="bfStudioTitle">Gerar capa</h2><button type="button" class="bfc-btn" id="bfStudioClose" aria-label="Fechar editor">✕</button></div>
+        <div class="bfc-header"><div class="bfc-heading"><h2 id="bfStudioTitle">Gerar capa</h2><span class="bfc-subtitle">Monte sua capa com fundos e PNGs.</span></div><div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioCancel">Cancelar</button><button type="button" class="bfc-btn bfc-primary" id="bfStudioSave" disabled>Salvar capa</button><button type="button" class="bfc-btn" id="bfStudioClose" aria-label="Fechar e salvar editor" title="Fechar e salvar">✕</button></div></div>
         <div class="bfc-layout">
-            <aside class="bfc-panel">
+            <aside class="bfc-panel bfc-library">
                 <h3>Fundos dos portais</h3>
                 <select id="bfStudioPortal" aria-label="Portal dos fundos"></select>
                 <p id="bfStudioBgStatus" class="bfc-small" role="status"></p>
@@ -8326,17 +8344,17 @@
                 <p class="bfc-small">Pessoas usando celular. Clique para adicionar à capa.</p>
                 <p id="bfStudioPeopleStatus" class="bfc-small" role="status"></p>
                 <div id="bfStudioPeople" class="bfc-grid"></div>
-                <hr class="bfc-divider">
+                <div class="bfc-library-actions">
                 <button type="button" class="bfc-btn bfc-primary bfc-wide" id="bfStudioPngBtn">+ Adicionar PNGs</button>
                 <input type="file" id="bfStudioPngUpload" accept="image/png" multiple>
-                <button type="button" class="bfc-btn bfc-wide" id="bfStudioPasteBtn" style="margin-top:8px">Colar PNG copiado</button>
-                <p class="bfc-small">Ou use Ctrl+V / ⌘+V para colar uma imagem diretamente no editor.</p>
-                <p class="bfc-small">Envie pessoas ou outros elementos transparentes. Você pode adicionar várias camadas.</p>
+                <button type="button" class="bfc-btn bfc-wide" id="bfStudioPasteBtn">Colar PNG copiado</button>
+                <p class="bfc-small" style="margin:0">Cole também com Ctrl+V / ⌘+V.</p>
+                </div>
             </aside>
             <section class="bfc-workspace">
+                <div class="bfc-workspace-head"><h3>Prévia da capa</h3><p class="bfc-small" id="bfStudioSize"></p></div>
                 <div class="bfc-canvas-wrap"><canvas id="bfStudioCanvas" width="1200" height="675" aria-label="Prévia da capa; arraste as camadas para posicioná-las"></canvas></div>
-                <p class="bfc-small" id="bfStudioSize"></p>
-                <p class="bfc-small">Clique e arraste um PNG para mover. Selecione uma camada para ajustar o tamanho e a ordem.</p>
+                <p class="bfc-key">Arraste para mover · <kbd>Delete</kbd> / <kbd>Backspace</kbd> para excluir a camada selecionada</p>
             </section>
             <aside class="bfc-panel">
                 <h3>Camadas</h3>
@@ -8352,7 +8370,7 @@
                 </div>
             </aside>
         </div>
-        <div class="bfc-footer"><span id="bfStudioMessage" role="status"></span><div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioCancel">Cancelar</button><button type="button" class="bfc-btn bfc-primary" id="bfStudioSave" disabled>Usar capa</button></div></div>
+        <div class="bfc-footer"><span id="bfStudioMessage" role="status"></span><span class="bfc-key">Clique fora para salvar automaticamente.</span></div>
     </dialog>
     <script>
     (() => {
@@ -8409,10 +8427,34 @@
             loadBackgrounds(); populate($('bfStudioPeople'),$('bfStudioPeopleStatus'),names.map((n,i)=>({src:`${root}${n}`,label:`Pessoa ${String(i+1).padStart(2,'0')}`})),false,session);
         };
         function close() { if(saving)return; ++session; ++bgRequest; ++libraryRequest; dialog.close(); reset(); }
-        $('bfStudioClose').onclick=close; $('bfStudioCancel').onclick=close;
-        dialog.addEventListener('cancel',e=>{e.preventDefault(); close();});
+        function saveOnExit() {
+            if(saving)return;
+            if(pending){msg('Aguarde o carregamento das imagens antes de salvar.');return;}
+            if(bg){void saveCover();return;}
+            if(layers.length){msg('Escolha um fundo para salvar a capa, ou clique em Cancelar para descartar.');return;}
+            close();
+        }
+        $('bfStudioClose').onclick=saveOnExit; $('bfStudioCancel').onclick=close;
+        dialog.addEventListener('cancel',e=>{e.preventDefault();saveOnExit();});
+        // O backdrop do dialog recebe eventos com o próprio dialog como alvo.
+        // Verifica as coordenadas e exige que o clique tenha começado fora, evitando salvar ao arrastar.
+        let backdropDown=false;
+        function outside(e){const r=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom);}
+        dialog.addEventListener('pointerdown',e=>{backdropDown=outside(e);});
+        dialog.addEventListener('click',e=>{const shouldSave=backdropDown&&outside(e);backdropDown=false;if(shouldSave){e.preventDefault();e.stopPropagation();saveOnExit();}});
         // Impede que os atalhos da edição de molduras atuem enquanto este modal está aberto.
-        dialog.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Escape'){e.preventDefault();close();} });
+        dialog.addEventListener('keydown',e=>e.stopPropagation());
+        document.addEventListener('keydown',e=>{
+            if(!dialog.open||!['Escape','Delete','Backspace'].includes(e.key))return;
+            e.stopImmediatePropagation();
+            if(e.key==='Escape'){e.preventDefault();saveOnExit();return;}
+            if(e.key==='Delete'||e.key==='Backspace'){
+                const target=e.target;
+                if(target?.isContentEditable||target?.closest('textarea, [contenteditable="true"], input:not([type="range"]):not([type="file"]):not([type="button"])'))return;
+                e.preventDefault();
+                if(selected&&!saving&&!e.repeat)removeSelected();
+            }
+        },true);
         $('bfStudioPortal').onchange=()=>{ ++bgRequest; bg=null; draw(); loadBackgrounds(); msg('Escolha o fundo do portal selecionado.'); };
         $('bfStudioBgUploadBtn').onclick=()=>$('bfStudioBgUpload').click();
         $('bfStudioPngBtn').onclick=()=>$('bfStudioPngUpload').click();
@@ -8458,14 +8500,15 @@
             if(!files.length) files=Array.from(e.clipboardData?.files||[]).filter(file=>file.type.startsWith('image/'));
             void pasteStudioImages(()=>files);
         },true);
-        $('bfStudioBgUpload').onchange=async e=>{ const file=e.target.files[0]; e.target.value=''; if(!file)return; const t=session, r=++bgRequest; try { const img=await fileImage(file); if(t===session&&r===bgRequest&&dialog.open)setBackground(img,null); } catch { if(t===session&&r===bgRequest)msg('Não foi possível abrir o fundo.'); } };
+        $('bfStudioBgUpload').onchange=async e=>{ const file=e.target.files[0]; e.target.value=''; if(!file)return; const t=session, r=++bgRequest; pending++;draw();try { const img=await fileImage(file); if(t===session&&r===bgRequest&&dialog.open)setBackground(img,null); } catch { if(t===session&&r===bgRequest)msg('Não foi possível abrir o fundo.'); } finally { if(t===session){pending--;draw();} } };
         $('bfStudioPngUpload').onchange=async e=>{ const files=[...e.target.files]; e.target.value=''; const t=session; if(!files.length)return; pending++; draw(); let failed=0; try { for(const file of files) { if(t!==session||!dialog.open)return; if(!/\.png$/i.test(file.name)&&file.type!=='image/png'){failed++;continue;} try{const img=await fileImage(file); if(t!==session||!dialog.open)return; addLayer(img,file.name);}catch{failed++;} } if(failed&&t===session)msg(`${failed} arquivo(s) inválido(s). Envie PNGs válidos.`); } finally { if(t===session){pending--; draw();} } };
         $('bfStudioScale').oninput=e=>{if(selected){selected.scale=+e.target.value; sync();}};
         $('bfStudioRotation').oninput=e=>{if(selected){selected.angle=+e.target.value; sync();}};
         $('bfStudioMirror').onclick=()=>{if(selected){selected.flip=!selected.flip;draw();}};
         function reorder(delta){if(!selected)return;const i=layers.indexOf(selected),j=i+delta;if(j<0||j>=layers.length)return;[layers[i],layers[j]]=[layers[j],layers[i]];sync();}
         $('bfStudioUp').onclick=()=>reorder(1); $('bfStudioDown').onclick=()=>reorder(-1);
-        $('bfStudioRemove').onclick=()=>{if(!selected)return;layers=layers.filter(l=>l!==selected);selected=layers.at(-1)||null;sync();};
+        function removeSelected(){if(!selected||saving)return;const name=selected.name;if(drag?.l===selected){drag=null;canvas.style.cursor='grab';}layers=layers.filter(l=>l!==selected);selected=layers.at(-1)||null;sync();msg(`${name} removido da capa.`);}
+        $('bfStudioRemove').onclick=removeSelected;
         function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height];}
         // Hit-test em coordenadas locais, respeitando rotação e transparência do PNG.
         const hitCanvas=document.createElement('canvas'); hitCanvas.width=hitCanvas.height=1; const hitCtx=hitCanvas.getContext('2d',{willReadFrequently:true});
@@ -8474,7 +8517,8 @@
         canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const [x,y]=point(e);drag.l.x=x/canvas.width-drag.dx;drag.l.y=y/canvas.height-drag.dy;draw();});
         function stopDrag(e){if(drag&&drag.id===e.pointerId){drag=null;canvas.style.cursor='grab';}}
         for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,stopDrag);
-        $('bfStudioSave').onclick=async()=>{if(!bg||saving||pending)return; saving=true; draw(); msg('Preparando a capa…'); try { const out=document.createElement('canvas'); out.width=canvas.width;out.height=canvas.height; paint(out,out.getContext('2d'),false);const blob=await new Promise(resolve=>out.toBlob(resolve,'image/jpeg',.95));if(!blob)throw new Error('Não foi possível exportar a capa.');const dataUrl=out.toDataURL('image/jpeg',.95);setCoverImageFromUrl(dataUrl,blob);saving=false;close();closeCoverModal();showNotification('Capa gerada com sucesso!', 'success'); } catch(err){msg(err.message||'Não foi possível salvar a capa.');} finally { saving=false;draw(); } };
+        async function saveCover(){if(!bg||saving||pending)return; saving=true; draw(); msg('Preparando a capa…'); try { const out=document.createElement('canvas'); out.width=canvas.width;out.height=canvas.height; paint(out,out.getContext('2d'),false);const blob=await new Promise(resolve=>out.toBlob(resolve,'image/jpeg',.95));if(!blob)throw new Error('Não foi possível exportar a capa.');const dataUrl=out.toDataURL('image/jpeg',.95);setCoverImageFromUrl(dataUrl,blob);saving=false;close();closeCoverModal();showNotification('Capa gerada com sucesso!', 'success'); } catch(err){msg(err.message||'Não foi possível salvar a capa.');} finally { saving=false;draw(); } }
+        $('bfStudioSave').onclick=saveCover;
     })();
     </script>
 </body>
