@@ -9786,6 +9786,12 @@ const months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Ago
 const portals={manualweb:['Manual','Manual da Web','ManualWeb'],embarkei:['Embarkei'],bemotors:['BeMotors'],credhelper:['CredHelper'],guiadin:['Guiadin'],insiderbits:['Insider','Insider Bits','InsiderBits'],stonkstutors:['Stonks','Stonkstutors'],syne:['Syne'],tuguiasocial:['TuGuiaSocial','Tu Guia Social'],tutorsya:['TutorsYa'],yacuenta:['YaCuenta'],cursya:['Cursya'],carreiraemcurso:['CarreiraEmCurso','Carreira em Curso'],pasofacil:['Paso Fácil','Paso Facil']};
 let token='',expires=0,account='',busy=false,authBusy=false,authClient='',driveId='',choiceKey='',loadPromise=null;
 let exportPlan=[],partial=false,sending=false,job=null;
+let transferDismissTimer=null, transferTimedJob=null;
+function scheduleTransferDismiss(entry){
+ if(!entry?.success||busy||entry===transferTimedJob)return;
+ clearTimeout(transferDismissTimer);transferTimedJob=entry;
+ transferDismissTimer=setTimeout(()=>{if(job===entry&&!busy){job=null;renderTransfer();}},10000);
+}
 let otherWork=false;
 // V37: último envio confirmado, separado por conta e mantido no navegador.
 const lastExportCache=new Map();
@@ -9826,6 +9832,7 @@ function renderTransfer(){
  $('bfDriveTransferDismiss').hidden=busy;$('bfDriveTransferDetails').hidden=!busy;
  $('bfDriveTransferCopy').hidden=!job.url;$('bfDriveTransferLink').hidden=!job.url;
  if(job.url)$('bfDriveTransferLink').href=job.url;
+ if(!panel.hidden)scheduleTransferDismiss(job);
 }
 function setFolderLink(url){const link=$('bfDriveLink');link.hidden=!url;$('bfDriveCopy').hidden=!url;if(url)link.href=url;else link.removeAttribute('href');}
 async function writeClipboard(text){try{if(!navigator.clipboard?.writeText)return false;await navigator.clipboard.writeText(text);return true;}catch{return false;}}
@@ -9839,7 +9846,7 @@ async function copyFolder(url,button){return copyText(url,button);}
 function autoCopyFolder(url,entry){void writeClipboard(url).then(ok=>{if(!ok||job!==entry)return;showNotification('Link da pasta copiado automaticamente!','success',3500);const button=$('bfDriveCopy');if(button.hidden)return;button.dataset.copyOriginal='Copiar link da pasta';button.textContent='Link copiado!';clearTimeout(button._bfCopyTimer);button._bfCopyTimer=setTimeout(()=>{button.textContent='Copiar link da pasta';},1800);});}
 $('bfDriveCopy').onclick=()=>copyFolder($('bfDriveLink').getAttribute('href'),$('bfDriveCopy'));
 $('bfDriveTransferCopy').onclick=()=>copyFolder(job?.url,$('bfDriveTransferCopy'));
-$('bfDriveTransferDismiss').onclick=()=>{if(!busy){job=null;renderTransfer();}};
+$('bfDriveTransferDismiss').onclick=()=>{if(!busy){clearTimeout(transferDismissTimer);job=null;renderTransfer();}};
 $('bfDriveTransferDetails').onclick=()=>{if(busy&&sending&&!dialog.open){dialog.showModal();renderTransfer();}};
 window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue='';}});
 function filePlan(selection){
@@ -10046,7 +10053,7 @@ dialog.addEventListener('click',e=>{if(backdropDown&&driveBackdrop(e)){e.prevent
 dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeDrive();}e.stopPropagation();});
 dialog.addEventListener('close',renderTransfer);
 ['bfDriveYear','bfDrivePortal'].forEach(id=>$(id).addEventListener('change',resetChoice));['bfDriveArticle','bfDriveMonth','bfDriveFolderChoice'].forEach(id=>$(id).addEventListener('input',pathPreview));
-$('bfDriveSend').onclick=async()=>{if(busy||!valid())return;busy=true;sending=false;job=null;otherWork=false;setFolderLink('');controls();let completed=0,total=0,success=false,before=null;const full=!partial;try{if(frameChangePending||editingBusy||isProcessingPdf||editingPdfResultIndex!==null)throw Error('Conclua a edição antes de exportar.');const title=$('bfDriveArticle').value.trim();if(!title||title==='Artigo'||title.length>240||/[\x00-\x1f]/.test(title))throw Error('Informe o nome correto do artigo.');if(!/^IMG-\d+$/i.test(cleanCode($('filePrefix').value)))throw Error('Preencha o código IMG na nomenclatura antes de exportar.');renamePdfResults();const selectedPortal=$('bfDrivePortal').value;if(exportPlan.some(x=>x.result?.portal&&x.result.portal!==selectedPortal)||selectedPortal!==activePortal){if(!confirm('O portal de destino difere do portal de uma ou mais molduras. Confirma o envio mesmo assim?'))throw Error('Envio cancelado.');}const files=[];const code=cleanCode($('filePrefix').value);for(const item of exportPlan){if(item.cover){if(item.cover!==coverImage)throw Error('A capa mudou. Feche e abra a exportação novamente.');const b=await getCoverBlob(item.cover);if(!b||item.cover!==coverImage)throw Error('Não foi possível preparar a capa. Confira a capa no editor.');files.push({name:plannedName(item,code),blob:b});}else{if(!pdfResults.includes(item.result)||item.result.name+'.jpg'!==item.name)throw Error('As imagens mudaram. Feche e abra a exportação novamente.');files.push({name:plannedName(item,code),blob:item.result.blob});}}if(!files.length)throw Error('Não existem imagens para salvar.');if(new Set(files.map(x=>x.name)).size!==files.length||files.some(x=>!(x.blob instanceof Blob)||!x.blob.size))throw Error('Há imagens inválidas ou nomes repetidos.');total=files.length;before=articleSnapshot();job={title,path:'',total,completed:0,url:'',status:''};msg('Localizando pasta de destino…');const dest=await destination(title);job.url='https://drive.google.com/drive/folders/'+encodeURIComponent(dest.id);job.path=$('bfDrivePath').textContent;setFolderLink(job.url);const existing=await list(dest.id);const replace=files.map(f=>({file:f,old:one(existing,f.name)}));if(replace.some(x=>x.old&&x.old.mimeType!=='image/jpeg'))throw Error('Existe um arquivo de outro formato com o mesmo nome. Não será substituído.');const conflicts=replace.filter(x=>x.old);if(conflicts.length&&!confirm('Já existem '+conflicts.length+' imagens com a mesma nomenclatura:\n'+conflicts.map(x=>x.file.name).join('\n')+'\nDeseja substituir somente essas imagens? Os demais arquivos permanecerão intactos.'))throw Error('Envio cancelado. Nenhuma imagem substituída.');sending=true;controls();autoCopyFolder(job.url,job);for(const x of replace){msg(`Enviando ${completed+1} de ${total}: ${x.file.name} — você pode continuar trabalhando.`);await upload(dest.id,x.file.name,x.file.blob,x.old);completed++;job.completed=completed;renderTransfer();}msg(`${completed} de ${total} imagens confirmadas no Google Drive. Os demais arquivos foram preservados.`);success=true;rememberLastExport({title,url:job.url,count:completed,partial:!full,cover:files.some(f=>/-capa\.jpg$/i.test(f.name))});showNotification('Imagens salvas no Google Drive!', 'success',5000);}catch(e){msg((completed?`${completed} de ${total} imagens confirmadas. `:'')+(e.message||'Falha no envio.')+(completed?' Confira a pasta; o envio não foi revertido.':''));}finally{busy=false;sending=false;controls();if(success&&full&&completed===total&&canAdvanceArticle(before))advanceArticle();}};
+$('bfDriveSend').onclick=async()=>{if(busy||!valid())return;busy=true;sending=false;job=null;otherWork=false;setFolderLink('');controls();let completed=0,total=0,success=false,before=null;const full=!partial;try{if(frameChangePending||editingBusy||isProcessingPdf||editingPdfResultIndex!==null)throw Error('Conclua a edição antes de exportar.');const title=$('bfDriveArticle').value.trim();if(!title||title==='Artigo'||title.length>240||/[\x00-\x1f]/.test(title))throw Error('Informe o nome correto do artigo.');if(!/^IMG-\d+$/i.test(cleanCode($('filePrefix').value)))throw Error('Preencha o código IMG na nomenclatura antes de exportar.');renamePdfResults();const selectedPortal=$('bfDrivePortal').value;if(exportPlan.some(x=>x.result?.portal&&x.result.portal!==selectedPortal)||selectedPortal!==activePortal){if(!confirm('O portal de destino difere do portal de uma ou mais molduras. Confirma o envio mesmo assim?'))throw Error('Envio cancelado.');}const files=[];const code=cleanCode($('filePrefix').value);for(const item of exportPlan){if(item.cover){if(item.cover!==coverImage)throw Error('A capa mudou. Feche e abra a exportação novamente.');const b=await getCoverBlob(item.cover);if(!b||item.cover!==coverImage)throw Error('Não foi possível preparar a capa. Confira a capa no editor.');files.push({name:plannedName(item,code),blob:b});}else{if(!pdfResults.includes(item.result)||item.result.name+'.jpg'!==item.name)throw Error('As imagens mudaram. Feche e abra a exportação novamente.');files.push({name:plannedName(item,code),blob:item.result.blob});}}if(!files.length)throw Error('Não existem imagens para salvar.');if(new Set(files.map(x=>x.name)).size!==files.length||files.some(x=>!(x.blob instanceof Blob)||!x.blob.size))throw Error('Há imagens inválidas ou nomes repetidos.');total=files.length;before=articleSnapshot();job={title,path:'',total,completed:0,url:'',status:''};msg('Localizando pasta de destino…');const dest=await destination(title);job.url='https://drive.google.com/drive/folders/'+encodeURIComponent(dest.id);job.path=$('bfDrivePath').textContent;setFolderLink(job.url);const existing=await list(dest.id);const replace=files.map(f=>({file:f,old:one(existing,f.name)}));if(replace.some(x=>x.old&&x.old.mimeType!=='image/jpeg'))throw Error('Existe um arquivo de outro formato com o mesmo nome. Não será substituído.');const conflicts=replace.filter(x=>x.old);if(conflicts.length&&!confirm('Já existem '+conflicts.length+' imagens com a mesma nomenclatura:\n'+conflicts.map(x=>x.file.name).join('\n')+'\nDeseja substituir somente essas imagens? Os demais arquivos permanecerão intactos.'))throw Error('Envio cancelado. Nenhuma imagem substituída.');sending=true;controls();autoCopyFolder(job.url,job);for(const x of replace){msg(`Enviando ${completed+1} de ${total}: ${x.file.name} — você pode continuar trabalhando.`);await upload(dest.id,x.file.name,x.file.blob,x.old);completed++;job.completed=completed;renderTransfer();}msg(`${completed} de ${total} imagens confirmadas no Google Drive. Os demais arquivos foram preservados.`);success=true;job.success=true;rememberLastExport({title,url:job.url,count:completed,partial:!full,cover:files.some(f=>/-capa\.jpg$/i.test(f.name))});showNotification('Imagens salvas no Google Drive!', 'success',5000);}catch(e){msg((completed?`${completed} de ${total} imagens confirmadas. `:'')+(e.message||'Falha no envio.')+(completed?' Confira a pasta; o envio não foi revertido.':''));}finally{busy=false;sending=false;controls();if(success&&full&&completed===total&&canAdvanceArticle(before))advanceArticle();}};
 window.openBfDrive=(selection=null)=>{if(dialog.open||authBusy)return;if(busy){if(sending){dialog.showModal();renderTransfer();}return;}if(!coverImage&&!pdfResults.length)return;if(frameChangePending||editingBusy||isProcessingPdf||editingPdfResultIndex!==null){showNotification('Conclua a edição antes de exportar.','error');return;}partial=!!selection;exportPlan=filePlan(selection);if(!exportPlan.length)return;renderPlan();const now=new Date();$('bfDriveArticle').value=getArticleTitle();$('bfDriveYear').value=now.getFullYear();$('bfDriveMonth').value=String(now.getMonth()+1);$('bfDrivePortal').value=activePortal in portals?activePortal:'manualweb';$('bfDriveClient').value=stored();$('bfDriveConfig').hidden=!!stored();setFolderLink('');resetChoice();controls();msg(valid()?'Confira o destino e salve as imagens.':'Conecte a conta Google que tem acesso à pasta.');dialog.showModal();renderTransfer();loadGIS().then(controls).catch(e=>msg(e.message));};
 })();
 </script>
@@ -10296,6 +10303,26 @@ const clear=()=>{doc=null;tabs=[];tab=null;ps=[];detected=null;$('bfDocsReview')
 function session(){const s=window.bfDocsSession();$('bfDocsAccount').textContent=s.valid?'Conta autorizada: '+(s.account||'Google'):'Conta Google não conectada.';$('bfDocsConnect').textContent=s.valid?'Conta conectada':'Conectar conta Google';$('bfDocsConnect').disabled=busy||s.valid;$('bfDocsConnect').hidden=s.valid;return s;}
 function setBusy(v){busy=v;for(const id of ['bfDocsLink','bfDocsCode','bfDocsFirst','bfDocsCover','bfDocsAnalyze','bfDocsTab','bfDocsTitle','bfDocsClose','bfDocsImportAfter','bfDocsPortal'])$(id).disabled=v;for(const el of $('bfDocsRows').querySelectorAll('input'))el.disabled=v;session();$('bfDocsApply').disabled=v||!detected||!doc?.revisionId;d.setAttribute('aria-busy',String(v));}
 function opt(el,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;el.append(o);}
+// V38: só reaproveitar posições quando a estrutura analisada permanecer idêntica.
+function docsRevisionSnapshot(value){
+ function canonicalize(v){
+  if(Array.isArray(v))return v.map(canonicalize);
+  if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().filter(k=>k!=='revisionId'&&k!=='contentUri').map(k=>[k,canonicalize(v[k])]));
+  return v;
+ }
+ return JSON.stringify(canonicalize(value));
+}
+function isRevisionMismatch(e){return /Google Docs HTTP 400/i.test(String(e?.message||e))&&/revision\s*ID|revisionId/i.test(String(e?.message||e))&&/does not match|latest revision|revision.*mismatch|revision.*invalid/i.test(String(e?.message||e));}
+async function writeDocsWithFreshRevision(id,original,requests){
+ const snapshot=docsRevisionSnapshot(original);
+ for(let attempt=0;attempt<2;attempt++){
+  const latest=await window.bfDocsCall(id);
+  if(!latest.revisionId)throw Error('Não foi possível obter a revisão atual do documento.');
+  if(docsRevisionSnapshot(latest)!==snapshot){const e=Error('O conteúdo do documento mudou desde a análise.');e.bfReanalyze=true;throw e;}
+  try{return await window.bfDocsCall(id,{writeControl:{requiredRevisionId:latest.revisionId},requests});}
+  catch(e){if(!isRevisionMismatch(e))throw e;if(attempt===1){e.bfReanalyze=true;throw e;}status('A revisão mudou. Conferindo a versão mais recente…');}
+ }
+}
 function prefix(){return codeOf($('bfDocsCode').value);}
 function first(){const n=Number($('bfDocsFirst').value);if(!Number.isInteger(n)||n<1||n>9999)throw Error('Número inicial inválido.');return n;}
 function rowsView(){const holder=$('bfDocsRows');holder.replaceChildren();if(!detected){$('bfDocsApply').disabled=true;return;}
@@ -10310,7 +10337,7 @@ $('bfDocsConnect').onclick=async()=>{if(busy)return;try{const ok=await window.bf
 $('bfDocsAnalyze').onclick=async()=>{if(busy)return;clear();try{const ref=parseLink($('bfDocsLink').value);first();if(!session().valid){status('Conecte a conta Google antes de analisar.',true);return;}setBusy(true);status('Lendo o documento…');doc=await window.bfDocsCall(ref.id);if(!doc.revisionId)throw Error('A conta não possui permissão de edição ou o documento não retornou uma revisão.');tabs=flattenTabs(doc.tabs);if(!tabs.length&&doc.body)tabs=[{id:'',title:'Documento',body:doc.body,objects:doc.inlineObjects||{}}];if(!tabs.length)throw Error('Documento sem conteúdo acessível.');const sel=$('bfDocsTab');sel.replaceChildren();tabs.forEach(t=>opt(sel,t.id,t.title||'Documento'));if(ref.tab&&tabs.some(t=>t.id===ref.tab))sel.value=ref.tab;$('bfDocsReview').hidden=false;$('bfDocsDocTitle').textContent=doc.title||'Documento';if(!$('bfDocsCode').value.trim()){const codes=new Set();for(const t of tabs)for(const p of paragraphs(t))if(p.tag){const m=/^#IMG-(\d+)-/i.exec(p.text.trim());if(m)codes.add('IMG-'+m[1]);}if(codes.size===1)$('bfDocsCode').value=[...codes][0];}chooseTab();status($('bfDocsCode').value.trim()?'Confira o título e as marcações. Nenhuma alteração foi feita ainda.':'Informe o código IMG e confira as marcações. Nenhuma alteração foi feita ainda.');}catch(e){clear();status(e.message,true);}finally{setBusy(false);}};
 $('bfDocsApply').onclick=async()=>{
  if(busy||!doc||!detected)return;
- let written=false, importFile=null, id='', opts=null, directGroups=null;
+ let written=false, importFile=null, id='', opts=null, directGroups=null, reanalyze=false;
  try{
   const pref=prefix(), start=first(), wantImport=$('bfDocsImportAfter').checked;
   const ops=plan(detected,pref,start,$('bfDocsCover').checked,ps);
@@ -10345,7 +10372,7 @@ $('bfDocsApply').onclick=async()=>{
    }else{status('Preparando imagens do artigo original…');importFile=await window.bfDocsExportPdf(id,doc.title);}
   }
   status('Atualizando o documento…');
-  await window.bfDocsCall(id,{writeControl:{requiredRevisionId:doc.revisionId},requests:makeRequests(tab.id,ops)});written=true;
+  await writeDocsWithFreshRevision(id,doc,makeRequests(tab.id,ops));written=true;
   clear();$('bfDocsOpen').href='https://docs.google.com/document/d/'+encodeURIComponent(id)+'/edit';$('bfDocsOpen').hidden=false;
   status('Documento atualizado! '+ops.filter(o=>o.kind!=='remove').length+' marcação(ões) em ciano.');
   if(importFile){
@@ -10357,8 +10384,10 @@ $('bfDocsApply').onclick=async()=>{
   }
  }catch(e){
   if(written){status('O documento foi atualizado, mas a importação não terminou: '+e.message,true);if(!d.open)d.showModal();}
+  else if(e.bfReanalyze){reanalyze=true;status('O documento mudou. Atualizando a análise para sua conferência…');}
   else{status('Não foi possível confirmar a atualização. '+e.message+' '+(importFile?'Analise novamente antes de tentar.':'Nenhuma atualização foi solicitada se a exportação falhou; você pode desmarcar a importação.'),true);if(importFile)clear();}
  }finally{setBusy(false);}
+ if(reanalyze){await $('bfDocsAnalyze').onclick();if(doc&&detected)status('O documento mudou. A análise foi atualizada automaticamente. Confira as marcações e clique em atualizar novamente. Nenhuma alteração foi enviada.',true);}
 };
 $('bfDocsImportAfter').onchange=()=>{$('bfDocsApply').textContent=$('bfDocsImportAfter').checked?'Atualizar e importar imagens':'Atualizar documento';};
 $('bfDocsTab').onchange=chooseTab;$('bfDocsTitle').onchange=chooseTitle;
@@ -10526,5 +10555,39 @@ $('bfDocsImportLink').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preve
  #bfCoverStudio #bfStudioPeople {min-height:90px;}
 }
 </style>
+
+<style id="bf-paste-v38">
+.bf-paste-field{position:relative;min-width:0;width:100%;display:block}
+.bf-paste-field>input{width:100%;box-sizing:border-box;padding-right:42px!important;min-width:0}
+.bfs-line>.bf-paste-field{flex:1 1 auto;width:auto;min-width:0}
+.bf-paste-field>.bf-paste-button{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:30px;height:30px;min-width:0;min-height:0;padding:0!important;margin:0!important;border:0;border-radius:7px;background:#f0f1f4;color:#191e31;cursor:pointer;box-shadow:none;line-height:1}
+.bf-paste-field>.bf-paste-button:hover,.bf-paste-field>.bf-paste-button:focus-visible{background:#e4e51b;color:#191e31}
+.bf-paste-field:has(input:disabled)>.bf-paste-button{opacity:.4;pointer-events:none}
+.bf-paste-button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<script>
+(()=>{
+ const fields=['bfDocsImportLink','bfDocsLink','bfDocsCode','filePrefix','imageNumber','bfDocsFirst','bfStockLink','bfDriveClient'];
+ for(const id of fields){
+  const input=document.getElementById(id);if(!input||input.closest('.bf-paste-field'))continue;
+  const wrap=document.createElement('span');wrap.className='bf-paste-field';input.before(wrap);wrap.append(input);
+  const b=document.createElement('button');b.type='button';b.className='bf-paste-button';b.title='Colar da área de transferência';b.setAttribute('aria-label','Colar '+(input.labels?.[0]?.textContent?.trim()||input.getAttribute('aria-label')||'valor'));
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1" fill="white"/><path d="M9 12h6m-6 4h6"/></svg>';
+  wrap.append(b);
+  b.addEventListener('click',async()=>{
+   if(input.disabled||input.readOnly)return;
+   let value;
+   try{if(!navigator.clipboard?.readText)throw Error('indisponível');value=await navigator.clipboard.readText();}
+   catch{value=window.prompt('O navegador não permitiu a colagem automática. Cole o conteúdo aqui:','');}
+   if(value==null||!String(value).trim()||input.disabled||input.readOnly)return;
+   value=String(value).trim().replace(/[\r\n]+/g,' ');
+   if(input.maxLength>0)value=value.slice(0,input.maxLength);
+   input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));
+   input.focus({preventScroll:true});
+   if(id==='bfStockLink')input.dispatchEvent(new Event('paste',{bubbles:true}));
+  });
+ }
+})();
+</script>
 </body>
 </html>
