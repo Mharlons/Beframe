@@ -2379,7 +2379,7 @@
                 animation:modalPop 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
             ">
                 <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px;">
-                    <span style="font-size:18px; font-weight:800; color:#191e31;"><span data-icon="file"></span> Importar PDF (Automático)</span>
+                    <span style="font-size:18px; font-weight:800; color:#191e31;"><span data-icon="file"></span> Importar artigo</span>
                     <div style="display:flex; align-items:center; gap:6px;">
                         <button type="button" class="help-icon-btn" aria-label="Como funciona a importação de PDF">
                             <span data-icon="info" data-icon-size="15"></span>
@@ -2402,6 +2402,13 @@
                     <div id="pdfImportContent">
                         <div class="pdf-import-row">
                             <div class="pdf-import-right">
+                                <div id="bfDocsImportEntry" style="border:1px solid #dfe1e7;border-radius:14px;background:#fff;padding:15px;margin-bottom:12px;">
+                                    <label for="bfDocsImportLink" style="font-size:14px;font-weight:800;color:#191e31;display:block;margin-bottom:8px;">Link do Google Docs</label>
+                                    <input type="url" id="bfDocsImportLink" placeholder="Cole o link do artigo aqui" autocomplete="off" style="width:100%;padding:12px;border:1px solid #dfe1e7;border-radius:9px;font:inherit;font-size:14px;color:#191e31;">
+                                    <button type="button" id="bfDocsImportStart" class="batch-action-btn" style="margin-top:10px;width:100%;background:#e4e51b;color:#191e31;border:0;border-radius:24px;padding:12px;">Abrir artigo pelo link</button>
+                                    <p style="font-size:12px;color:#59627a;margin:8px 0 0;line-height:1.5;">Registre as nomenclaturas e importe as imagens de corpo sem baixar o PDF.</p>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:10px;color:#777;font-size:12px;font-weight:600;margin:4px 0 12px;"><span style="flex:1;height:1px;background:#dfe1e7;"></span> ou envie o PDF <span style="flex:1;height:1px;background:#dfe1e7;"></span></div>
                                 <div class="frame-upload-box compact-horizontal" id="pdfUploadBox">
                                     <div class="upload-icon"><span data-icon="file" data-icon-size="26"></span></div>
                                     <h3 class="upload-title" id="pdfUploadTitle">Arquivo PDF</h3>
@@ -2831,7 +2838,7 @@
 
         <!-- Ações rápidas -->
         <button class="fab-add" id="fabAdd" onclick="fabAddManual()" title="Adicionar imagens"><span data-icon="plus" data-icon-size="22"></span></button>
-        <button class="fab-add" onclick="openPdfModal()" title="Adicionar PDF"><span data-icon="file" data-icon-size="20"></span></button>
+        <button class="fab-add" onclick="openPdfModal()" title="Importar artigo"><span data-icon="file" data-icon-size="20"></span></button>
         <button class="fab-add" onclick="openCoverModal()" title="Escolha da Capa"><span data-icon="frame" data-icon-size="20"></span></button>
         <button class="fab-add" id="toggleCustomFrameBtn" onclick="toggleCustomFrame()" title="Moldura Personalizada"><span data-icon="folder" data-icon-size="20"></span></button>
         <button type="button" class="fab-add" onclick="openBfDocs()" title="Atualizar Google Docs" aria-label="Atualizar Google Docs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7M13 3v5h5M13 3l5 5v3M8 12h5M8 16h3M16 19l5-5-2-2-5 5v2z"/></svg></button>
@@ -5683,9 +5690,11 @@
             return code;
         }
 
-        async function processPdfFile(file) {
-            if (isProcessingPdf) return;
+        async function processPdfFile(file, docsOptions = null) {
+            if (isProcessingPdf) return {ok:false,reason:'Já existe uma importação em andamento.'};
             if (editingPdfResultIndex !== null) cancelEditPdfResult();
+            const previousDocsState = docsOptions ? {title:document.getElementById('articleTitle').value, prefix:document.getElementById('filePrefix').value, number:document.getElementById('imageNumber').value, flat:pdfFlatImages, joins:pdfJoinWithNext, splits:pdfSplits, missing:pdfMissingStockCount, results:pdfResults, resultsDisplay:document.getElementById('pdfResultsSection').style.display, groupingDisplay:document.getElementById('pdfGroupingSection').style.display} : null;
+            let docsSuccess = false;
             isProcessingPdf = true;
 
             // O título do artigo é o nome do PDF, incluindo o prefixo LP.
@@ -5693,7 +5702,7 @@
             document.getElementById('articleTitle').value = file.name.replace(/\.pdf$/i, '').replace(/_/g, ' ').trim().replace(/^Artigo(?:\s*[-:]\s*|\s+)(?=LP\b)/i, '').replace(/\s+/g, ' ').trim().normalize('NFC');
 
             document.getElementById('pdfUploadBox').classList.add('has-file');
-            document.getElementById('pdfUploadTitle').textContent = 'Processando PDF...';
+            document.getElementById('pdfUploadTitle').textContent = docsOptions ? 'Importando Google Docs...' : 'Processando PDF...';
             setPdfArticleCodeStatus();
             document.getElementById('pdfDriveImportWarning').hidden=true;
             document.getElementById('pdfResultsSection').style.display = 'none';
@@ -5731,7 +5740,11 @@
                 }
 
                 // Preenche antes de solicitar downloads da Magnific, mesmo que não haja imagens.
-                applyPdfArticleCode(articleCodes, file.name);
+                if(docsOptions){
+                    document.getElementById('filePrefix').value=docsOptions.prefix;
+                    document.getElementById('imageNumber').value=String(docsOptions.first).padStart(2,'0');
+                    setPdfArticleCodeStatus('Nomenclatura do Google Docs: #'+docsOptions.prefix+'.');
+                }else applyPdfArticleCode(articleCodes, file.name);
                 let stockOk=0,stockFallback=0,stockMissing=0;
                 if(preferStock){
                     const cache=new Map();
@@ -5780,7 +5793,7 @@
                 if (pdfFlatImages.length === 0) {
                     showNotification(stockMissing ? 'Não foi possível baixar as imagens dos links do PDF.' : 'Nenhuma imagem foi encontrada no PDF.', 'warning');
                     document.getElementById('pdfProgress').style.display = 'none';
-                    return;
+                    return {ok:false,reason:'Nenhuma imagem disponível para importar.'};
                 }
 
                 const stockSummary = updatePdfGroupingSummary();
@@ -5788,13 +5801,38 @@
                 renderPdfGroupingGrid();
                 const groupingSection = document.getElementById('pdfGroupingSection');
                 groupingSection.style.display = 'block';
+                if(docsOptions){
+                    const groupCount=pdfFlatImages.reduce((n,_,i)=>n+(!pdfJoinWithNext[i]||i===pdfFlatImages.length-1?1:0),0);
+                    if(docsOptions.autoCompose && groupCount===docsOptions.expected && !stockMissing && groupCount>0){
+                        setPdfProgress(100,'Imagens encontradas. Montando as molduras do artigo…');
+                        await confirmPdfGrouping();
+                        docsSuccess=true;
+                        return {ok:true,composed:true,count:groupCount};
+                    }
+                    const message=`Google Docs: ${groupCount} moldura(s) sugerida(s) para ${docsOptions.expected} marcação(ões) de corpo. Confira a ordem e o agrupamento antes de montar.`;
+                    setPdfProgress(100,message);
+                    showNotification(message,'warning',7000);
+                    docsSuccess=true;
+                    return {ok:true,composed:false,count:groupCount};
+                }
+                return {ok:true,composed:false};
             } catch (err) {
                 console.error(err);
-                showNotification('Erro ao processar o PDF. Verifique o arquivo e tente novamente.', 'error');
+                showNotification(docsOptions?'Não foi possível importar as imagens do Google Docs. '+(err.message||''):'Erro ao processar o PDF. Verifique o arquivo e tente novamente.', 'error', 7000);
                 document.getElementById('pdfProgress').style.display = 'none';
+                return {ok:false,reason:err.message||'Falha na extração.'};
             } finally {
                 isProcessingPdf = false;
-                document.getElementById('pdfUploadTitle').innerHTML = `${ICON('check')} PDF Processado`;
+                if(previousDocsState&&!docsSuccess){
+                    document.getElementById('articleTitle').value=previousDocsState.title;
+                    document.getElementById('filePrefix').value=previousDocsState.prefix;
+                    document.getElementById('imageNumber').value=previousDocsState.number;
+                    pdfFlatImages=previousDocsState.flat;pdfJoinWithNext=previousDocsState.joins;pdfSplits=previousDocsState.splits;pdfMissingStockCount=previousDocsState.missing;pdfResults=previousDocsState.results;
+                    updateFilenamePreview();renderPdfResultsGrid();renderPdfGroupingGrid();
+                    document.getElementById('pdfResultsSection').style.display=previousDocsState.resultsDisplay;
+                    document.getElementById('pdfGroupingSection').style.display=previousDocsState.groupingDisplay;
+                }
+                document.getElementById('pdfUploadTitle').innerHTML = docsOptions ? (docsSuccess?`${ICON('check')} Google Docs importado`:'Arquivo PDF') : `${ICON('check')} PDF Processado`;
             }
         }
 
@@ -7239,6 +7277,7 @@
         }
 
         function resetAll() {
+            if (isProcessingPdf) { showNotification('Aguarde a importação do artigo terminar.','info'); return; }
             if (editingBusy || frameChangePending) return;
             selectingResults = false;
             selectedCover = null;
@@ -7304,6 +7343,7 @@
             isProcessingPdf = false;
             customFrameStash = null;
             document.getElementById('pdfUploadInput').value = '';
+            document.getElementById('bfDocsImportLink').value = '';
             document.getElementById('pdfUploadBox').classList.remove('has-file');
             document.getElementById('pdfUploadBox').classList.remove('drag-over');
             document.getElementById('pdfUploadTitle').textContent = 'Arquivo PDF';
@@ -9489,6 +9529,23 @@ window.bfDocsCall=async(id,batch)=>{
  try{return await googleCall(url+(batch?':batchUpdate':'?includeTabsContent=true&suggestionsViewMode=SUGGESTIONS_INLINE'),batch?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(batch)}:{});}
  catch(e){throw Error(String(e.message||e).replace('Google Drive HTTP','Google Docs HTTP'));}
 };
+// Exportação temporária em memória para a importação de artigos pelo Docs.
+window.bfDocsExportPdf=async(id,title)=>{
+ if(!valid())throw Error('Sessão Google expirada. Conecte novamente.');
+ if(!/^[A-Za-z0-9_-]{10,200}$/.test(id))throw Error('ID de documento inválido.');
+ const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),120000);
+ try{
+  const r=await fetch(API+'/files/'+encodeURIComponent(id)+'/export?mimeType=application%2Fpdf',{headers:{Authorization:'Bearer '+token},signal:controller.signal});
+  if(!r.ok){if(r.status===401){token='';expires=0;}const error=await r.json().catch(()=>({}));throw Error('Exportação Google Drive HTTP '+r.status+': '+(error.error?.message||'não foi possível obter o PDF.'));}
+  const limit=10*1024*1024; if(Number(r.headers.get('Content-Length'))>limit)throw Error('O PDF exportado ultrapassa 10 MB. Use a importação manual.');
+  const reader=r.body?.getReader();if(!reader)throw Error('O Google retornou um PDF vazio.');
+  const chunks=[];let size=0;
+  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw Error('O PDF exportado ultrapassa 10 MB. Use a importação manual.');}chunks.push(value);}}finally{reader.releaseLock();}
+  const blob=new Blob(chunks,{type:'application/pdf'});
+  if(size<5||await blob.slice(0,5).text()!=='%PDF-')throw Error('A resposta do Google não é um PDF válido.');
+  return new File([blob],String(title||'Artigo').replace(/\.pdf$/i,'')+'.pdf',{type:'application/pdf'});
+ }catch(e){if(e.name==='AbortError')throw Error('Tempo limite da exportação do Google Docs.');throw e;}finally{clearTimeout(timer);}
+};
 // Importação de arquivos do PDF: reutiliza a sessão do exportador sem expor o token.
 window.bfPdfDriveAuthorize=async(purpose="images")=>{
  if(valid())return true;
@@ -9638,7 +9695,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 <p class="bf-docs-note">As imagens incorporadas são selecionadas automaticamente. Confira os links isolados. Os links originais são mantidos, salvo se você marcar a opção de substituição.</p>
 <div id="bfDocsRows"></div><p id="bfDocsCount" class="bf-docs-note"></p>
 </section>
-<button type="button" id="bfDocsApply" class="bf-docs-primary" style="margin-top:12px" disabled>Atualizar documento</button>
+<label style="margin-top:14px;"><input type="checkbox" id="bfDocsImportAfter" checked> Importar imagens de corpo após atualizar o documento</label>
+<p class="bf-docs-note">O BeFrame monta automaticamente quando a quantidade de molduras coincide com as marcações. Caso contrário, você poderá conferir o agrupamento.</p>
+<button type="button" id="bfDocsApply" class="bf-docs-primary" style="margin-top:12px" disabled>Atualizar e importar imagens</button>
 <div id="bfDocsStatus" role="status" aria-live="polite"></div><a id="bfDocsOpen" target="_blank" rel="noopener noreferrer" hidden>Abrir documento atualizado ↗</a>
 </dialog>
 
@@ -9695,7 +9754,7 @@ let doc=null,tabs=[],tab=null,ps=[],detected=null,busy=false;
 const status=(s,err=false)=>{$('bfDocsStatus').textContent=s;$('bfDocsStatus').style.color=err?'#b91c1c':'#191e31';};
 const clear=()=>{doc=null;tabs=[];tab=null;ps=[];detected=null;$('bfDocsReview').hidden=true;$('bfDocsApply').disabled=true;$('bfDocsOpen').hidden=true;};
 function session(){const s=window.bfDocsSession();$('bfDocsAccount').textContent=s.valid?'Conta autorizada: '+(s.account||'Google'):'Conta Google não conectada.';$('bfDocsConnect').textContent=s.valid?'Conta conectada':'Conectar conta Google';$('bfDocsConnect').disabled=busy||s.valid;return s;}
-function setBusy(v){busy=v;for(const id of ['bfDocsLink','bfDocsCode','bfDocsFirst','bfDocsCover','bfDocsAnalyze','bfDocsTab','bfDocsTitle','bfDocsClose'])$(id).disabled=v;for(const el of $('bfDocsRows').querySelectorAll('input'))el.disabled=v;session();$('bfDocsApply').disabled=v||!detected||!doc?.revisionId;d.setAttribute('aria-busy',String(v));}
+function setBusy(v){busy=v;for(const id of ['bfDocsLink','bfDocsCode','bfDocsFirst','bfDocsCover','bfDocsAnalyze','bfDocsTab','bfDocsTitle','bfDocsClose','bfDocsImportAfter'])$(id).disabled=v;for(const el of $('bfDocsRows').querySelectorAll('input'))el.disabled=v;session();$('bfDocsApply').disabled=v||!detected||!doc?.revisionId;d.setAttribute('aria-busy',String(v));}
 function opt(el,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;el.append(o);}
 function prefix(){return codeOf($('bfDocsCode').value);}
 function first(){const n=Number($('bfDocsFirst').value);if(!Number.isInteger(n)||n<1||n>9999)throw Error('Número inicial inválido.');return n;}
@@ -9708,12 +9767,53 @@ function rowsView(){const holder=$('bfDocsRows');holder.replaceChildren();if(!de
 function chooseTitle(){detected=null;const v=$('bfDocsTitle').value;if(v){detected=detect(ps,Number(v));}rowsView();}
 function chooseTab(){tab=tabs.find(t=>t.id===$('bfDocsTab').value)||tabs[0];ps=paragraphs(tab);const {choices,auto}=titleChoices(tab,ps);const select=$('bfDocsTitle');select.replaceChildren();opt(select,'','Selecione o título principal…');for(const p of choices)opt(select,String(p.start),compact(p.text).slice(0,160));if(auto!==null)select.value=String(auto);chooseTitle();}
 $('bfDocsConnect').onclick=async()=>{if(busy)return;try{const ok=await window.bfPdfDriveAuthorize('docs');session();if(ok)status('Conta conectada. Cole o link e analise o documento.');}catch(e){status(e.message,true);}};
-$('bfDocsAnalyze').onclick=async()=>{if(busy)return;clear();try{const ref=parseLink($('bfDocsLink').value);prefix();first();if(!session().valid){status('Conecte a conta Google antes de analisar.',true);return;}setBusy(true);status('Lendo o documento…');doc=await window.bfDocsCall(ref.id);if(!doc.revisionId)throw Error('A conta não possui permissão de edição ou o documento não retornou uma revisão.');tabs=flattenTabs(doc.tabs);if(!tabs.length&&doc.body)tabs=[{id:'',title:'Documento',body:doc.body,objects:doc.inlineObjects||{}}];if(!tabs.length)throw Error('Documento sem conteúdo acessível.');const sel=$('bfDocsTab');sel.replaceChildren();tabs.forEach(t=>opt(sel,t.id,t.title||'Documento'));if(ref.tab&&tabs.some(t=>t.id===ref.tab))sel.value=ref.tab;$('bfDocsReview').hidden=false;$('bfDocsDocTitle').textContent=doc.title||'Documento';chooseTab();status('Confira o título e as marcações. Nenhuma alteração foi feita ainda.');}catch(e){clear();status(e.message,true);}finally{setBusy(false);}};
-$('bfDocsApply').onclick=async()=>{if(busy||!doc||!detected)return;try{const ops=plan(detected,prefix(),first(),$('bfDocsCover').checked,ps);if(!window.confirm('Atualizar '+ops.length+' marcação(ões) em “'+doc.title+'” na aba “'+tab.title+'”? O restante do artigo será preservado.'))return;setBusy(true);status('Atualizando o documento…');const id=doc.documentId;await window.bfDocsCall(id,{writeControl:{requiredRevisionId:doc.revisionId},requests:makeRequests(tab.id,ops)});clear();$('bfDocsOpen').href='https://docs.google.com/document/d/'+encodeURIComponent(id)+'/edit';$('bfDocsOpen').hidden=false;status('Documento atualizado! '+ops.length+' marcação(ões) em ciano.');}catch(e){status('Não foi possível confirmar a atualização. '+e.message+' Analise novamente antes de tentar.',true);clear();}finally{setBusy(false);}};
+$('bfDocsAnalyze').onclick=async()=>{if(busy)return;clear();try{const ref=parseLink($('bfDocsLink').value);first();if(!session().valid){status('Conecte a conta Google antes de analisar.',true);return;}setBusy(true);status('Lendo o documento…');doc=await window.bfDocsCall(ref.id);if(!doc.revisionId)throw Error('A conta não possui permissão de edição ou o documento não retornou uma revisão.');tabs=flattenTabs(doc.tabs);if(!tabs.length&&doc.body)tabs=[{id:'',title:'Documento',body:doc.body,objects:doc.inlineObjects||{}}];if(!tabs.length)throw Error('Documento sem conteúdo acessível.');const sel=$('bfDocsTab');sel.replaceChildren();tabs.forEach(t=>opt(sel,t.id,t.title||'Documento'));if(ref.tab&&tabs.some(t=>t.id===ref.tab))sel.value=ref.tab;$('bfDocsReview').hidden=false;$('bfDocsDocTitle').textContent=doc.title||'Documento';if(!$('bfDocsCode').value.trim()){const codes=new Set();for(const t of tabs)for(const p of paragraphs(t))if(p.tag){const m=/^#IMG-(\d+)-/i.exec(p.text.trim());if(m)codes.add('IMG-'+m[1]);}if(codes.size===1)$('bfDocsCode').value=[...codes][0];}chooseTab();status($('bfDocsCode').value.trim()?'Confira o título e as marcações. Nenhuma alteração foi feita ainda.':'Informe o código IMG e confira as marcações. Nenhuma alteração foi feita ainda.');}catch(e){clear();status(e.message,true);}finally{setBusy(false);}};
+$('bfDocsApply').onclick=async()=>{
+ if(busy||!doc||!detected)return;
+ let written=false, importFile=null, id='', opts=null;
+ try{
+  const pref=prefix(), start=first(), wantImport=$('bfDocsImportAfter').checked;
+  const ops=plan(detected,pref,start,$('bfDocsCover').checked,ps);
+  if(wantImport){
+   if(isProcessingPdf||editingBusy||frameChangePending||editingPdfResultIndex!==null)throw Error('Conclua a edição ou importação em andamento antes de continuar.');
+   if(tabs.length!==1)throw Error('O artigo contém várias abas. Para não importar imagens de outra aba, desmarque a importação automática e envie o PDF da aba desejada.');
+   const expected=detected.rows.filter(r=>r.checked).length;
+   if(!expected)throw Error('Nenhuma imagem de corpo selecionada. Desmarque a importação se deseja registrar somente a capa.');
+   opts={prefix:pref,first:start,expected,autoCompose:detected.rows.every(r=>r.checked)};
+   if(pdfResults.length&&!window.confirm('A importação substituirá as molduras de corpo que estão no editor. Deseja continuar?'))return;
+  }
+  if(!window.confirm('Atualizar '+ops.length+' marcação(ões) em “'+doc.title+'” na aba “'+tab.title+'”? '+(wantImport?'As imagens também serão importadas para o BeFrame. ':'')+'O restante do artigo será preservado.'))return;
+  setBusy(true);id=doc.documentId;
+  if(wantImport){status('Preparando imagens do artigo original…');importFile=await window.bfDocsExportPdf(id,doc.title);}
+  status('Atualizando o documento…');
+  await window.bfDocsCall(id,{writeControl:{requiredRevisionId:doc.revisionId},requests:makeRequests(tab.id,ops)});written=true;
+  clear();$('bfDocsOpen').href='https://docs.google.com/document/d/'+encodeURIComponent(id)+'/edit';$('bfDocsOpen').hidden=false;
+  status('Documento atualizado! '+ops.length+' marcação(ões) em ciano.');
+  if(importFile){
+   d.close();openPdfModal();
+   const outcome=await processPdfFile(importFile,opts);
+   if(!outcome?.ok){status('Documento atualizado, mas a importação de imagens não foi concluída. '+(outcome?.reason||'Envie o PDF manualmente.'),true);if(!d.open)d.showModal();}
+   else if(outcome.composed)showNotification('Google Docs atualizado e '+outcome.count+' moldura(s) de corpo montada(s).','success',7000);
+   else showNotification('Google Docs atualizado. Confira o agrupamento das imagens antes de montar.','info',7000);
+  }
+ }catch(e){
+  if(written){status('O documento foi atualizado, mas a importação não terminou: '+e.message,true);if(!d.open)d.showModal();}
+  else{status('Não foi possível confirmar a atualização. '+e.message+' '+(importFile?'Analise novamente antes de tentar.':'Nenhuma atualização foi solicitada se a exportação falhou; você pode desmarcar a importação.'),true);if(importFile)clear();}
+ }finally{setBusy(false);}
+};
+$('bfDocsImportAfter').onchange=()=>{$('bfDocsApply').textContent=$('bfDocsImportAfter').checked?'Atualizar e importar imagens':'Atualizar documento';};
 $('bfDocsTab').onchange=chooseTab;$('bfDocsTitle').onchange=chooseTitle;
 for(const id of ['bfDocsCode','bfDocsFirst','bfDocsCover'])$(id).addEventListener('input',()=>{if(detected)rowsView();});$('bfDocsLink').addEventListener('input',()=>{clear();status('Analise o documento para conferir as marcações.');});
 $('bfDocsClose').onclick=()=>{if(!busy)d.close();};d.addEventListener('cancel',e=>{e.preventDefault();if(!busy)d.close();});d.addEventListener('keydown',e=>e.stopPropagation());
-window.openBfDocs=()=>{if(d.open)return;clear();$('bfDocsCode').value=$('filePrefix').value||'';$('bfDocsFirst').value=$('imageNumber').value||'01';$('bfDocsCover').checked=true;$('bfDocsLink').value='';status('Cole o link do documento e informe o código.');session();d.showModal();};
+window.openBfDocs=(link='')=>{if(d.open||busy)return;clear();$('bfDocsCode').value=$('filePrefix').value||'';$('bfDocsFirst').value=$('imageNumber').value||'01';$('bfDocsCover').checked=true;$('bfDocsImportAfter').checked=true;$('bfDocsImportAfter').onchange();$('bfDocsLink').value=typeof link==='string'?link:'';status('Cole o link do documento e informe o código.');session();d.showModal();};
+function openFromImport(){
+ if(isProcessingPdf||busy)return;
+ const input=$('bfDocsImportLink');
+ try{parseLink(input.value);}catch(e){showNotification(e.message,'warning',5000);input.focus();return;}
+ closePdfModal();window.openBfDocs(input.value.trim());
+}
+$('bfDocsImportStart').onclick=openFromImport;
+$('bfDocsImportLink').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();openFromImport();}});
 })();
 
 </script>
