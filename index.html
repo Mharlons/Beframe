@@ -5403,48 +5403,46 @@
             let stack = [];
             const imageBlocks = [];
 
+            // PDF.js pode compactar várias ocorrências em um único operador.
+            // Cada transformação representa uma imagem distinta na página.
+            function addImageBlock(matrix) {
+                if (!matrix || matrix.length !== 6 || !Array.from(matrix).every(Number.isFinite)) return;
+                const corners = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => applyMatPoint(matrix, x, y));
+                const vpCorners = corners.map(([x, y]) => viewport.convertToViewportPoint(x, y));
+                const xs = vpCorners.map(c => c[0]), ys = vpCorners.map(c => c[1]);
+                const x0 = Math.max(0, Math.min(...xs)), x1 = Math.min(pageCanvas.width, Math.max(...xs));
+                const y0 = Math.max(0, Math.min(...ys)), y1 = Math.min(pageCanvas.height, Math.max(...ys));
+                const w = x1 - x0, h = y1 - y0;
+                if (w >= 90 && h >= 90) imageBlocks.push({ type: 'image', x0, x1, y0, y1, w, h, vertical: h > w });
+            }
             for (let i = 0; i < opList.fnArray.length; i++) {
-                const fn = opList.fnArray[i];
-                const args = opList.argsArray[i];
-
-                if (fn === OPS.save) {
+                const fn = opList.fnArray[i], args = opList.argsArray[i] || [];
+                if (fn === OPS.save || fn === OPS.paintFormXObjectBegin) {
                     stack.push(ctm.slice());
-                } else if (fn === OPS.restore) {
+                    if (fn === OPS.paintFormXObjectBegin && args[0]?.length === 6) ctm = matMultiply(args[0], ctm);
+                } else if (fn === OPS.restore || fn === OPS.paintFormXObjectEnd) {
                     ctm = stack.pop() || [1, 0, 0, 1, 0, 0];
                 } else if (fn === OPS.transform) {
                     ctm = matMultiply(args, ctm);
-                } else if (fn === OPS.paintImageXObject || fn === OPS.paintImageXObjectRepeat || fn === OPS.paintJpegXObject) {
-                    const corners = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => applyMatPoint(ctm, x, y));
-                    const vpCorners = corners.map(([x, y]) => viewport.convertToViewportPoint(x, y));
-                    const xs = vpCorners.map(c => c[0]);
-                    const ys = vpCorners.map(c => c[1]);
-                    const x0 = Math.max(0, Math.min(...xs));
-                    const x1 = Math.min(pageCanvas.width, Math.max(...xs));
-                    const y0 = Math.max(0, Math.min(...ys));
-                    const y1 = Math.min(pageCanvas.height, Math.max(...ys));
-                    const w = x1 - x0, h = y1 - y0;
-                    if (w >= 90 && h >= 90) {
-                        imageBlocks.push({ type: 'image', x0, x1, y0, y1, w, h, vertical: h > w });
+                } else if (fn === OPS.paintImageXObjectRepeat) {
+                    const [, sx, sy, positions] = args;
+                    for (let k = 0; positions && k + 1 < positions.length; k += 2) {
+                        addImageBlock(matMultiply([sx, 0, 0, sy, positions[k], positions[k + 1]], ctm));
                     }
+                } else if (fn === OPS.paintInlineImageXObjectGroup) {
+                    for (const entry of args[1] || []) {
+                        if (entry.transform?.length === 6) addImageBlock(matMultiply(entry.transform, ctm));
+                    }
+                } else if (fn === OPS.paintImageXObject || fn === OPS.paintJpegXObject || fn === OPS.paintInlineImageXObject) {
+                    addImageBlock(ctm);
                 }
             }
 
             const textContent = await page.getTextContent();
             const textBlocks = [];
             for (const item of textContent.items) {
-                if (!item.str || !item.str.trim()) continue;
-                const tr = item.transform;
-                const height = item.height || Math.hypot(tr[2], tr[3]) || 10;
-                const width = item.width || 1;
-                const corners = [[0, 0], [width, 0], [width, height], [0, height]].map(([x, y]) => applyMatPoint(tr, x, y));
-                const vpCorners = corners.map(([x, y]) => viewport.convertToViewportPoint(x, y));
-                const xs = vpCorners.map(c => c[0]);
-                const ys = vpCorners.map(c => c[1]);
-                textBlocks.push({
-                    type: 'text',
-                    x0: Math.min(...xs), x1: Math.max(...xs),
-                    y0: Math.min(...ys), y1: Math.max(...ys)
-                });
+                if (!item.str?.trim() || !item.transform) continue;
+                textBlocks.push({ type: 'text', ...pdfTextRect(viewport, item) });
             }
 
             let linkOnly = [];
@@ -5464,31 +5462,27 @@
             return { allBlocks, pageCanvas, textItems: textContent.items };
         }
 
-        // Agrupa imagens em sequência (ordem de leitura) enquanto não houver texto entre elas.
-        // Duas imagens verticais consecutivas sem texto separando-as viram um par (lado a lado,
-        // em molduras diferentes, na mesma imagem final). Qualquer texto no meio encerra o grupo.
+        // Mantém todas as imagens verticais consecutivas sem texto separador,
+        // até o limite de montagem já suportado pelo editor (quatro fotos).
         function groupImageBlocks(allBlocks) {
             const groups = [];
             let current = [];
-
+            const flush = () => {
+                if (!current.length) return;
+                // Imagens na mesma linha devem seguir a ordem esquerda → direita,
+                // mesmo quando possuem alturas diferentes.
+                if (current.length > 1 && current.every(b =>
+                    Math.min(b.y1, current[0].y1) - Math.max(b.y0, current[0].y0) >=
+                    .5 * Math.min(b.h, current[0].h))) current.sort((a,b) => a.x0-b.x0);
+                groups.push(current);
+                current = [];
+            };
             for (const block of allBlocks) {
-                if (block.type === 'text') {
-                    if (current.length) { groups.push(current); current = []; }
-                    continue;
-                }
-                if (current.length === 0) {
-                    current.push(block);
-                } else if (current.length === 1 && current[0].vertical && block.vertical) {
-                    current.push(block);
-                    groups.push(current);
-                    current = [];
-                } else {
-                    groups.push(current);
-                    current = [block];
-                }
+                if (block.type === 'text') { flush(); continue; }
+                if (current.length && (!block.vertical || !current.every(b=>b.vertical) || current.length >= MAX_IMAGE_SLOTS)) flush();
+                current.push(block);
             }
-            if (current.length) groups.push(current);
-
+            flush();
             return groups;
         }
 
@@ -6024,6 +6018,12 @@
                 }
             });
             if (current.length) groups.push(current);
+            if (groups.some(group => group.length > MAX_IMAGE_SLOTS)) {
+                document.getElementById('pdfGroupingSection').style.display = 'block';
+                setPdfProgress(100, `Separe os grupos com mais de ${MAX_IMAGE_SLOTS} imagens antes de montar.`);
+                showNotification(`Máximo de ${MAX_IMAGE_SLOTS} imagens por montagem. Ajuste as divisões e agrupamentos.`, 'warning');
+                return;
+            }
             await composeGroupsToResults(groups);
         }
 
