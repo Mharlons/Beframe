@@ -2308,6 +2308,12 @@
     
     <div class="page-layout">
     <div class="container">
+        <div class="bf-google-topbar">
+            <button type="button" id="bfGoogleAccountButton" aria-haspopup="dialog" aria-controls="bfGoogleAccountDialog" aria-label="Conta Google">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.36Z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.89 6.62-2.41l-3.24-2.51c-.9.6-2.04.96-3.38.96-2.61 0-4.82-1.76-5.61-4.13H3.04v2.59A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.39 13.91a6 6 0 0 1 0-3.82V7.5H3.04a10 10 0 0 0 0 9l3.35-2.59Z"/><path fill="#EA4335" d="M12 5.96c1.47 0 2.79.5 3.83 1.49l2.87-2.87A9.58 9.58 0 0 0 12 2a10 10 0 0 0-8.96 5.5l3.35 2.59C7.18 7.72 9.39 5.96 12 5.96Z"/></svg>
+                <span>Conta Google</span><span id="bfGoogleAccountDot" aria-hidden="true"></span>
+            </button>
+        </div>
         <div class="logo-section">
             <img src="./src/logo_beframe.png" alt="Beframe Logo" class="logo">
         </div>
@@ -5367,6 +5373,11 @@
         function pdfUnion(a,b) {
             return {x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1)};
         }
+        function bfImageSuggestion(value) {
+            const t=String(value||'').normalize('NFD').replace(/[\u0300-\u036f\u200b-\u200d\ufeff]/g,'').trim();
+            const m=/^\[?\s*sugestao\s+de\s+imagem(?:\s+(\d+))?(?:\s*[-–—:]\s*(fazer\s+montagem))?\s*\]?$/i.exec(t);
+            return m ? {number:m[1]?Number(m[1]):null,montage:!!m[2]} : null;
+        }
         function pdfStockLinks(viewport, items, annotations) {
             const idOf = v=>pdfDriveRef(v) || window.bfPdfStockResourceId?.(v) || null;
             const scale=viewport.scale;
@@ -5394,7 +5405,7 @@
                 const r=pdfLinkRect(viewport,ann.rect);
                 const line=lines.find(l=>Math.abs(l.cy-(r.y0+r.y1)/2)<=8*scale&&l.rect.x0<=r.x1&&l.rect.x1>=r.x0);
                 // A anotação clicável pode estar sobre a foto ou em uma legenda.
-                links.push({...r,id,annotation:true,standalone:!!line&&/^\s*(?:(?:fonte|source|imagem|image|foto|photo|link|crédito|credit)\s*:\s*)?(?:https?:\/\/\S+|(?:magnific|freepik|google drive|drive)(?:\.com)?|(?:ver|baixar|download)\s+(?:imagem|image|foto|photo))\s*$/i.test(line.text)});
+                links.push({...r,id,annotation:true,label:line?.text||'',lineIndex:line?lines.indexOf(line):-1,suggestion:bfImageSuggestion(line?.text),standalone:!!line&&/^\s*(?:(?:fonte|source|imagem|image|foto|photo|link|crédito|credit)\s*:\s*)?(?:https?:\/\/\S+|(?:magnific|freepik|google drive|drive)(?:\.com)?|(?:ver|baixar|download)\s+(?:imagem|image|foto|photo))\s*$/i.test(line.text)});
             }
             for(let i=0;i<lines.length;i++){
                 const line=lines[i];
@@ -5418,6 +5429,13 @@
                     links.push({...rect,id,annotation:false,standalone});
                 }
             }
+            // Numbered consecutive placeholders are one editorial montage, not separate arts.
+            let prev=null, group=0;
+            for(const l of links.filter(x=>x.suggestion).sort((a,b)=>a.lineIndex-b.lineIndex||a.x0-b.x0)){
+                const a=l.suggestion,b=prev?.suggestion;
+                if(!(a.montage&&b?.montage&&a.number===b.number+1&&l.lineIndex===prev.lineIndex+1))group++;
+                l.suggestionGroup=group;prev=l;
+            }
             return links;
         }
         function assignPdfStockLinks(images, links, scale) {
@@ -5425,6 +5443,7 @@
             const verticalOverlap=(a,b)=>Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
             const ranked=[];
             for(const link of links){
+                if(link.suggestion){link.linkOnly=true;continue;}
                 const choices=[];
                 for(const img of images){
                     const ox=overlap(link,img), oy=verticalOverlap(link,img);
@@ -5507,7 +5526,7 @@
             const textContent = await page.getTextContent();
             const textBlocks = [];
             for (const item of textContent.items) {
-                if (!item.str?.trim() || !item.transform) continue;
+                if (!item.str?.replace(/[\u200b-\u200d\ufeff]/g,'').trim() || !item.transform) continue;
                 textBlocks.push({ type: 'text', ...pdfTextRect(viewport, item) });
             }
 
@@ -5516,9 +5535,14 @@
                 let annotations=[];
                 try{annotations=await page.getAnnotations({intent:'display'});}catch(e){console.warn('PDF: anotações indisponíveis');}
                 const links=pdfStockLinks(viewport,textContent.items,annotations);
-                linkOnly=assignPdfStockLinks(imageBlocks,links,scale).map(l=>({type:'image',stockId:l.id,linkOnly:true,x0:l.x0,x1:l.x1,y0:l.y0,y1:l.y1,w:l.x1-l.x0,h:l.y1-l.y0,vertical:false}));
+                linkOnly=assignPdfStockLinks(imageBlocks,links,scale).map(l=>({type:'image',stockId:l.id,linkOnly:true,suggestionGroup:l.suggestionGroup,suggestion:l.suggestion,x0:l.x0,x1:l.x1,y0:l.y0,y1:l.y1,w:l.x1-l.x0,h:l.y1-l.y0,vertical:false}));
             }
-            const allBlocks = [...imageBlocks, ...linkOnly, ...textBlocks];
+            const editorialLinks=linkOnly.filter(l=>l.suggestion);
+            const otherText=textBlocks.filter(t=>!editorialLinks.some(l=>{
+                const ox=Math.min(t.x1,l.x1)-Math.max(t.x0,l.x0);
+                return ox>0&&Math.abs((t.y0+t.y1-l.y0-l.y1)/2)<=8*scale;
+            }));
+            const allBlocks = [...imageBlocks, ...linkOnly, ...otherText];
             allBlocks.sort((a, b) => {
                 const ya = (a.y0 + a.y1) / 2, yb = (b.y0 + b.y1) / 2;
                 if (Math.abs(ya - yb) > 8) return ya - yb;
@@ -5545,7 +5569,11 @@
             };
             for (const block of allBlocks) {
                 if (block.type === 'text') { flush(); continue; }
-                if (current.length && (!block.vertical || !current.every(b=>b.vertical) || current.length >= MAX_IMAGE_SLOTS)) flush();
+                if(current.length){
+                    const explicit=block.suggestionGroup!=null||current[0].suggestionGroup!=null;
+                    const same=block.suggestionGroup!=null&&current.every(b=>b.suggestionGroup===block.suggestionGroup);
+                    if(current.length>=MAX_IMAGE_SLOTS||(explicit?!same:(!block.vertical||!current.every(b=>b.vertical))))flush();
+                }
                 current.push(block);
             }
             flush();
@@ -5780,7 +5808,7 @@
                 pdfJoinWithNext = [];
                 pdfSplits = {};
                 pdfMissingStockCount = 0;
-                const preferStock = document.getElementById('pdfPreferStock').checked;
+                const preferStock = document.getElementById('pdfPreferStock').checked || !!docsOptions?.hasLinkedImages;
                 const articleCodes = new Set();
                 for (let p = 1; p <= pdf.numPages; p++) {
                     setPdfProgress(Math.round((p - 1) / pdf.numPages * (preferStock ? 55 : 90)) + 2, `Analisando página ${p} de ${pdf.numPages}...`);
@@ -5832,7 +5860,7 @@
                             entry.stockSource=isDrive?'drive':'magnific';stockOk++;
                         }catch(e){
                             entry.stockError=String(e.message||e).slice(0,250);
-                            if(isDrive){driveErrors.push(entry.stockError);if(/HTTP 401|sessão expirada/i.test(entry.stockError))driveStop=entry.stockError;}
+                            if(isDrive){driveErrors.push(`Página ${entry.pageNum}, referência ${i+1}: ${entry.stockError}`);if(/HTTP 401|sessão expirada/i.test(entry.stockError))driveStop=entry.stockError;}
                             else if(/HTTP (401|402|403|429)|Código de acesso|Configure os secrets|Rota não encontrada/i.test(entry.stockError))stopReason=entry.stockError;
                             if(entry.dataUrl){entry.stockSource='fallback';stockFallback++;}else stockMissing++;
                         }
@@ -9530,6 +9558,30 @@
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="batch-action-btn" id="bfDriveImportConnect" disabled style="background:#191e31;color:white">Conectar conta Google</button><button type="button" class="batch-action-btn" id="bfDriveImportSkip">Continuar sem Drive</button></div>
 </dialog>
 <style>#bfDriveImportAuth::backdrop{background:rgba(25,30,49,.45)}</style>
+<style id="bf-google-account-v29">
+.bf-google-topbar{display:flex;justify-content:flex-end;align-items:center;margin:-15px -14px 8px;min-height:34px}
+#bfGoogleAccountButton{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #dfe1e7;border-radius:999px;background:white;color:#191e31;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+#bfGoogleAccountButton:hover{background:#e4e51b;border-color:#e4e51b}
+#bfGoogleAccountDot{width:8px;height:8px;border-radius:50%;background:#a3a6af;flex:none}
+#bfGoogleAccountButton[data-connected="true"] #bfGoogleAccountDot{background:#059669}
+#bfGoogleAccountDialog{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;padding:24px;border:0;border-radius:20px;background:white;color:#191e31;font:inherit;box-shadow:0 20px 80px #191e3150}
+#bfGoogleAccountDialog::backdrop{background:#191e3170}
+#bfGoogleAccountDialog [hidden]{display:none!important}
+#bfGoogleAccountDialog p{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#bfGoogleAccountIdentity{padding:12px;background:#f5f5f7;border-radius:10px;font-weight:700;margin:14px 0}
+#bfGoogleAccountStatus{margin-top:12px;color:#59627a;min-height:20px}
+#bfGoogleAccountDialog .bf-google-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#bfGoogleAccountLogin{background:#e4e51b;color:#191e31;border-color:#e4e51b}
+#bfGoogleAccountDialog button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:600px){.bf-google-topbar{margin:0 0 8px}#bfGoogleAccountDialog{padding:18px}}
+</style>
+<dialog id="bfGoogleAccountDialog" aria-labelledby="bfGoogleAccountHeading">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2 id="bfGoogleAccountHeading" style="font-size:21px">Conta Google</h2><button type="button" class="batch-action-btn" id="bfGoogleAccountClose" aria-label="Fechar">✕</button></div>
+ <p id="bfGoogleAccountIdentity" role="status">Não conectado</p>
+ <p>Uma única conta para importar imagens, editar documentos e salvar artes no Google Drive.</p>
+ <div class="bf-google-actions"><button type="button" class="batch-action-btn" id="bfGoogleAccountLogin">Conectar conta Google</button><button type="button" class="batch-action-btn" id="bfGoogleAccountLogout" hidden>Sair da conta</button></div>
+ <p id="bfGoogleAccountStatus" role="status" aria-live="polite"></p>
+</dialog>
 <aside id="bfDriveTransfer" hidden aria-label="Envio ao Google Drive"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong>Google Drive</strong><button class="batch-action-btn" id="bfDriveTransferDismiss" type="button" hidden aria-label="Dispensar aviso">✕</button></div><div id="bfDriveTransferTitle"></div><progress id="bfDriveTransferProgress" max="1" value="0" aria-label="Progresso do envio"></progress><div id="bfDriveTransferStatus" role="status" aria-live="polite"></div><div class="bf-drive-row"><button class="batch-action-btn" id="bfDriveTransferDetails" type="button">Ver envio</button><button class="batch-action-btn" id="bfDriveTransferCopy" type="button" hidden>Copiar link da pasta</button><a id="bfDriveTransferLink" target="_blank" rel="noopener noreferrer" hidden>Abrir pasta ↗</a></div></aside>
 <script>
 (()=>{
@@ -9601,9 +9653,9 @@ months.forEach((m,i)=>opt($('bfDriveMonth'),String(i+1),m));
 Object.entries(portals).forEach(([k,n])=>opt($('bfDrivePortal'),k,n[0]));
 function dateParts(){const year=String($('bfDriveYear').value),i=Number($('bfDriveMonth').value)-1;if(!/^20\d\d$/.test(year)||i<0||i>11)throw Error('Selecione um ano e mês válidos.');return {year,yy:year.slice(-2),month:`${String(i+1).padStart(2,'0')} - ${months[i]}`};}
 function pathPreview(){try{const {year,yy,month}=dateParts();const p=portals[$('bfDrivePortal').value][0];const select=$('bfDriveFolderChoice');const real=!$('bfDriveChoose').hidden&&select.value?select.selectedOptions[0].textContent:p+'_'+yy;$('bfDrivePath').textContent=`Artes dos Portais / ${year} / ${real} / ${month} / ${$('bfDriveArticle').value.trim()}`;}catch(e){$('bfDrivePath').textContent=e.message;}}
-function controls(){const connected=valid();$('bfDriveConnect').disabled=busy||authBusy||!window.google?.accounts?.oauth2;$('bfDriveConnect').textContent=connected?'Trocar conta Google':'Conectar conta Google';$('bfDriveDisconnect').hidden=!connected;$('bfDriveDisconnect').disabled=busy||authBusy;$('bfDriveChangeClient').hidden=!$('bfDriveConfig').hidden;$('bfDriveChangeClient').disabled=busy||authBusy;$('bfDriveClose').disabled=(busy&&!sending)||authBusy;$('bfDriveMinimize').hidden=!sending;$('bfDriveSend').disabled=busy||authBusy||!connected;for(const id of ['bfDriveArticle','bfDriveYear','bfDriveMonth','bfDrivePortal','bfDriveFolderChoice','bfDriveClient'])$(id).disabled=busy||authBusy;$('bfDriveAccount').textContent=connected?'Conta autorizada: '+(account||'Google'):'Não conectado.';for(const el of $('bfDriveFileList').querySelectorAll('input'))el.disabled=busy||authBusy;dialog.setAttribute('aria-busy',String(busy||authBusy));renderTransfer();}
+function controls(){const connected=valid();$('bfDriveConnect').disabled=busy||authBusy||!window.google?.accounts?.oauth2;$('bfDriveConnect').textContent=connected?'Trocar conta Google':'Conectar conta Google';$('bfDriveDisconnect').hidden=!connected;$('bfDriveDisconnect').disabled=busy||authBusy;$('bfDriveChangeClient').hidden=!$('bfDriveConfig').hidden;$('bfDriveChangeClient').disabled=busy||authBusy;$('bfDriveClose').disabled=(busy&&!sending)||authBusy;$('bfDriveMinimize').hidden=!sending;$('bfDriveSend').disabled=busy||authBusy||!connected;for(const id of ['bfDriveArticle','bfDriveYear','bfDriveMonth','bfDrivePortal','bfDriveFolderChoice','bfDriveClient'])$(id).disabled=busy||authBusy;$('bfDriveAccount').textContent=connected?'Conta autorizada: '+(account||'Google'):'Não conectado.';for(const el of $('bfDriveFileList').querySelectorAll('input'))el.disabled=busy||authBusy;dialog.setAttribute('aria-busy',String(busy||authBusy));renderTransfer();syncGoogleAccount();}
 function loadGIS(){if(window.google?.accounts?.oauth2)return Promise.resolve();if(loadPromise)return loadPromise;loadPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>window.google?.accounts?.oauth2?resolve():reject(Error('Biblioteca do Google indisponível.'));s.onerror=()=>{s.remove();reject(Error('Não foi possível carregar a autenticação Google.'));};document.head.append(s);}).catch(e=>{loadPromise=null;throw e;});return loadPromise;}
-async function googleCall(url,options={}){if(!valid())throw Error('Sessão Google expirada. Conecte novamente.');const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),120000);try{const response=await fetch(url,{...options,signal:controller.signal,headers:{...options.headers,Authorization:'Bearer '+token}});const data=await response.json().catch(()=>({}));if(!response.ok){if(response.status===401){token='';expires=0;}throw Error(`Google Drive HTTP ${response.status}: ${data.error?.message||response.statusText||'solicitação recusada'}`);}return data;}catch(e){if(e.name==='AbortError')throw Error('Tempo limite excedido. Confira a pasta antes de tentar novamente.');throw e;}finally{clearTimeout(timer);}}
+async function googleCall(url,options={}){if(!valid())throw Error('Sessão Google expirada. Conecte novamente.');const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),120000);try{const response=await fetch(url,{...options,signal:controller.signal,headers:{...options.headers,Authorization:'Bearer '+token}});const data=await response.json().catch(()=>({}));if(!response.ok){if(response.status===401){token='';expires=0;syncGoogleAccount();}throw Error(`Google Drive HTTP ${response.status}: ${data.error?.message||response.statusText||'solicitação recusada'}`);}return data;}catch(e){if(e.name==='AbortError')throw Error('Tempo limite excedido. Confira a pasta antes de tentar novamente.');throw e;}finally{clearTimeout(timer);}}
 function api(path,params={},options={}){return googleCall(API+path+'?'+new URLSearchParams({supportsAllDrives:'true',...params}),options);}
 async function list(parent,filter=''){const items=[];let pageToken='';do{const params={q:`${qstr(parent)} in parents and trashed = false${filter?' and '+filter:''}`,fields:'nextPageToken,incompleteSearch,files(id,name,mimeType,webViewLink,capabilities(canEdit,canAddChildren))',pageSize:'100',includeItemsFromAllDrives:'true',corpora:driveId?'drive':'user',...(driveId?{driveId}:{}),...(pageToken?{pageToken}:{})};const data=await api('/files',params);if(data.incompleteSearch)throw Error('Pesquisa incompleta no Drive. Tente novamente.');items.push(...(data.files||[]));pageToken=data.nextPageToken||'';}while(pageToken);return items;}
 function one(items,name){const matches=items.filter(f=>f.name===name);if(matches.length>1)throw Error('Existem pastas ou arquivos duplicados com o nome '+name+'. Resolva a duplicidade no Drive antes de continuar.');return matches[0];}
@@ -9628,7 +9680,7 @@ window.bfDocsExportPdf=async(id,title)=>{
  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),120000);
  try{
   const r=await fetch(API+'/files/'+encodeURIComponent(id)+'/export?mimeType=application%2Fpdf',{headers:{Authorization:'Bearer '+token},signal:controller.signal});
-  if(!r.ok){if(r.status===401){token='';expires=0;}const error=await r.json().catch(()=>({}));throw Error('Exportação Google Drive HTTP '+r.status+': '+(error.error?.message||'não foi possível obter o PDF.'));}
+  if(!r.ok){if(r.status===401){token='';expires=0;syncGoogleAccount();}const error=await r.json().catch(()=>({}));throw Error('Exportação Google Drive HTTP '+r.status+': '+(error.error?.message||'não foi possível obter o PDF.'));}
   const limit=10*1024*1024; if(Number(r.headers.get('Content-Length'))>limit)throw Error('O PDF exportado ultrapassa 10 MB. Use a importação manual.');
   const reader=r.body?.getReader();if(!reader)throw Error('O Google retornou um PDF vazio.');
   const chunks=[];let size=0;
@@ -9700,6 +9752,59 @@ window.bfPdfDriveDownload=async ref=>{
   return data;
  }catch(e){if(e.name==='AbortError')throw Error('Google Drive: tempo limite excedido.');throw e;}finally{clearTimeout(timer);}
 };
+// Conta Google central: compartilha exclusivamente a sessão já usada por Drive e Docs.
+const accountDialog=$('bfGoogleAccountDialog');
+let accountLoading=false, accountStatus='';
+function syncGoogleAccount(){
+ const connected=valid(), blocked=busy||authBusy;
+ const button=$('bfGoogleAccountButton');
+ button.dataset.connected=String(connected);
+ button.title=connected?'Conta Google conectada: '+(account||'Google'):'Conta Google — não conectado';
+ button.setAttribute('aria-label',button.title);
+ $('bfGoogleAccountIdentity').textContent=connected?'Conectado: '+(account||'Google'):'Não conectado';
+ $('bfGoogleAccountLogin').textContent=connected?'Trocar conta Google':'Conectar conta Google';
+ $('bfGoogleAccountLogin').disabled=blocked||accountLoading;
+ $('bfGoogleAccountLogout').hidden=!connected;
+ $('bfGoogleAccountLogout').disabled=blocked;
+ $('bfGoogleAccountClose').disabled=authBusy;
+ $('bfGoogleAccountStatus').textContent=busy?'Aguarde a conclusão do envio para trocar ou desconectar a conta.':accountStatus;
+}
+function setAccountStatus(value){accountStatus=value;syncGoogleAccount();}
+$('bfGoogleAccountButton').onclick=()=>{
+ if(accountDialog.open)return;
+ accountStatus='';accountDialog.showModal();syncGoogleAccount();
+ if(!window.google?.accounts?.oauth2){accountLoading=true;setAccountStatus('Carregando autenticação Google…');loadGIS().then(()=>{accountLoading=false;setAccountStatus('');}).catch(e=>{accountLoading=false;setAccountStatus(e.message+' Clique em conectar para tentar novamente.');});}
+};
+function closeGoogleAccount(){if(!authBusy&&accountDialog.open)accountDialog.close();}
+$('bfGoogleAccountClose').onclick=closeGoogleAccount;
+accountDialog.addEventListener('cancel',e=>{e.preventDefault();closeGoogleAccount();});
+accountDialog.addEventListener('click',e=>{if(e.target===accountDialog){const r=accountDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeGoogleAccount();}});
+accountDialog.addEventListener('keydown',e=>e.stopPropagation());
+$('bfGoogleAccountLogin').onclick=()=>{
+ if(busy||authBusy||accountLoading)return;
+ if(!window.google?.accounts?.oauth2){accountLoading=true;setAccountStatus('Carregando autenticação Google…');loadGIS().then(()=>{accountLoading=false;setAccountStatus('Clique novamente em conectar.');}).catch(e=>{accountLoading=false;setAccountStatus(e.message);});return;}
+ const id=stored();
+ if(!/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(id)){setAccountStatus('Cliente OAuth inválido. Confira a configuração da conexão no Google Drive.');return;}
+ const previous={token,expires,account,authClient};
+ authBusy=true;accountStatus='Selecione a conta na janela do Google.';controls();
+ const fail=e=>{({token,expires,account,authClient}=previous);authBusy=false;accountStatus='Autenticação não concluída: '+String(e?.message||e?.type||'janela fechada');controls();};
+ try{
+  const client=google.accounts.oauth2.initTokenClient({client_id:id,scope:SCOPE,include_granted_scopes:false,callback:async r=>{
+   try{
+    if(r.error||!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))throw Error(r.error_description||r.error||'Permissão não concedida.');
+    token=r.access_token;expires=Date.now()+Math.max(0,Number(r.expires_in||3600)-60)*1000;authClient=id;
+    const data=await googleCall(API+'/about?fields=user(displayName,emailAddress)');account=data.user?.emailAddress||data.user?.displayName||'';
+    authBusy=false;accountStatus='Conta conectada. Você já pode usar o Google Drive e o Google Docs.';controls();
+   }catch(e){fail(e);}
+  },error_callback:fail});
+  client.requestAccessToken({prompt:'select_account'});
+ }catch(e){fail(e);}
+};
+$('bfGoogleAccountLogout').onclick=()=>{if(busy||authBusy)return;accountStatus='Conta desconectada do BeFrame.';disconnect();};
+// Atualiza o indicador também quando a sessão expira ou a API invalida o token.
+setInterval(syncGoogleAccount,10000);
+window.addEventListener('focus',syncGoogleAccount);
+syncGoogleAccount();
 $('bfDriveDisconnect').onclick=()=>{disconnect();msg('Conta desconectada.');};
 $('bfDriveChangeClient').onclick=()=>{$('bfDriveConfig').hidden=false;controls();};
 function closeDrive(){if(!authBusy&&(!busy||sending))dialog.close();}
@@ -9844,7 +9949,7 @@ function parseLink(value){let u;try{u=new URL(value.trim());}catch{throw Error('
 const textOf=p=>(p?.elements||[]).map(e=>e.textRun?.content||'').join('');
 function flattenTabs(tabs,out=[]){for(const t of tabs||[]){if(t.documentTab?.body)out.push({id:t.tabProperties.tabId,title:t.tabProperties.title,body:t.documentTab.body,objects:t.documentTab.inlineObjects||{}});flattenTabs(t.childTabs,out);}return out;}
 function isYellow(c){return !!c&&Number(c.red??0)>.85&&Number(c.green??0)>.85&&Number(c.blue??0)<.35;}
-function linkInfo(p){const t=p.text.trim();const runs=p.raw.elements||[];const visible=runs.filter(e=>e.textRun?.content?.trim());const urls=[...new Set(visible.map(e=>e.textRun.textStyle?.link?.url).filter(Boolean))];const literal=/^https?:\/\/[^\s]+$/i.test(t);const linked=visible.length>0&&urls.length===1&&visible.every(e=>e.textRun.textStyle?.link?.url===urls[0]);const url=literal?t:linked?urls[0]:'';if(!url)return null;const yellow=visible.some(e=>isYellow(e.textRun.textStyle?.backgroundColor?.color?.rgbColor));let stock=false;try{const host=new URL(url).hostname.toLowerCase();stock=['drive.google.com','freepik.com','magnific.com','b2bpic.net'].some(h=>host===h||host.endsWith('.'+h));}catch{}return {url,yellow,stock};}
+function linkInfo(p){const t=p.text.replace(/[\u200b-\u200d\ufeff]/g,'').trim();const suggestion=bfImageSuggestion(t);const runs=p.raw.elements||[];const visible=runs.filter(e=>e.textRun?.content?.replace(/[\u200b-\u200d\ufeff]/g,'').trim());const urls=[...new Set(visible.map(e=>e.textRun.textStyle?.link?.url).filter(Boolean))];const literal=/^https?:\/\/[^\s]+$/i.test(t);const linked=visible.length>0&&urls.length===1&&visible.every(e=>e.textRun.textStyle?.link?.url===urls[0]);const url=literal?t:(linked||suggestion&&urls.length===1)?urls[0]:'';if(!url)return null;const yellow=visible.some(e=>isYellow(e.textRun.textStyle?.backgroundColor?.color?.rgbColor));let stock=false;try{const host=new URL(url).hostname.toLowerCase();stock=['drive.google.com','freepik.com','magnific.com','b2bpic.net'].some(h=>host===h||host.endsWith('.'+h));}catch{}return {url,yellow,stock,suggestion};}
 function paragraphs(tab){return (tab.body.content||[]).filter(x=>x.paragraph&&Number.isInteger(x.startIndex)&&Number.isInteger(x.endIndex)).map(x=>{const raw=x.paragraph, text=textOf(raw);const images=(raw.elements||[]).filter(e=>e.inlineObjectElement).length+(raw.positionedObjectIds||[]).length;const p={start:x.startIndex,end:x.endIndex,raw,text,images,style:raw.paragraphStyle?.namedStyleType||'NORMAL_TEXT'};p.tag=tag.test(text.trim())&&!images;p.link=!images?linkInfo(p):null;p.blank=!images&&!text.trim()&&(raw.elements||[]).every(e=>e.textRun);return p;});}
 function metaTitles(tab){const out=[];for(const x of tab.body.content||[])for(const row of x.table?.tableRows||[]){const cells=row.tableCells||[];if(cells.length<2)continue;const a=compact((cells[0].content||[]).map(c=>textOf(c.paragraph)).join(' '));if(/^(título do artigo|titulo del art[ií]culo|article title)$/i.test(a))out.push(canonical((cells[1].content||[]).map(c=>textOf(c.paragraph)).join(' ')));}return out;}
 function titleChoices(tab,ps){const known=metaTitles(tab);const choices=ps.filter(p=>!p.images&&!p.tag&&!p.link&&p.text.trim()&&!p.raw.bullet);let matches=choices.filter(p=>known.includes(canonical(p.text)));if(matches.length!==1)matches=choices.filter(p=>['TITLE','HEADING_1'].includes(p.style));return {choices,auto:matches.length===1?matches[0].start:null};}
@@ -9853,10 +9958,17 @@ function detect(ps,titleStart){const ti=ps.findIndex(p=>p.start===titleStart);if
 const rows=[];const consumed=new Set();const next=(i)=>{let j=i+1;while(j<ps.length&&ps[j].blank)j++;return j;};
 for(let i=ti+1;i<ps.length;i++){
  if(consumed.has(i))continue;const p=ps[i];if(!p.images&&!p.link?.yellow&&!p.link?.stock)continue;
- let link=p.link?p:null, old=null, anchor=p, j=next(i);
- if(p.images&&ps[j]?.link){link=ps[j];anchor=link;consumed.add(j);j=next(j);}
+ let link=p.link?p:null, old=null, anchor=p, j=next(i), members=link?[link]:[];
+ // Consecutive numbered suggestions are one output and one tag, after the last link.
+ if(!p.images&&p.link?.stock&&p.link.suggestion?.montage){
+   let last=p.link.suggestion;
+   while(members.length<MAX_IMAGE_SLOTS&&ps[j]?.link?.stock&&ps[j].link.suggestion?.montage&&ps[j].link.suggestion.number===last.number+1){
+     anchor=ps[j];members.push(anchor);consumed.add(j);last=anchor.link.suggestion;j=next(j);
+   }
+ }
+ if(p.images&&ps[j]?.link){link=ps[j];anchor=link;members=[link];consumed.add(j);j=next(j);}
  if(ps[j]?.tag&&!/-capa$/i.test(ps[j].text.trim())){old=ps[j];consumed.add(j);}
- rows.push({p,link,old,anchor,context:context(ps,i),checked:!!p.images||!!p.link?.yellow&&!!p.link?.stock,warning:p.images>1?'Várias imagens no mesmo parágrafo: uma marcação para o grupo.':p.images&&p.text.trim()?'Imagem junto de texto: código será colocado após o parágrafo.':!p.images?'Link isolado: confirme se é uma referência de imagem.':''});
+ rows.push({p,link,members,old,anchor,context:context(ps,i),checked:!!p.images||!!p.link?.stock&&(!!p.link.yellow||!!p.link.suggestion),warning:members.length>1?members.length+' links: uma montagem, um código após o último link.':p.images>1?'Várias imagens no mesmo parágrafo: uma marcação para o grupo.':p.images&&p.text.trim()?'Imagem junto de texto: código será colocado após o parágrafo.':!p.images?'Link isolado: confirme se é uma referência de imagem.':''});
 }
 return {title:ps[ti],cover,rows};}
 function makeRequests(tabId,ops){const requests=[];const tab=tabId?{tabId}:{};const range=(startIndex,endIndex)=>({startIndex,endIndex,...tab});const color=(red,green,blue)=>({color:{rgbColor:{red,green,blue}}});for(const op of [...ops].sort((a,b)=>b.index-a.index)){
@@ -9893,7 +10005,7 @@ function rowsView(){const holder=$('bfDocsRows');holder.replaceChildren();if(!de
  const make=(text,cls)=>{const e=document.createElement('div');e.className=cls||'';e.textContent=text;return e;};
  let n;try{n=first();prefix();}catch(e){status(e.message,true);$('bfDocsApply').disabled=true;return;}
  $('bfDocsCoverName').textContent='#'+prefix()+'-capa';
- for(const r of detected.rows){const item=document.createElement('div');item.className='bf-docs-item';const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.checked=r.checked;input.onchange=()=>{r.checked=input.checked;rowsView();};label.append(input,document.createTextNode(' '+(r.checked?'#'+prefix()+'-'+String(n++).padStart(2,'0'):'Não incluir')+' · '+(r.p.images?'Imagem incorporada':'Link de imagem')));item.append(label);if(r.context||r.link||r.old){const details=document.createElement('details');details.className='bf-docs-details';const summary=document.createElement('summary');summary.textContent=r.old?'Código existente: '+r.old.text.trim():'Ver contexto / referência';details.append(summary);if(r.context)details.append(make(r.context,'bf-docs-note'));if(r.link)details.append(make('Link: '+r.link.text.trim().slice(0,180),'bf-docs-note'));item.append(details);}if(r.warning)item.append(make(r.warning,'bf-docs-note'));if(r.link&&!r.old){const l=document.createElement('label'), cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.replace;cb.disabled=!r.checked;cb.onchange=()=>{r.replace=cb.checked;};l.append(cb,document.createTextNode(' Substituir este link pelo código (em vez de manter o link)'));item.append(l);}holder.append(item);}
+ for(const r of detected.rows){const item=document.createElement('div');item.className='bf-docs-item';const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.checked=r.checked;input.onchange=()=>{r.checked=input.checked;rowsView();};label.append(input,document.createTextNode(' '+(r.checked?'#'+prefix()+'-'+String(n++).padStart(2,'0'):'Não incluir')+' · '+(r.members?.length>1?r.members.length+' imagens · montagem':r.p.images?'Imagem incorporada':'Link de imagem')));item.append(label);if(r.context||r.link||r.old){const details=document.createElement('details');details.className='bf-docs-details';const summary=document.createElement('summary');summary.textContent=r.old?'Código existente: '+r.old.text.trim():'Ver contexto / referência';details.append(summary);if(r.context)details.append(make(r.context,'bf-docs-note'));if(r.link)for(const member of r.members||[r.link])details.append(make('Link: '+member.text.trim().slice(0,180),'bf-docs-note'));item.append(details);}if(r.warning)item.append(make(r.warning,'bf-docs-note'));if(r.link&&!r.old&&!(r.members?.length>1)){const l=document.createElement('label'), cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.replace;cb.disabled=!r.checked;cb.onchange=()=>{r.replace=cb.checked;};l.append(cb,document.createTextNode(' Substituir este link pelo código (em vez de manter o link)'));item.append(l);}holder.append(item);}
  const count=detected.rows.filter(r=>r.checked).length;let expected=0;try{expected=pdfResults.length;}catch{}$('bfDocsCount').hidden=false;$('bfDocsCount').textContent=count+' imagem(ns) selecionada(s)'+(expected&&expected!==count?' · Atenção: o BeFrame tem '+expected+' imagem(ns) de corpo. Confira antes de atualizar.':'')+(detected.cover?' · Capa já marcada: será atualizada.':'');$('bfDocsApply').disabled=busy||!doc?.revisionId||(!count&&!$('bfDocsCover').checked);}
 function chooseTitle(){detected=null;const v=$('bfDocsTitle').value;if(v){detected=detect(ps,Number(v));}rowsView();}
 function chooseTab(){tab=tabs.find(t=>t.id===$('bfDocsTab').value)||tabs[0];ps=paragraphs(tab);const {choices,auto}=titleChoices(tab,ps);const select=$('bfDocsTitle');select.replaceChildren();opt(select,'','Selecione o título principal…');for(const p of choices)opt(select,String(p.start),compact(p.text).slice(0,160));if(auto!==null)select.value=String(auto);chooseTitle();}
@@ -9910,7 +10022,7 @@ $('bfDocsApply').onclick=async()=>{
    if(tabs.length!==1)throw Error('O artigo contém várias abas. Para não importar imagens de outra aba, desmarque a importação automática e envie o PDF da aba desejada.');
    const expected=detected.rows.filter(r=>r.checked).length;
    if(!expected)throw Error('Nenhuma imagem de corpo selecionada. Desmarque a importação se deseja registrar somente a capa.');
-   opts={prefix:pref,first:start,expected,autoCompose:detected.rows.every(r=>r.checked)};
+   opts={prefix:pref,first:start,expected,hasLinkedImages:detected.rows.some(r=>r.checked&&r.link?.link?.stock),autoCompose:detected.rows.every(r=>r.checked)};
    if(pdfResults.length&&!window.confirm('A importação substituirá as molduras de corpo que estão no editor. Deseja continuar?'))return;
   }
   if(!window.confirm('Atualizar '+ops.length+' marcação(ões) em “'+doc.title+'” na aba “'+tab.title+'”? '+(wantImport?'As imagens também serão importadas para o BeFrame. ':'')+'O restante do artigo será preservado.'))return;
