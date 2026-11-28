@@ -5601,6 +5601,10 @@
             if (editingPdfResultIndex !== null) cancelEditPdfResult();
             isProcessingPdf = true;
 
+            // O título do artigo é o nome do PDF, incluindo o prefixo LP.
+            // Remove somente a extensão final; o campo continua editável.
+            document.getElementById('articleTitle').value = file.name.replace(/\.pdf$/i, '');
+
             document.getElementById('pdfUploadBox').classList.add('has-file');
             document.getElementById('pdfUploadTitle').textContent = 'Processando PDF...';
             setPdfArticleCodeStatus();
@@ -6699,7 +6703,7 @@
             renamePdfResults();
             const cover = skipCover ? null : coverImage;
             const coverName = getCoverFileName() + '.jpg';
-            const title = (getArticleTitle() || 'molduras').replace(/[^a-zA-Z0-9À-ÿ _-]/g, '').trim() || 'molduras';
+            const title = (getArticleTitle() || 'molduras').replace(/[<>:\x22/\\|?*\x00-\x1f]/g, '').trim() || 'molduras';
             const results = pdfResults.map(r => ({ name: r.name, blob: r.blob }));
             showNotification(`Gerando ZIP "${title}.zip"...`, 'info', 3000);
             try {
