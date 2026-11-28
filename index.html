@@ -2309,6 +2309,10 @@
     <div class="page-layout">
     <div class="container">
         <div class="bf-google-topbar">
+            <button type="button" id="bfNewsButton" aria-haspopup="dialog" aria-controls="bfNewsDialog">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/><path d="M20 2v4m-2-2h4"/></svg>
+                <span>Novidades</span>
+            </button>
             <button type="button" id="bfGoogleAccountButton" aria-haspopup="dialog" aria-controls="bfGoogleAccountDialog" aria-label="Conta Google">
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.36Z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.89 6.62-2.41l-3.24-2.51c-.9.6-2.04.96-3.38.96-2.61 0-4.82-1.76-5.61-4.13H3.04v2.59A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.39 13.91a6 6 0 0 1 0-3.82V7.5H3.04a10 10 0 0 0 0 9l3.35-2.59Z"/><path fill="#EA4335" d="M12 5.96c1.47 0 2.79.5 3.83 1.49l2.87-2.87A9.58 9.58 0 0 0 12 2a10 10 0 0 0-8.96 5.5l3.35 2.59C7.18 7.72 9.39 5.96 12 5.96Z"/></svg>
                 <span>Conta Google</span><span id="bfGoogleAccountDot" aria-hidden="true"></span>
@@ -8953,7 +8957,15 @@
         #bfCoverStudio .bfc-header, #bfCoverStudio .bfc-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px; flex-wrap:wrap; flex-shrink:0; background:white; }
         #bfCoverStudio .bfc-header { border-bottom:1px solid #e1e3e9; }
         #bfCoverStudio .bfc-header h2 { font-size:20px; margin:0; }
-        #bfCoverStudio .bfc-heading { display:flex; flex-direction:column; gap:3px; }
+        #bfCoverStudio .bfc-heading { display:flex; flex-direction:column; gap:3px; flex:1 1 300px; min-width:0; }
+        #bfCoverStudio .bfc-article { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:4px; min-width:0; }
+        #bfCoverStudio .bfc-article[hidden], #bfCoverStudio .bfc-translate[hidden] { display:none; }
+        #bfCoverStudio .bfc-article-name { font-weight:700; font-size:15px; line-height:1.3; overflow-wrap:anywhere; min-width:0; }
+        #bfCoverStudio .bfc-translate { font-size:11px; font-weight:700; border:1px solid #d3d5dd; background:#fff; color:#191e31; border-radius:6px; padding:3px 6px; }
+        #bfCoverStudio .bfc-translate:hover { background:#e4e51b; }
+        #bfCoverStudio .bfc-article-status { font-size:11px; color:#646c83; }
+        #bfCoverStudio .bfc-header .bfc-actions { flex:0 0 auto; max-width:100%; }
+        @media(max-width:700px) { #bfCoverStudio .bfc-heading { flex-basis:100%; } #bfCoverStudio .bfc-article-name { font-size:13px; } }
         #bfCoverStudio .bfc-header .bfc-actions { align-items:center; gap:8px; }
         #bfCoverStudio .bfc-header .bfc-primary { padding:11px 18px; box-shadow:0 3px 10px #667eea30; }
         #bfCoverStudio .bfc-subtitle { font-size:12px; color:#646c83; }
@@ -9003,7 +9015,7 @@
         @media(max-width:480px) { #bfCoverStudio .bfc-layout { grid-template-columns:minmax(0,1fr); } #bfCoverStudio .bfc-header,#bfCoverStudio .bfc-footer { padding:10px 12px; } #bfCoverStudio .bfc-header .bfc-primary { padding:9px 11px; } #bfCoverStudio .bfc-subtitle { display:none; } #bfCoverStudio .bfc-header .bfc-actions { gap:5px; flex-wrap:wrap; } }
     </style>
     <dialog id="bfCoverStudio" aria-labelledby="bfStudioTitle">
-        <div class="bfc-header"><div class="bfc-heading"><h2 id="bfStudioTitle">Gerar capa</h2><span class="bfc-subtitle">Monte sua capa com fundos e PNGs.</span></div><div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioUndo" title="Desfazer (Ctrl+Z / ⌘Z)" aria-label="Desfazer" disabled>↶</button><button type="button" class="bfc-btn" id="bfStudioRedo" title="Refazer (Ctrl+Y / Ctrl+Shift+Z)" aria-label="Refazer" disabled>↷</button><button type="button" class="bfc-btn" id="bfStudioCancel">Cancelar</button><button type="button" class="bfc-btn bfc-primary" id="bfStudioSave" disabled>Salvar capa</button><button type="button" class="bfc-btn" id="bfStudioClose" aria-label="Fechar e salvar editor" title="Fechar e salvar">✕</button></div></div>
+        <div class="bfc-header"><div class="bfc-heading"><h2 id="bfStudioTitle">Gerar capa</h2><span class="bfc-subtitle">Monte sua capa com fundos e PNGs.</span><div class="bfc-article" id="bfStudioArticle" hidden><span class="bfc-article-name" id="bfStudioArticleName"></span><button type="button" id="bfStudioTranslate" class="bfc-translate" title="Traduzir o título para português" hidden>Traduzir PT</button><span id="bfStudioArticleStatus" class="bfc-article-status" role="status"></span></div></div><div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioUndo" title="Desfazer (Ctrl+Z / ⌘Z)" aria-label="Desfazer" disabled>↶</button><button type="button" class="bfc-btn" id="bfStudioRedo" title="Refazer (Ctrl+Y / Ctrl+Shift+Z)" aria-label="Refazer" disabled>↷</button><button type="button" class="bfc-btn" id="bfStudioCancel">Cancelar</button><button type="button" class="bfc-btn bfc-primary" id="bfStudioSave" disabled>Salvar capa</button><button type="button" class="bfc-btn" id="bfStudioClose" aria-label="Fechar e salvar editor" title="Fechar e salvar">✕</button></div></div>
         <div class="bfc-layout">
             <aside class="bfc-panel bfc-library">
                 <h3>Fundos dos portais</h3>
@@ -9118,15 +9130,68 @@
         }
         function loadBackgrounds() { const portal=$('bfStudioPortal').value; const t=++libraryRequest; populate($('bfStudioBackgrounds'),$('bfStudioBgStatus'),bgNames.map((n,i)=>({src:`${root}${portal}-${n}`,label:`Fundo ${String(i+1).padStart(2,'0')}`})),true,t); }
         function reset() { studioUndo=[];studioRedo=[];aiAbort?.abort(); aiAbort=null; aiBusy=false; $('bfStudioRemoveBg').textContent='✦ Remover fundo com IA'; $('bfStudioAiSettings').hidden=true; $('bfStudioAiToken').value=''; bg=null; layers=[]; selected=null; drag=null; saving=false; pending=0; pastedCount=0; canvas.width=1200; canvas.height=675; sync(); }
+        // V32: título do artigo para consulta, sem alterar a nomenclatura original.
+        const articleTranslations = new Map();
+        let articleTranslationRequest=0;
+        function splitArticleTitle(raw){
+            const prefix=raw.match(/^LP(?:\s*[-:–]\s*|\s+)/i)?.[0]||'';
+            const rest=raw.slice(prefix.length);
+            const suffix=rest.match(/\s+(ESP|ES|ENG|EN|ING|FRA|FR|ITA|IT|DEU|DE|PT|BR|POR)\s*$/i);
+            const langs={ESP:'es',ES:'es',ENG:'en',EN:'en',ING:'en',FRA:'fr',FR:'fr',ITA:'it',IT:'it',DEU:'de',DE:'de',PT:'pt',BR:'pt',POR:'pt'};
+            return {prefix, text:(suffix?rest.slice(0,suffix.index):rest).trim(), suffix:suffix?.[0]||'', lang:suffix?langs[suffix[1].toUpperCase()]:''};
+        }
+        async function showStudioArticle(){
+            const raw=($('articleTitle')?.value||'').trim();
+            const area=$('bfStudioArticle'), name=$('bfStudioArticleName'), button=$('bfStudioTranslate'), status=$('bfStudioArticleStatus');
+            const ticket=++articleTranslationRequest;
+            const current=()=>dialog.open&&ticket===articleTranslationRequest&&($('articleTitle')?.value||'').trim()===raw;
+            area.hidden=!raw; name.textContent=raw; name.title=raw; status.textContent=''; button.hidden=true; button.disabled=false;
+            if(!raw)return;
+            if(articleTranslations.has(raw)){name.textContent=articleTranslations.get(raw);return;}
+            const parts=splitArticleTitle(raw);
+            if(!parts.text||parts.lang==='pt')return;
+            if(!globalThis.Translator){status.textContent='Título original · tradução indisponível neste navegador.';return;}
+            button.hidden=false;button.disabled=true;status.textContent='Identificando idioma…';
+            let detector,translator;
+            try{
+                let source=parts.lang;
+                if(!source){
+                    if(!globalThis.LanguageDetector||await LanguageDetector.availability()==='unavailable')throw Error('Idioma não identificado.');
+                    detector=await LanguageDetector.create();
+                    if(!current())return;
+                    const results=await detector.detect(parts.text);
+                    const best=results[0];
+                    if(!best||best.confidence<0.55||best.detectedLanguage==='und')throw Error('Idioma não identificado com segurança.');
+                    source=best.detectedLanguage.split('-')[0];
+                }
+                if(!current())return;
+                if(source==='pt'){button.hidden=true;status.textContent='';return;}
+                const options={sourceLanguage:source,targetLanguage:'pt'};
+                const availability=await Translator.availability(options);
+                if(!current())return;
+                if(availability==='unavailable')throw Error('Tradução não disponível para este idioma.');
+                status.textContent=availability==='available'?'Traduzindo…':'Preparando tradução local…';
+                translator=await Translator.create({...options,monitor(m){m.addEventListener('downloadprogress',e=>{if(current())status.textContent='Preparando tradução local… '+Math.round(e.loaded*100)+'%';});}});
+                if(!current())return;
+                const translated=(await translator.translate(parts.text)).trim();
+                if(!current())return;
+                if(!translated)throw Error('Tradução vazia.');
+                const result=parts.prefix+translated+parts.suffix;
+                articleTranslations.set(raw,result);name.textContent=result;status.textContent='Traduzido para PT';button.hidden=true;
+            }catch(e){if(current()){status.textContent='Título original · tradução não disponível agora. '+(e?.name==='NotAllowedError'?'Clique em Traduzir PT.':'');}}
+            finally{try{detector?.destroy();}catch{}try{translator?.destroy();}catch{}if(current())button.disabled=false;}
+        }
+        $('bfStudioTranslate').onclick=()=>{void showStudioArticle();};
         window.openBfCoverStudio=()=>{
             if(dialog.open)return;
             ++session; ++bgRequest; reset();
             const select=$('bfStudioPortal'); select.replaceChildren();
             for(const key of Object.keys(PORTALS)) { const option=document.createElement('option'); option.value=key; option.textContent=document.querySelector(`.portal-btn[data-portal="${key}"]`)?.textContent.trim()||key; select.append(option); }
             select.value=activePortal;studioPreviousPortal=activePortal; msg('Escolha um fundo e adicione pessoas ou outros PNGs.'); dialog.showModal();
+            void showStudioArticle();
             loadBackgrounds(); populate($('bfStudioPeople'),$('bfStudioPeopleStatus'),names.map((n,i)=>({src:`${root}${n}`,label:`Pessoa ${String(i+1).padStart(2,'0')}`})),false,session);
         };
-        function close() { if(saving)return; if(aiBusy){msg('Aguarde a remoção de fundo antes de fechar.');return;} ++session; ++bgRequest; ++libraryRequest; dialog.close(); reset(); }
+        function close() { if(saving)return; if(aiBusy){msg('Aguarde a remoção de fundo antes de fechar.');return;} ++session; ++bgRequest; ++libraryRequest; ++articleTranslationRequest; dialog.close(); reset(); }
         function saveOnExit() {
             if(saving)return;
             if(pending){msg('Aguarde o processamento das imagens antes de salvar.');return;}
@@ -9806,6 +9871,7 @@ function syncGoogleAccount(){
  $('bfGoogleAccountLogout').disabled=blocked;
  $('bfGoogleAccountClose').disabled=authBusy;
  $('bfGoogleAccountStatus').textContent=busy?'Aguarde a conclusão do envio para trocar ou desconectar a conta.':accountStatus;
+ window.dispatchEvent(new Event('bf:google-account-change'));
 }
 function setAccountStatus(value){accountStatus=value;syncGoogleAccount();}
 $('bfGoogleAccountButton').onclick=()=>{
@@ -10186,5 +10252,111 @@ $('bfDocsImportLink').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preve
 })();
 
 </script>
+
+<style>
+.bf-google-topbar{gap:8px;flex-wrap:wrap}
+#bfNewsButton{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #dfe1e7;border-radius:999px;background:#fff;color:#191e31;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+#bfNewsButton:hover,#bfNewsButton:focus-visible{background:#e4e51b;border-color:#e4e51b}
+#bfNewsDialog{position:fixed;inset:0;margin:auto;width:min(760px,calc(100% - 28px));max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);padding:0;border:0;border-radius:23px;background:#fff;color:#191e31;font-family:inherit;box-shadow:0 24px 80px #191e3155;overflow:hidden}
+#bfNewsDialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#bfNewsDialog::backdrop{background:#191e318c;backdrop-filter:blur(3px)}
+#bfNewsDialog .bf-news-head{padding:22px 24px 19px;background:#e4e51b;position:relative}
+#bfNewsDialog .bf-news-eyebrow{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin:0 40px 7px 0}
+#bfNewsDialog h2{font-size:clamp(22px,3.8vw,30px);line-height:1.1;margin:0 40px 7px 0;letter-spacing:-.025em}
+#bfNewsDialog .bf-news-intro{font-size:13px;line-height:1.5;max-width:570px;margin:0 32px 0 0}
+#bfNewsClose{position:absolute;right:16px;top:16px;width:34px;height:34px;border:1px solid #191e3150;border-radius:50%;background:transparent;color:#191e31;cursor:pointer;font:inherit;display:grid;place-items:center}
+#bfNewsDialog .bf-news-body{padding:17px 24px;overflow-y:auto;min-height:0;overscroll-behavior:contain;scrollbar-gutter:stable}
+#bfNewsDialog .bf-news-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#bfNewsDialog .bf-news-item{border:1px solid #e1e2e7;border-radius:13px;padding:13px;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:start;background:#fff}
+#bfNewsDialog .bf-news-icon{width:32px;height:32px;border-radius:10px;background:#191e31;color:#fff;display:grid;place-items:center}
+#bfNewsDialog .bf-news-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#bfNewsDialog h3{font-size:14px;line-height:1.2;margin:0 0 4px;font-weight:800}
+#bfNewsDialog .bf-news-item p{font-size:12px;line-height:1.45;color:#555c6b;margin:0}
+#bfNewsDialog .bf-news-tip{background:#f5f5f7;border-radius:11px;padding:11px 13px;font-size:12px;line-height:1.5;margin-top:12px;color:#191e31}
+#bfNewsDialog .bf-news-footer{border-top:1px solid #e6e6e9;background:white;padding:13px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#bfNewsDialog .bf-news-footer p{font-size:11px;color:#606677;line-height:1.35;max-width:360px;margin:0}
+#bfNewsDone{border:0;border-radius:999px;background:#191e31;color:#fff;font:inherit;font-size:13px;font-weight:800;white-space:nowrap;padding:13px 22px;cursor:pointer}
+#bfNewsDone:hover{background:#343a50}#bfNewsDialog button:focus-visible,#bfNewsButton:focus-visible{outline:2px solid #191e31;outline-offset:3px}
+@media(max-width:560px){#bfNewsDialog .bf-news-head{padding:18px 15px 15px}#bfNewsDialog .bf-news-body{padding:12px 15px}#bfNewsDialog .bf-news-grid{grid-template-columns:1fr;gap:7px}#bfNewsDialog .bf-news-item{padding:10px}#bfNewsDialog .bf-news-footer{padding:10px 15px;flex-wrap:wrap}#bfNewsDone{width:100%}#bfNewsDialog .bf-news-footer p{max-width:none}}
+@media(max-height:480px) and (min-width:561px){#bfNewsDialog .bf-news-head{padding:10px 18px}#bfNewsDialog .bf-news-intro{font-size:12px}#bfNewsDialog .bf-news-body{padding:10px 18px}#bfNewsDialog .bf-news-footer{padding:8px 18px}}
+</style>
+<dialog id="bfNewsDialog" aria-labelledby="bfNewsTitle" aria-describedby="bfNewsIntro">
+ <header class="bf-news-head">
+  <p class="bf-news-eyebrow">BeFrame · Novidades</p>
+  <h2 id="bfNewsTitle">O BeFrame recebeu novas atualizações!</h2>
+  <p class="bf-news-intro" id="bfNewsIntro">Agora o BeFrame lê o link do Google Docs, além do PDF, insere as # das imagens no documento, acessa os links do Magnific e do Google Drive e monta as imagens automaticamente nas molduras do portal.</p>
+  <button type="button" id="bfNewsClose" aria-label="Fechar novidades"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+ </header>
+ <div class="bf-news-body">
+  <div class="bf-news-grid">
+   <article class="bf-news-item"><span class="bf-news-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12l4 4 4-4m-4 4V3M5 14v6h14v-6"/></svg></span><div><h3>Importação pelo link do Google Docs ou PDF</h3><p>Cole o link do artigo no Google Docs ou envie o PDF. O BeFrame identifica o nome do artigo, o código IMG (quando disponível) e as imagens. A importação manual continua disponível.</p></div></article>
+   <article class="bf-news-item"><span class="bf-news-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3H5v18h14V9zM13 3v6h6M8 13h8m-8 4h6"/></svg></span><div><h3>Preenchimento automático das # no Docs</h3><p>Informe o código IMG e confirme a atualização: o BeFrame insere a # da capa acima do título e as # do corpo abaixo das imagens ou sugestões, destacadas em ciano, no próprio documento.</p></div></article>
+   <article class="bf-news-item"><span class="bf-news-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="2"/><path d="M3 17l6-6 4 4 3-3 5 5"/></svg></span><div><h3>Leitura de links e molduras automáticas</h3><p>O BeFrame lê os links das imagens no artigo (Magnific/Freepik e Google Drive), baixa os arquivos quando autorizados e os aplica nas molduras do portal selecionado. Também identifica sugestões de montagem para agrupar imagens; confira o agrupamento quando necessário.</p></div></article>
+   <article class="bf-news-item"><span class="bf-news-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 12-12-3-3L5 16l-1 4zM14 7l3 3M4 4h6M4 8h4"/></svg></span><div><h3>Gerador de capas e edição de imagens</h3><p>Gerador de capas com camadas, remoção de fundo, desfazer/refazer e título do artigo. Ajuste orientação, encaixe, cores recentes, pincel, retângulo e pixelização.</p></div></article>
+   <article class="bf-news-item"><span class="bf-news-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5h7l3 3h8v12H3zM12 11v6m-3-3h6"/></svg></span><div><h3>Salve diretamente no Google Drive</h3><p>Envie tudo ou apenas as artes selecionadas à pasta do portal, ano, mês e artigo. Substitua arquivos mediante confirmação, acompanhe o envio e copie o link da pasta.</p></div></article>
+   <article class="bf-news-item"><span class="bf-news-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M19 4v5m-2-2.5h4"/></svg></span><div><h3>Conta Google e envio simultâneo à edição</h3><p>Entre, troque de conta ou saia pelo botão Conta Google. Baixe o ZIP quando preferir e comece outro artigo enquanto o envio ao Drive continua na aba aberta.</p></div></article>
+  </div>
+  <div class="bf-news-tip"><strong>Para começar:</strong> selecione o portal, conecte sua Conta Google se for usar o Docs ou Drive, e clique em Adicionar PDF para colar o link do artigo ou enviar o arquivo.</div>
+ </div>
+ <footer class="bf-news-footer"><p>Este resumo pode ser aberto novamente no botão <strong>Novidades</strong>, no topo do BeFrame.</p><button type="button" id="bfNewsDone">Entendi, vamos começar</button></footer>
+</dialog>
+<script>
+(()=>{
+ 'use strict';
+ // Troque o identificador apenas quando houver uma nova edição de novidades.
+ const RELEASE='2026-11-novidades-1';
+ const PREFIX='bfNewsSeen:'+RELEASE+':';
+ const dialog=document.getElementById('bfNewsDialog');
+ const btn=document.getElementById('bfNewsButton');
+ const done=document.getElementById('bfNewsDone');
+ const memory=new Set();
+ let guestAcknowledgedHere=false, currentKey='guest', sequence=0, timer=0;
+ let autoMode=false, pending=false;
+ function seen(key){try{return memory.has(key)||localStorage.getItem(PREFIX+key)==='1';}catch{return memory.has(key);}}
+ function mark(key){memory.add(key);try{localStorage.setItem(PREFIX+key,'1');}catch{}}
+ async function identity(){
+  const session=window.bfDocsSession?.();
+  const email=String(session?.account||'').trim().toLowerCase();
+  if(!session?.valid||!email.includes('@'))return 'guest';
+  // Store only a fingerprint of the email, not the raw account address.
+  try{const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(email));return 'account:'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');}catch{return 'guest';}
+ }
+ function otherModalOpen(){
+  if(document.querySelector('dialog[open]:not(#bfNewsDialog)'))return true;
+  return ['pdfModalOverlay','filenameModalOverlay','coverModalOverlay','howItWorksModal','galleryModal'].some(id=>{const el=document.getElementById(id);return el&&getComputedStyle(el).display!=='none';});
+ }
+ function show(manual=false){
+  if(dialog.open)return;
+  if(otherModalOpen()){if(!manual)pending=true;return;}
+  pending=false;autoMode=!manual;dialog.showModal();
+  dialog.querySelector('.bf-news-body').scrollTop=0;done.focus({preventScroll:true});
+ }
+ function acknowledge(){
+  mark(currentKey);mark('guest');
+  if(currentKey==='guest')guestAcknowledgedHere=true;
+  pending=false;dialog.close();
+ }
+ async function sync(){
+  const run=++sequence;const key=await identity();if(run!==sequence)return;
+  currentKey=key;
+  if(key!=='guest'&&guestAcknowledgedHere){mark(key);guestAcknowledgedHere=false;}
+  if(seen(key)){pending=false;return;}
+  pending=true;
+  if(!dialog.open&&!otherModalOpen())show();
+ }
+ function schedule(){clearTimeout(timer);timer=setTimeout(sync,100);}
+ btn.addEventListener('click',()=>show(true));
+ done.addEventListener('click',acknowledge);
+ document.getElementById('bfNewsClose').addEventListener('click',acknowledge);
+ dialog.addEventListener('cancel',e=>{e.preventDefault();acknowledge();});
+ dialog.addEventListener('keydown',e=>e.stopPropagation());
+ document.addEventListener('close',e=>{if(e.target!==dialog&&pending)schedule();},true);
+ window.addEventListener('bf:google-account-change',schedule);
+ // When the previous account connection completes inside a legacy overlay, wait for it to close.
+ setInterval(()=>{if(pending&&!dialog.open&&!otherModalOpen())schedule();},1500);
+ schedule();
+})();
+</script>
+
 </body>
 </html>
