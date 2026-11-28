@@ -5688,7 +5688,7 @@
             if (isProcessingPdf) return {ok:false,reason:'Já existe uma importação em andamento.'};
             if (editingPdfResultIndex !== null) cancelEditPdfResult();
             const previousDocsState = docsOptions ? {title:document.getElementById('articleTitle').value, prefix:document.getElementById('filePrefix').value, number:document.getElementById('imageNumber').value, flat:pdfFlatImages, joins:pdfJoinWithNext, splits:pdfSplits, missing:pdfMissingStockCount, results:pdfResults, resultsDisplay:document.getElementById('pdfResultsSection').style.display, groupingDisplay:document.getElementById('pdfGroupingSection').style.display} : null;
-            let docsSuccess = false;
+            let docsSuccess = false, docsComposed = false;
             isProcessingPdf = true;
 
             // O título do artigo é o nome do PDF, incluindo o prefixo LP.
@@ -5799,9 +5799,12 @@
                     const groupCount=pdfFlatImages.reduce((n,_,i)=>n+(!pdfJoinWithNext[i]||i===pdfFlatImages.length-1?1:0),0);
                     if(docsOptions.autoCompose && groupCount===docsOptions.expected && !stockMissing && groupCount>0){
                         setPdfProgress(100,'Imagens encontradas. Montando as molduras do artigo…');
-                        await confirmPdfGrouping();
+                        if(await confirmPdfGrouping()) {
+                            docsSuccess=true; docsComposed=true;
+                            return {ok:true,composed:true,count:groupCount};
+                        }
                         docsSuccess=true;
-                        return {ok:true,composed:true,count:groupCount};
+                        return {ok:true,composed:false,count:groupCount};
                     }
                     const message=`Google Docs: ${groupCount} moldura(s) sugerida(s) para ${docsOptions.expected} marcação(ões) de corpo. Confira a ordem e o agrupamento antes de montar.`;
                     setPdfProgress(100,message);
@@ -5826,7 +5829,7 @@
                     document.getElementById('pdfResultsSection').style.display=previousDocsState.resultsDisplay;
                     document.getElementById('pdfGroupingSection').style.display=previousDocsState.groupingDisplay;
                 }
-                document.getElementById('pdfUploadTitle').innerHTML = docsOptions ? (docsSuccess?`${ICON('check')} Google Docs importado`:'Arquivo PDF') : `${ICON('check')} PDF Processado`;
+                if(!docsComposed) document.getElementById('pdfUploadTitle').innerHTML = docsOptions ? (docsSuccess?`${ICON('check')} Google Docs importado`:'Arquivo PDF') : `${ICON('check')} PDF Processado`;
             }
         }
 
@@ -5977,6 +5980,22 @@
             renderPdfGroupingGrid();
         }
 
+        function clearCompletedImportForm() {
+            document.getElementById('pdfUploadInput').value = '';
+            document.getElementById('bfDocsImportLink').value = '';
+            document.getElementById('pdfUploadBox').classList.remove('has-file','drag-over');
+            document.getElementById('pdfUploadTitle').textContent = 'Arquivo PDF';
+            setPdfArticleCodeStatus();
+            document.getElementById('pdfDriveImportWarning').hidden = true;
+            document.getElementById('pdfProgress').style.display = 'none';
+            document.getElementById('pdfProgressFill').style.width = '0%';
+            document.getElementById('pdfProgressText').textContent = '';
+            document.getElementById('pdfGroupingSection').style.display = 'none';
+            document.getElementById('pdfGroupingGrid').replaceChildren();
+            pdfFlatImages=[]; pdfJoinWithNext=[]; pdfSplits={}; pdfMissingStockCount=0;
+            window.bfDocsResetImportForm?.();
+        }
+
         async function confirmPdfGrouping() {
             if (!pdfFlatImages.length) return;
             // Primeiro expande as imagens que foram marcadas para divisão
@@ -6025,6 +6044,8 @@
                 return;
             }
             await composeGroupsToResults(groups);
+            clearCompletedImportForm();
+            return true;
         }
 
         async function composeGroupsToResults(groups, opts = {}) {
@@ -9676,29 +9697,68 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 </style>
 
 <style>
-#bfDocsDialog{position:fixed;inset:0;margin:auto;width:min(600px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:24px;border:0;border-radius:18px;color:#191e31;font-family:inherit;box-shadow:0 20px 80px #191e3150;background:white}
+#bfDocsDialog{position:fixed;inset:0;margin:auto;width:min(780px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:18px;color:#191e31;font-family:inherit;box-shadow:0 20px 80px #191e3150;background:white;overflow:hidden}
+#bfDocsDialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
+#bfDocsDialog[open]:has(#bfDocsReview:not([hidden])){height:min(700px,calc(100vh - 24px));height:min(700px,calc(100dvh - 24px))}
 #bfDocsDialog::backdrop{background:#191e3173}
-#bfDocsDialog h2{font-size:22px;margin:0 0 6px}#bfDocsDialog p{margin:5px 0 12px;font-size:13px;line-height:1.5}#bfDocsDialog label{display:block;font-size:13px;font-weight:700;margin:10px 0 5px}#bfDocsDialog input:not([type=checkbox]),#bfDocsDialog select{display:block;width:100%;padding:10px 12px;border:1px solid #dfe1e7;border-radius:9px;font:inherit;font-size:14px;background:#fff;color:#191e31}#bfDocsDialog input[type=checkbox]{margin-right:5px;accent-color:#191e31}#bfDocsDialog button{font:inherit;font-size:13px;font-weight:700;cursor:pointer}#bfDocsDialog button:disabled{opacity:.45;cursor:not-allowed}#bfDocsDialog [hidden]{display:none!important}#bfDocsDialog .bf-docs-primary{border:0;background:#e4e51b;color:#191e31;border-radius:25px;padding:13px 20px}#bfDocsDialog .bf-docs-primary:hover{background:#d2d316}#bfDocsDialog .bf-docs-note{font-size:12px;color:#59627a;line-height:1.5;overflow-wrap:anywhere}#bfDocsDialog .bf-docs-item{padding:9px 12px;border:1px solid #dfe1e7;border-radius:10px;margin:8px 0}#bfDocsDialog .bf-docs-item label{margin:3px 0 6px}#bfDocsDialog .bf-docs-item label+label{font-weight:500}#bfDocsDialog mark{background:#00ffff;color:#000}#bfDocsStatus{background:#f5f5f7;padding:12px;border-radius:10px;margin-top:14px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}#bfDocsRows{max-height:260px;overflow:auto}#bfDocsOpen{color:#191e31;font-weight:700;font-size:13px}
+#bfDocsDialog [hidden]{display:none!important}
+#bfDocsDialog .bf-docs-head{padding:15px 20px 12px;border-bottom:1px solid #e5e5e9;flex:none}
+#bfDocsDialog h2{font-size:20px;margin:0;line-height:1.2}
+#bfDocsDialog .bf-docs-headline,#bfDocsDialog .bf-docs-account-row,#bfDocsDialog .bf-docs-review-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#bfDocsDialog .bf-docs-account-row{justify-content:flex-start;flex-wrap:wrap;margin-top:7px}
+#bfDocsDialog .bf-docs-body{padding:12px 20px;overflow-y:auto;overflow-x:hidden;min-height:0;min-width:0;overscroll-behavior:contain;scrollbar-gutter:stable}
+#bfDocsDialog p{margin:4px 0;font-size:12px;line-height:1.4}
+#bfDocsDialog label{display:block;font-size:12px;font-weight:700;margin:5px 0 4px}
+#bfDocsDialog input:not([type=checkbox]),#bfDocsDialog select{display:block;width:100%;min-width:0;padding:8px 10px;border:1px solid #dfe1e7;border-radius:8px;font:inherit;font-size:13px;background:#fff;color:#191e31}
+#bfDocsDialog input[type=checkbox]{margin-right:4px;accent-color:#191e31}
+#bfDocsDialog button{font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#bfDocsDialog button:disabled{opacity:.45;cursor:not-allowed}
+#bfDocsDialog .bf-docs-primary{border:0;background:#e4e51b;color:#191e31;border-radius:24px;padding:10px 17px;white-space:normal}
+#bfDocsDialog .bf-docs-primary:hover:not(:disabled){background:#d2d316}
+#bfDocsDialog .bf-docs-note{font-size:12px;color:#59627a;line-height:1.4;overflow-wrap:anywhere}
+#bfDocsDialog .bf-docs-formline{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:5px}
+#bfDocsDialog .bf-docs-formline>*{min-width:0}
+#bfDocsDialog #bfDocsReview{margin-top:10px;padding-top:10px;border-top:1px solid #dfe1e7}
+#bfDocsDialog #bfDocsDocTitle{font-size:15px;overflow-wrap:anywhere}
+#bfDocsDialog .bf-docs-review-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:10px;margin:4px 0 6px}
+#bfDocsDialog #bfDocsRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+#bfDocsDialog .bf-docs-item{min-width:0;padding:8px 10px;border:1px solid #dfe1e7;border-radius:9px;align-self:start}
+#bfDocsDialog .bf-docs-item label{margin:0;line-height:1.4;overflow-wrap:anywhere}
+#bfDocsDialog .bf-docs-item label+label{font-weight:500;margin-top:5px}
+#bfDocsDialog .bf-docs-details{margin-top:4px;font-size:12px;color:#59627a;overflow-wrap:anywhere}
+#bfDocsDialog .bf-docs-details summary{cursor:pointer;font-weight:600;font-size:11px;color:#59627a}
+#bfDocsDialog .bf-docs-details[open] summary{margin-bottom:4px}
+#bfDocsDialog mark{background:#00ffff;color:#000}
+#bfDocsDialog .bf-docs-footer{grid-row:3;position:relative;z-index:2;min-width:0;padding:10px 20px 13px;border-top:1px solid #e5e5e9;background:white;box-shadow:0 -4px 16px #191e3114}
+#bfDocsDialog .bf-docs-footer-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#bfDocsDialog .bf-docs-footer-actions label{margin:0;font-size:12px;min-width:0}
+#bfDocsApply{flex-shrink:0;min-height:40px}
+@media(max-height:480px){#bfDocsDialog .bf-docs-head{padding-top:7px;padding-bottom:6px}#bfDocsDialog .bf-docs-footer{padding-top:6px;padding-bottom:6px}#bfDocsDialog #bfDocsStatus{max-height:36px;margin-top:4px}#bfDocsDialog #bfDocsCount{max-height:32px;overflow:auto}}
+#bfDocsStatus{background:#f5f5f7;padding:7px 10px;border-radius:8px;margin-top:7px;font-size:12px;line-height:1.35;overflow-wrap:anywhere;max-height:68px;overflow:auto}
+#bfDocsOpen{color:#191e31;font-weight:700;font-size:12px}
+@media(max-width:560px){#bfDocsDialog .bf-docs-head,#bfDocsDialog .bf-docs-body,#bfDocsDialog .bf-docs-footer{padding-left:12px;padding-right:12px}#bfDocsDialog .bf-docs-formline{grid-template-columns:2fr 1fr}#bfDocsAnalyze{grid-column:1/-1}#bfDocsDialog #bfDocsRows,#bfDocsDialog .bf-docs-review-fields{grid-template-columns:1fr}#bfDocsDialog .bf-docs-footer-actions{flex-wrap:wrap;gap:7px}#bfDocsApply{width:100%}}
 </style>
 <dialog id="bfDocsDialog" aria-labelledby="bfDocsHeading">
-<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px"><h2 id="bfDocsHeading">Atualizar Google Docs</h2><button type="button" class="batch-action-btn" id="bfDocsClose" aria-label="Fechar">✕</button></div>
-<p>Preencha as nomenclaturas da capa e do corpo no artigo original, centralizadas e destacadas em ciano.</p>
-<button class="batch-action-btn" type="button" id="bfDocsConnect">Conectar conta Google</button><p id="bfDocsAccount" class="bf-docs-note"></p>
+<header class="bf-docs-head">
+<div class="bf-docs-headline"><h2 id="bfDocsHeading">Atualizar Google Docs</h2><button type="button" class="batch-action-btn" id="bfDocsClose" aria-label="Fechar">✕</button></div>
+<div class="bf-docs-account-row"><button class="batch-action-btn" type="button" id="bfDocsConnect">Conectar conta Google</button><p id="bfDocsAccount" class="bf-docs-note"></p></div>
+</header>
+<div class="bf-docs-body" id="bfDocsBody">
 <label for="bfDocsLink">Link do documento</label><input id="bfDocsLink" type="url" placeholder="https://docs.google.com/document/d/…" autocomplete="off">
-<div style="display:grid;grid-template-columns:2fr 1fr;gap:12px"><div><label for="bfDocsCode">Código do artigo</label><input id="bfDocsCode" placeholder="IMG-10869" autocomplete="off"></div><div><label for="bfDocsFirst">Número inicial</label><input id="bfDocsFirst" type="number" min="1" max="9999" value="01"></div></div>
-<div style="margin-top:14px"><button type="button" id="bfDocsAnalyze" class="bf-docs-primary">Analisar documento</button></div>
-<section id="bfDocsReview" hidden style="margin-top:16px;border-top:1px solid #dfe1e7;padding-top:12px">
-<strong id="bfDocsDocTitle" style="overflow-wrap:anywhere"></strong>
-<label for="bfDocsTab">Aba do documento</label><select id="bfDocsTab"></select>
-<label for="bfDocsTitle">Título principal (confirme a identificação)</label><select id="bfDocsTitle"></select>
+<div class="bf-docs-formline"><div><label for="bfDocsCode">Código do artigo</label><input id="bfDocsCode" placeholder="IMG-10869" autocomplete="off"></div><div><label for="bfDocsFirst">Número inicial</label><input id="bfDocsFirst" type="number" min="1" max="9999" value="01"></div><button type="button" id="bfDocsAnalyze" class="bf-docs-primary">Analisar documento</button></div>
+<section id="bfDocsReview" hidden>
+<strong id="bfDocsDocTitle"></strong>
+<div class="bf-docs-review-fields"><div><label for="bfDocsTab">Aba do documento</label><select id="bfDocsTab"></select></div><div><label for="bfDocsTitle">Título principal (confirme)</label><select id="bfDocsTitle"></select></div></div>
 <label><input type="checkbox" id="bfDocsCover" checked> Inserir/atualizar capa: <mark id="bfDocsCoverName"></mark></label>
-<p class="bf-docs-note">As imagens incorporadas são selecionadas automaticamente. Confira os links isolados. Os links originais são mantidos, salvo se você marcar a opção de substituição.</p>
-<div id="bfDocsRows"></div><p id="bfDocsCount" class="bf-docs-note"></p>
+<p class="bf-docs-note">Confira as imagens e os links isolados. Os links originais são mantidos, salvo se você optar pela substituição.</p>
+<div id="bfDocsRows"></div>
 </section>
-<label style="margin-top:14px;"><input type="checkbox" id="bfDocsImportAfter" checked> Importar imagens de corpo após atualizar o documento</label>
-<p class="bf-docs-note">O BeFrame monta automaticamente quando a quantidade de molduras coincide com as marcações. Caso contrário, você poderá conferir o agrupamento.</p>
-<button type="button" id="bfDocsApply" class="bf-docs-primary" style="margin-top:12px" disabled>Atualizar e importar imagens</button>
+</div>
+<footer class="bf-docs-footer">
+<p id="bfDocsCount" class="bf-docs-note" hidden></p>
+<div class="bf-docs-footer-actions"><label title="Quando a quantidade coincide, monta automaticamente. Caso contrário, abre a conferência do agrupamento."><input type="checkbox" id="bfDocsImportAfter" checked> Importar imagens de corpo após atualizar</label><button type="button" id="bfDocsApply" class="bf-docs-primary" disabled>Atualizar e importar imagens</button></div>
 <div id="bfDocsStatus" role="status" aria-live="polite"></div><a id="bfDocsOpen" target="_blank" rel="noopener noreferrer" hidden>Abrir documento atualizado ↗</a>
+</footer>
 </dialog>
 
 <script>
@@ -9752,8 +9812,8 @@ for(const p of ps)if(p.tag&&!existing.has(p.start)&&wanted.has(p.text.trim().toL
 if(!ops.length)throw Error('Selecione pelo menos uma marcação.');return ops;}
 let doc=null,tabs=[],tab=null,ps=[],detected=null,busy=false;
 const status=(s,err=false)=>{$('bfDocsStatus').textContent=s;$('bfDocsStatus').style.color=err?'#b91c1c':'#191e31';};
-const clear=()=>{doc=null;tabs=[];tab=null;ps=[];detected=null;$('bfDocsReview').hidden=true;$('bfDocsApply').disabled=true;$('bfDocsOpen').hidden=true;};
-function session(){const s=window.bfDocsSession();$('bfDocsAccount').textContent=s.valid?'Conta autorizada: '+(s.account||'Google'):'Conta Google não conectada.';$('bfDocsConnect').textContent=s.valid?'Conta conectada':'Conectar conta Google';$('bfDocsConnect').disabled=busy||s.valid;return s;}
+const clear=()=>{doc=null;tabs=[];tab=null;ps=[];detected=null;$('bfDocsReview').hidden=true;$('bfDocsCount').hidden=true;$('bfDocsCount').textContent='';$('bfDocsRows').replaceChildren();$('bfDocsApply').disabled=true;$('bfDocsOpen').hidden=true;};
+function session(){const s=window.bfDocsSession();$('bfDocsAccount').textContent=s.valid?'Conta autorizada: '+(s.account||'Google'):'Conta Google não conectada.';$('bfDocsConnect').textContent=s.valid?'Conta conectada':'Conectar conta Google';$('bfDocsConnect').disabled=busy||s.valid;$('bfDocsConnect').hidden=s.valid;return s;}
 function setBusy(v){busy=v;for(const id of ['bfDocsLink','bfDocsCode','bfDocsFirst','bfDocsCover','bfDocsAnalyze','bfDocsTab','bfDocsTitle','bfDocsClose','bfDocsImportAfter'])$(id).disabled=v;for(const el of $('bfDocsRows').querySelectorAll('input'))el.disabled=v;session();$('bfDocsApply').disabled=v||!detected||!doc?.revisionId;d.setAttribute('aria-busy',String(v));}
 function opt(el,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;el.append(o);}
 function prefix(){return codeOf($('bfDocsCode').value);}
@@ -9762,8 +9822,8 @@ function rowsView(){const holder=$('bfDocsRows');holder.replaceChildren();if(!de
  const make=(text,cls)=>{const e=document.createElement('div');e.className=cls||'';e.textContent=text;return e;};
  let n;try{n=first();prefix();}catch(e){status(e.message,true);$('bfDocsApply').disabled=true;return;}
  $('bfDocsCoverName').textContent='#'+prefix()+'-capa';
- for(const r of detected.rows){const item=document.createElement('div');item.className='bf-docs-item';const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.checked=r.checked;input.onchange=()=>{r.checked=input.checked;rowsView();};label.append(input,document.createTextNode(' '+(r.checked?'#'+prefix()+'-'+String(n++).padStart(2,'0'):'Não incluir')+' · '+(r.p.images?'Imagem incorporada':'Link de imagem')));item.append(label);if(r.context)item.append(make(r.context,'bf-docs-note'));if(r.link)item.append(make('Link: '+r.link.text.trim().slice(0,180),'bf-docs-note'));if(r.old)item.append(make('Código existente: '+r.old.text.trim(),'bf-docs-note'));if(r.warning)item.append(make(r.warning,'bf-docs-note'));if(r.link&&!r.old){const l=document.createElement('label'), cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.replace;cb.disabled=!r.checked;cb.onchange=()=>{r.replace=cb.checked;};l.append(cb,document.createTextNode(' Substituir este link pelo código (em vez de manter o link)'));item.append(l);}holder.append(item);}
- const count=detected.rows.filter(r=>r.checked).length;let expected=0;try{expected=pdfResults.length;}catch{}$('bfDocsCount').textContent=count+' imagem(ns) selecionada(s)'+(expected&&expected!==count?' · Atenção: o BeFrame tem '+expected+' imagem(ns) de corpo. Confira antes de atualizar.':'')+(detected.cover?' · Capa já marcada: será atualizada.':'');$('bfDocsApply').disabled=busy||!doc?.revisionId||(!count&&!$('bfDocsCover').checked);}
+ for(const r of detected.rows){const item=document.createElement('div');item.className='bf-docs-item';const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.checked=r.checked;input.onchange=()=>{r.checked=input.checked;rowsView();};label.append(input,document.createTextNode(' '+(r.checked?'#'+prefix()+'-'+String(n++).padStart(2,'0'):'Não incluir')+' · '+(r.p.images?'Imagem incorporada':'Link de imagem')));item.append(label);if(r.context||r.link||r.old){const details=document.createElement('details');details.className='bf-docs-details';const summary=document.createElement('summary');summary.textContent=r.old?'Código existente: '+r.old.text.trim():'Ver contexto / referência';details.append(summary);if(r.context)details.append(make(r.context,'bf-docs-note'));if(r.link)details.append(make('Link: '+r.link.text.trim().slice(0,180),'bf-docs-note'));item.append(details);}if(r.warning)item.append(make(r.warning,'bf-docs-note'));if(r.link&&!r.old){const l=document.createElement('label'), cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.replace;cb.disabled=!r.checked;cb.onchange=()=>{r.replace=cb.checked;};l.append(cb,document.createTextNode(' Substituir este link pelo código (em vez de manter o link)'));item.append(l);}holder.append(item);}
+ const count=detected.rows.filter(r=>r.checked).length;let expected=0;try{expected=pdfResults.length;}catch{}$('bfDocsCount').hidden=false;$('bfDocsCount').textContent=count+' imagem(ns) selecionada(s)'+(expected&&expected!==count?' · Atenção: o BeFrame tem '+expected+' imagem(ns) de corpo. Confira antes de atualizar.':'')+(detected.cover?' · Capa já marcada: será atualizada.':'');$('bfDocsApply').disabled=busy||!doc?.revisionId||(!count&&!$('bfDocsCover').checked);}
 function chooseTitle(){detected=null;const v=$('bfDocsTitle').value;if(v){detected=detect(ps,Number(v));}rowsView();}
 function chooseTab(){tab=tabs.find(t=>t.id===$('bfDocsTab').value)||tabs[0];ps=paragraphs(tab);const {choices,auto}=titleChoices(tab,ps);const select=$('bfDocsTitle');select.replaceChildren();opt(select,'','Selecione o título principal…');for(const p of choices)opt(select,String(p.start),compact(p.text).slice(0,160));if(auto!==null)select.value=String(auto);chooseTitle();}
 $('bfDocsConnect').onclick=async()=>{if(busy)return;try{const ok=await window.bfPdfDriveAuthorize('docs');session();if(ok)status('Conta conectada. Cole o link e analise o documento.');}catch(e){status(e.message,true);}};
@@ -9805,7 +9865,9 @@ $('bfDocsImportAfter').onchange=()=>{$('bfDocsApply').textContent=$('bfDocsImpor
 $('bfDocsTab').onchange=chooseTab;$('bfDocsTitle').onchange=chooseTitle;
 for(const id of ['bfDocsCode','bfDocsFirst','bfDocsCover'])$(id).addEventListener('input',()=>{if(detected)rowsView();});$('bfDocsLink').addEventListener('input',()=>{clear();status('Analise o documento para conferir as marcações.');});
 $('bfDocsClose').onclick=()=>{if(!busy)d.close();};d.addEventListener('cancel',e=>{e.preventDefault();if(!busy)d.close();});d.addEventListener('keydown',e=>e.stopPropagation());
-window.openBfDocs=(link='')=>{if(d.open||busy)return;clear();$('bfDocsCode').value=$('filePrefix').value||'';$('bfDocsFirst').value=$('imageNumber').value||'01';$('bfDocsCover').checked=true;$('bfDocsImportAfter').checked=true;$('bfDocsImportAfter').onchange();$('bfDocsLink').value=typeof link==='string'?link:'';status('Cole o link do documento e informe o código.');session();d.showModal();};
+let freshDocsForm=false;
+window.bfDocsResetImportForm=()=>{freshDocsForm=true;clear();$('bfDocsLink').value='';$('bfDocsCode').value='';$('bfDocsFirst').value='01';$('bfDocsCover').checked=true;$('bfDocsImportAfter').checked=true;$('bfDocsImportAfter').onchange();$('bfDocsBody').scrollTop=0;status('Cole o link do próximo artigo.');};
+window.openBfDocs=(link='')=>{if(d.open||busy)return;clear();const isNew=!!link||freshDocsForm;$('bfDocsCode').value=isNew?'':($('filePrefix').value||'');$('bfDocsFirst').value=isNew?'01':($('imageNumber').value||'01');freshDocsForm=false;$('bfDocsBody').scrollTop=0;$('bfDocsCover').checked=true;$('bfDocsImportAfter').checked=true;$('bfDocsImportAfter').onchange();$('bfDocsLink').value=typeof link==='string'?link:'';status('Cole o link do documento e informe o código.');session();d.showModal();};
 function openFromImport(){
  if(isProcessingPdf||busy)return;
  const input=$('bfDocsImportLink');
