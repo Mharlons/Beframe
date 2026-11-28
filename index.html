@@ -5602,8 +5602,8 @@
             isProcessingPdf = true;
 
             // O título do artigo é o nome do PDF, incluindo o prefixo LP.
-            // Remove somente a extensão final; o campo continua editável.
-            document.getElementById('articleTitle').value = file.name.replace(/\.pdf$/i, '');
+            // Remove a extensão e converte underscores em espaços no título.
+            document.getElementById('articleTitle').value = file.name.replace(/\.pdf$/i, '').replace(/_/g, ' ').replace(/ +/g, ' ').trim();
 
             document.getElementById('pdfUploadBox').classList.add('has-file');
             document.getElementById('pdfUploadTitle').textContent = 'Processando PDF...';
