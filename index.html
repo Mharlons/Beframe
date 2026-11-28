@@ -5527,7 +5527,7 @@
             const textBlocks = [];
             for (const item of textContent.items) {
                 if (!item.str?.replace(/[\u200b-\u200d\ufeff]/g,'').trim() || !item.transform) continue;
-                textBlocks.push({ type: 'text', ...pdfTextRect(viewport, item) });
+                textBlocks.push({ type: 'text', text: item.str, ...pdfTextRect(viewport, item) });
             }
 
             let linkOnly = [];
@@ -5554,6 +5554,25 @@
 
         // Mantém todas as imagens verticais consecutivas sem texto separador,
         // até o limite de montagem já suportado pelo editor (quatro fotos).
+        // A plain editorial instruction after a run of embedded captures describes
+        // the entire montage, even across page breaks and previously inserted IMG tags.
+        function bfPdfApplyMontageMarkers(events, joins) {
+            let run=[];
+            for(const event of events){
+                if(event.type==='image'){
+                    if(event.linkOnly){run=[];continue;}
+                    run.push(event.index);continue;
+                }
+                const text=String(event.text||'').trim();
+                if(!text||/^#IMG-\d{1,16}-\d{1,4}$/i.test(text))continue;
+                const suggestion=bfImageSuggestion(text);
+                if(suggestion?.montage && run.length>1 && run.length<=MAX_IMAGE_SLOTS && run.every((v,i)=>i===0||v===run[i-1]+1)){
+                    if(run[0]>0)joins[run[0]-1]=false;
+                    run.forEach((v,i)=>{joins[v]=i<run.length-1;});
+                }
+                run=[];
+            }
+        }
         function groupImageBlocks(allBlocks) {
             const groups = [];
             let current = [];
@@ -5810,6 +5829,7 @@
                 pdfMissingStockCount = 0;
                 const preferStock = document.getElementById('pdfPreferStock').checked || !!docsOptions?.hasLinkedImages;
                 const articleCodes = new Set();
+                const montageEvents=[];
                 if(direct){for(const group of direct)group.forEach((entry,i)=>{pdfFlatImages.push(entry);pdfJoinWithNext.push(i<group.length-1);});}
                 else for (let p = 1; p <= pdf.numPages; p++) {
                     setPdfProgress(Math.round((p - 1) / pdf.numPages * (preferStock ? 55 : 90)) + 2, `Analisando página ${p} de ${pdf.numPages}...`);
@@ -5821,13 +5841,20 @@
                     const { allBlocks, pageCanvas, textItems } = await extractPageBlocks(page, 6.0, preferStock);
                     collectPdfPageArticleCodes(textItems, articleCodes);
                     const groups = groupImageBlocks(allBlocks);
+                    const blockIndexes=new Map();
                     groups.forEach(group => {
                         group.forEach((block, gi) => {
+                            blockIndexes.set(block,pdfFlatImages.length);
                             pdfFlatImages.push({ dataUrl: block.linkOnly ? null : cropBlockFromCanvas(pageCanvas, block), pageNum: p, stockId: block.stockId || null, linkOnly: !!block.linkOnly, stockSource: 'pdf' });
                             pdfJoinWithNext.push(gi < group.length - 1);
                         });
                     });
+                    for(const b of allBlocks){
+                        if(b.type==='text')montageEvents.push({type:'text',text:b.text});
+                        else if(blockIndexes.has(b))montageEvents.push({type:'image',index:blockIndexes.get(b),linkOnly:b.linkOnly});
+                    }
                 }
+                if(!direct)bfPdfApplyMontageMarkers(montageEvents,pdfJoinWithNext);
 
                 // Preenche antes de solicitar downloads da Magnific, mesmo que não haja imagens.
                 if(docsOptions){
@@ -5879,6 +5906,14 @@
                         warn.hidden=false;
                     }
                 }
+                // When every Docs row is embedded, the document's confirmed groups
+                // are authoritative, not the page boundaries of the exported PDF.
+                let docsGroupingMatches=true;
+                if(docsOptions?.embeddedGroups){
+                    const sizes=docsOptions.embeddedGroups;
+                    docsGroupingMatches=sizes.every(n=>Number.isInteger(n)&&n>=1&&n<=MAX_IMAGE_SLOTS)&&sizes.reduce((a,b)=>a+b,0)===pdfFlatImages.length&&!stockMissing;
+                    if(docsGroupingMatches)pdfJoinWithNext=sizes.flatMap(n=>Array.from({length:n},(_,i)=>i<n-1));
+                }
                 pdfMissingStockCount=stockMissing;
                 if (pdfFlatImages.length === 0) {
                     showNotification(stockMissing ? 'Não foi possível baixar as imagens dos links do PDF.' : 'Nenhuma imagem foi encontrada no PDF.', 'warning');
@@ -5895,7 +5930,7 @@
                     const groupCount=pdfFlatImages.reduce((n,_,i)=>n+(!pdfJoinWithNext[i]||i===pdfFlatImages.length-1?1:0),0);
                     const importedRefs=new Set(pdfFlatImages.filter(x=>pdfIsOriginal(x)).map(x=>x.stockId));
                     const missingRefs=(docsOptions.expectedRefs||[]).filter(id=>!importedRefs.has(id));
-                    if(docsOptions.autoCompose && groupCount===docsOptions.expected && !stockMissing && !missingRefs.length && groupCount>0){
+                    if(docsOptions.autoCompose && docsGroupingMatches && groupCount===docsOptions.expected && !stockMissing && !missingRefs.length && groupCount>0){
                         setPdfProgress(100,'Imagens encontradas. Montando as molduras do artigo…');
                         if(await confirmPdfGrouping()) {
                             docsSuccess=true; docsComposed=true;
@@ -10014,9 +10049,36 @@ function detect(ps,titleStart){const ti=ps.findIndex(p=>p.start===titleStart);if
   const tooMany=refs.length>MAX_IMAGE_SLOTS;
   rows.push({p,link,members,refs,old,anchor,context:context(ps,i),checked:!!p.images||!!p.link?.auto,warning:tooMany?'Mais de quatro referências no mesmo parágrafo. Revise a montagem antes de atualizar.':refs.length>1?refs.length+' links: uma montagem, um código após o último link.':p.images>1?'Várias imagens no mesmo parágrafo: uma marcação para o grupo.':p.images&&p.text.trim()?'Imagem junto de texto: código será colocado após o parágrafo.':!p.images?'Link isolado: confirme se é uma referência de imagem.':''});
  }
+ // A suggestion without a URL is still an editorial instruction. Merge
+ // consecutive embedded images preceding "fazer montagem", ignoring only
+ // blank paragraphs and old IMG codes. A normal suggestion or prose stops it.
+ for(let k=ti+1;k<ps.length;k++){
+  const marker=ps[k];
+  if(marker.images||marker.link?.refs?.length||!bfImageSuggestion(marker.text)?.montage)continue;
+  const run=[];
+  for(let j=k-1;j>ti;j--){
+   const q=ps[j];
+   if(q.blank||(q.tag&&!/-capa$/i.test(q.text.trim())))continue;
+   if(q.images&&!q.text.trim()) {const row=rows.find(r=>r.p===q);if(!row||row.refs?.length)break;run.unshift(row);continue;}
+   break;
+  }
+  const count=run.reduce((n,r)=>n+r.p.images,0);
+  if(count<2||run.length<1)continue;
+  if(count>MAX_IMAGE_SLOTS){run[0].warning='Montagem indicada com '+count+' imagens; limite de quatro. Revise antes de atualizar.';run[0].tooMany=true;continue;}
+  const base=run[0], oldTags=run.map(r=>r.old).filter(Boolean);
+  const following=ps[next(k)];
+  if(following?.tag&&!/-capa$/i.test(following.text.trim())&&!oldTags.includes(following))oldTags.push(following);
+  base.embeddedCount=count;base.anchor=marker;base.old=oldTags.at(-1)||null;base.extraOld=oldTags.slice(0,-1);
+  base.warning=count+' imagens incorporadas · uma montagem (instrução do redator).'+(base.extraOld.length?' '+base.extraOld.length+' código(s) anterior(es) redundante(s) serão removidos ao confirmar.':'');
+  for(const r of run.slice(1)){const at=rows.indexOf(r);if(at>=0)rows.splice(at,1);}
+ }
  return {title:ps[ti],cover,rows};}
 function makeRequests(tabId,ops){const requests=[];const tab=tabId?{tabId}:{};const range=(startIndex,endIndex)=>({startIndex,endIndex,...tab});const color=(red,green,blue)=>({color:{rgbColor:{red,green,blue}}});for(const op of [...ops].sort((a,b)=>b.index-a.index)){
  let s=op.index;
+ if(op.kind==='remove'){
+   if(op.end>s)requests.push({deleteContentRange:{range:range(s,op.end)}});
+   continue;
+ }
  if(op.kind==='replace'){
    if(op.end>s)requests.push({deleteContentRange:{range:range(s,op.end)}});
    requests.push({insertText:{location:{index:s,...tab},text:op.code}});
@@ -10034,7 +10096,7 @@ function makeRequests(tabId,ops){const requests=[];const tab=tabId?{tabId}:{};co
 }
 function plan(detected,prefix,first,coverOn,ps){const ops=[];const existing=new Set();const wanted=new Set();const add=(p,code,kind,index,end)=>{if(wanted.has(code.toLowerCase()))throw Error('Nomenclatura repetida: '+code);wanted.add(code.toLowerCase());if(p)existing.add(p.start);ops.push({p,code,kind,index,end});};
 if(coverOn){const c='#'+prefix+'-capa';const p=detected.cover;if(p)add(p,c,'replace',p.start,p.end-1);else add(null,c,'before',detected.title.start);}
-let n=first;for(const r of detected.rows.filter(r=>r.checked)){if(r.refs?.length>MAX_IMAGE_SLOTS)throw Error('Uma montagem tem mais de quatro imagens. Revise a seleção antes de atualizar.');const c='#'+prefix+'-'+String(n++).padStart(2,'0');if(r.old)add(r.old,c,'replace',r.old.start,r.old.end-1);else if(r.replace&&r.link)add(r.link,c,'replace',r.link.start,r.link.end-1);else add(null,c,'after',r.anchor.end-1);}
+let n=first;for(const r of detected.rows.filter(r=>r.checked)){if(r.tooMany||r.refs?.length>MAX_IMAGE_SLOTS)throw Error('Uma montagem tem mais de quatro imagens. Revise a seleção antes de atualizar.');for(const old of r.extraOld||[]){existing.add(old.start);ops.push({p:old,kind:'remove',index:old.start,end:old.end-1});}const c='#'+prefix+'-'+String(n++).padStart(2,'0');if(r.old)add(r.old,c,'replace',r.old.start,r.old.end-1);else if(r.replace&&r.link)add(r.link,c,'replace',r.link.start,r.link.end-1);else add(null,c,'after',r.anchor.end-1);}
 for(const p of ps)if(p.tag&&!existing.has(p.start)&&wanted.has(p.text.trim().toLowerCase()))throw Error('Já existe '+p.text.trim()+' em outro ponto. Revise as seleções antes de atualizar.');
 if(!ops.length)throw Error('Selecione pelo menos uma marcação.');return ops;}
 let doc=null,tabs=[],tab=null,ps=[],detected=null,busy=false;
@@ -10049,7 +10111,7 @@ function rowsView(){const holder=$('bfDocsRows');holder.replaceChildren();if(!de
  const make=(text,cls)=>{const e=document.createElement('div');e.className=cls||'';e.textContent=text;return e;};
  let n;try{n=first();prefix();}catch(e){status(e.message,true);$('bfDocsApply').disabled=true;return;}
  $('bfDocsCoverName').textContent='#'+prefix()+'-capa';
- for(const r of detected.rows){const item=document.createElement('div');item.className='bf-docs-item';const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.checked=r.checked;input.onchange=()=>{r.checked=input.checked;rowsView();};label.append(input,document.createTextNode(' '+(r.checked?'#'+prefix()+'-'+String(n++).padStart(2,'0'):'Não incluir')+' · '+(r.refs?.length>1?r.refs.length+' imagens · montagem':r.p.images?'Imagem incorporada':'Link de imagem')));item.append(label);if(r.context||r.link||r.old){const details=document.createElement('details');details.className='bf-docs-details';const summary=document.createElement('summary');summary.textContent=r.old?'Código existente: '+r.old.text.trim():'Ver contexto / referência';details.append(summary);if(r.context)details.append(make(r.context,'bf-docs-note'));if(r.link)for(const ref of r.refs?.length?r.refs:[{label:r.link.text.trim()}])details.append(make('Link: '+ref.label.slice(0,180),'bf-docs-note'));item.append(details);}if(r.warning)item.append(make(r.warning,'bf-docs-note'));if(r.link&&!r.old&&r.link.link?.isolated&&!(r.refs?.length>1)&&!(r.members?.length>1)){const l=document.createElement('label'), cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.replace;cb.disabled=!r.checked;cb.onchange=()=>{r.replace=cb.checked;};l.append(cb,document.createTextNode(' Substituir este link pelo código (em vez de manter o link)'));item.append(l);}holder.append(item);}
+ for(const r of detected.rows){const item=document.createElement('div');item.className='bf-docs-item';const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.checked=r.checked;input.onchange=()=>{r.checked=input.checked;rowsView();};label.append(input,document.createTextNode(' '+(r.checked?'#'+prefix()+'-'+String(n++).padStart(2,'0'):'Não incluir')+' · '+(r.embeddedCount>1?r.embeddedCount+' imagens incorporadas · montagem':r.refs?.length>1?r.refs.length+' imagens · montagem':r.p.images?'Imagem incorporada':'Link de imagem')));item.append(label);if(r.context||r.link||r.old){const details=document.createElement('details');details.className='bf-docs-details';const summary=document.createElement('summary');summary.textContent=r.old?'Código existente: '+r.old.text.trim():'Ver contexto / referência';details.append(summary);if(r.context)details.append(make(r.context,'bf-docs-note'));if(r.link)for(const ref of r.refs?.length?r.refs:[{label:r.link.text.trim()}])details.append(make('Link: '+ref.label.slice(0,180),'bf-docs-note'));item.append(details);}if(r.warning)item.append(make(r.warning,'bf-docs-note'));if(r.link&&!r.old&&r.link.link?.isolated&&!(r.refs?.length>1)&&!(r.members?.length>1)){const l=document.createElement('label'), cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.replace;cb.disabled=!r.checked;cb.onchange=()=>{r.replace=cb.checked;};l.append(cb,document.createTextNode(' Substituir este link pelo código (em vez de manter o link)'));item.append(l);}holder.append(item);}
  const count=detected.rows.filter(r=>r.checked).length;const refs=detected.rows.filter(r=>r.checked).reduce((n,r)=>n+(r.refs?.length||0),0);let expected=0;try{expected=pdfResults.length;}catch{}$('bfDocsCount').hidden=false;$('bfDocsCount').textContent=count+' moldura(s) selecionada(s) · '+refs+' link(s) de imagem'+(expected&&expected!==count?' · Atenção: o BeFrame tem '+expected+' imagem(ns) de corpo. Confira antes de atualizar.':'')+(detected.cover?' · Capa já marcada: será atualizada.':'');$('bfDocsApply').disabled=busy||!doc?.revisionId||(!count&&!$('bfDocsCover').checked);}
 function chooseTitle(){detected=null;const v=$('bfDocsTitle').value;if(v){detected=detect(ps,Number(v));}rowsView();}
 function chooseTab(){tab=tabs.find(t=>t.id===$('bfDocsTab').value)||tabs[0];ps=paragraphs(tab);const {choices,auto}=titleChoices(tab,ps);const select=$('bfDocsTitle');select.replaceChildren();opt(select,'','Selecione o título principal…');for(const p of choices)opt(select,String(p.start),compact(p.text).slice(0,160));if(auto!==null)select.value=String(auto);chooseTitle();}
@@ -10068,10 +10130,10 @@ $('bfDocsApply').onclick=async()=>{
    if(!expected)throw Error('Nenhuma imagem de corpo selecionada. Desmarque a importação se deseja registrar somente a capa.');
    const selected=detected.rows.filter(r=>r.checked);
    directGroups=selected.every(r=>!r.p.images&&r.refs?.length)?selected.map(r=>r.refs):null;
-   opts={prefix:pref,first:start,expected,expectedRefs:selected.flatMap(r=>r.refs||[]).map(r=>r.id),hasLinkedImages:detected.rows.some(r=>r.checked&&r.link?.link?.stock),autoCompose:detected.rows.every(r=>r.checked)};
+   opts={prefix:pref,first:start,expected,embeddedGroups:detected.rows.every(r=>r.checked)&&selected.every(r=>r.p.images&&!r.refs?.length)?selected.map(r=>r.embeddedCount||r.p.images):null,expectedRefs:selected.flatMap(r=>r.refs||[]).map(r=>r.id),hasLinkedImages:detected.rows.some(r=>r.checked&&r.link?.link?.stock),autoCompose:detected.rows.every(r=>r.checked)};
    if(pdfResults.length&&!window.confirm('A importação substituirá as molduras de corpo que estão no editor. Deseja continuar?'))return;
   }
-  if(!window.confirm('Atualizar '+ops.length+' marcação(ões) em “'+doc.title+'” na aba “'+tab.title+'”? '+(wantImport?'As imagens também serão importadas para o BeFrame. ':'')+'O restante do artigo será preservado.'))return;
+  if(!window.confirm('Atualizar '+ops.filter(o=>o.kind!=='remove').length+' marcação(ões)'+(ops.some(o=>o.kind==='remove')?' e remover '+ops.filter(o=>o.kind==='remove').length+' código(s) redundante(s) da montagem':'')+' em “'+doc.title+'” na aba “'+tab.title+'”? '+(wantImport?'As imagens também serão importadas para o BeFrame. ':'')+'O restante do artigo será preservado.'))return;
   setBusy(true);id=doc.documentId;
   if(wantImport){
    if(directGroups){
@@ -10093,7 +10155,7 @@ $('bfDocsApply').onclick=async()=>{
   status('Atualizando o documento…');
   await window.bfDocsCall(id,{writeControl:{requiredRevisionId:doc.revisionId},requests:makeRequests(tab.id,ops)});written=true;
   clear();$('bfDocsOpen').href='https://docs.google.com/document/d/'+encodeURIComponent(id)+'/edit';$('bfDocsOpen').hidden=false;
-  status('Documento atualizado! '+ops.length+' marcação(ões) em ciano.');
+  status('Documento atualizado! '+ops.filter(o=>o.kind!=='remove').length+' marcação(ões) em ciano.');
   if(importFile){
    d.close();openPdfModal();
    const outcome=await processPdfFile(importFile,opts);
