@@ -2236,6 +2236,81 @@
             body { padding: 8px; }
             .portal-selection .portal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
         }
+
+        /* V19 — ações flutuantes: ícones circulares e rótulos expansíveis. */
+        body { overflow-x: clip; }
+        #bfArticleActions[hidden] { display: none !important; }
+        #bfArticleActions {
+            flex: 0 1 300px; width: 300px; min-width: 0;
+            display: flex; flex-direction: column; align-items: flex-end; gap: 12px;
+            padding: 0; background: transparent; border: 0;
+        }
+        #bfArticleActions .action-btn {
+            --action-size: 60px;
+            --expanded-size: 254px;
+            width: var(--action-size); height: var(--action-size);
+            min-width: var(--action-size); min-height: var(--action-size);
+            max-width: 100%; margin: 0; padding: 0;
+            border-radius: 999px; flex: 0 0 auto; flex-direction: row-reverse;
+            justify-content: flex-start; gap: 0; overflow: hidden;
+            font-size: 14px; line-height: 1.2; white-space: nowrap;
+            transform: none !important;
+            transition: width .24s ease, box-shadow .2s ease, background .2s ease !important;
+        }
+        #bfArticleActions .action-btn > [data-icon] {
+            display: flex; align-items: center; justify-content: center;
+            width: var(--action-size); height: var(--action-size); flex: 0 0 var(--action-size);
+        }
+        #bfArticleActions .bf-action-label {
+            opacity: 0; padding-left: 18px; flex: 1 0 auto;
+            text-align: left; pointer-events: none;
+            transition: opacity .14s ease;
+        }
+        #bfArticleActions .action-btn:focus-visible {
+            outline: 3px solid #191e31; outline-offset: 3px;
+            width: var(--expanded-size);
+        }
+        #bfArticleActions .action-btn:focus-visible .bf-action-label { opacity: 1; }
+        @media (hover: hover) {
+            #bfArticleActions .action-btn:hover { width: var(--expanded-size); }
+            #bfArticleActions .action-btn:hover .bf-action-label { opacity: 1; }
+        }
+        #bfArticleActions .bf-drive-export-btn {
+            background: linear-gradient(135deg,#667eea,#5568d3); color: #fff;
+            box-shadow: 0 6px 24px rgba(102,126,234,.38);
+        }
+        #bfArticleActions .bf-drive-export-btn:hover { background: #5568d3; }
+        @media (min-width: 1081px) {
+            .side-tools-column:has(#bfArticleActions:not([hidden])) { z-index: 5; }
+        }
+        @media (max-width: 1080px) {
+            .side-tools-column:has(#bfArticleActions:not([hidden])) {
+                position: sticky; top: 8px; z-index: 5;
+                flex-direction: column; align-items: center; gap: 8px;
+                padding: 6px; background: #f8f9ff; border-radius: 16px;
+                box-shadow: 0 4px 18px rgba(25,30,49,.10);
+            }
+            #bfArticleActions { width: 100%; flex: 0 0 auto; padding: 4px;
+                flex-direction: row; justify-content: center; align-items: center; gap: 8px; }
+            #bfArticleActions .action-btn {
+                --action-size: 44px; --expanded-size: min(218px, calc(100% - 104px));
+                flex-direction: row; font-size: 12px;
+            }
+            #bfArticleActions .bf-action-label { padding: 0 10px 0 0; }
+            .page-layout:has(#bfArticleActions:not([hidden])) #pdfResultsSection { scroll-margin-top: 130px; }
+        }
+        @media (max-width: 1080px) and (hover: hover) {
+            #bfArticleActions:has(.action-btn:hover) .action-btn:focus-visible:not(:hover) { width: var(--action-size); }
+            #bfArticleActions:has(.action-btn:hover) .action-btn:focus-visible:not(:hover) .bf-action-label { opacity: 0; }
+        }
+        @media (max-width: 360px) {
+            #bfArticleActions { gap: 6px; }
+            #bfArticleActions .action-btn { --action-size: 40px; --expanded-size: min(208px, calc(100% - 92px)); font-size: 11px; }
+            #bfArticleActions .bf-action-label { padding-right: 7px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #bfArticleActions .action-btn, #bfArticleActions .bf-action-label { transition: none !important; }
+        }
     </style>
 </head>
 <body>
@@ -2543,11 +2618,7 @@
                 <button type="button" class="batch-action-btn" onclick="bulkDeleteResults(true)" style="color:#b91c1c;border-color:#fecaca;">Apagar todas</button>
             </div>
             <div id="pdfResultsGrid" style="display:flex; flex-wrap:wrap; gap:18px; justify-content:center;" ondragover="event.preventDefault();" ondrop="if(event.target===this){event.preventDefault(); const fromIdx = pdfResults.findIndex(x => x._uid === _draggedResultUid); if (fromIdx > -1) movePdfResult(fromIdx, pdfResults.length - 1);}"></div>
-            <div style="display:flex; gap:16px; justify-content:center; margin-top:24px; flex-wrap:wrap;">
-                <button class="action-btn download-btn" onclick="downloadAllPdfResults()"><span data-icon="download"></span> Baixar Tudo (ZIP)</button>
-                <button type="button" class="action-btn" style="background:#667eea;color:#fff" onclick="openBfDrive()">Salvar no Google Drive</button>
-                <button class="action-btn new-btn" onclick="resetAll()"><span data-icon="refresh"></span> Novo Artigo</button>
-            </div>
+
         </div>
 
         <div class="status" id="status">Processando imagens...</div>
@@ -2722,6 +2793,13 @@
                 </button>
             </div>
         </div>
+
+        <!-- V19: ações flutuantes expansíveis, fora da lista de imagens. -->
+        <section id="bfArticleActions" hidden aria-label="Ações do artigo">
+            <button type="button" class="action-btn download-btn" onclick="downloadAllPdfResults()" aria-label="Baixar Tudo (ZIP)"><span data-icon="download" data-icon-size="22" aria-hidden="true"></span><span class="bf-action-label" aria-hidden="true">Baixar Tudo (ZIP)</span></button>
+            <button type="button" class="action-btn bf-drive-export-btn" onclick="openBfDrive()" aria-label="Salvar no Google Drive"><span data-icon="folder" data-icon-size="22" aria-hidden="true"></span><span class="bf-action-label" aria-hidden="true">Salvar no Google Drive</span></button>
+            <button type="button" class="action-btn new-btn" onclick="resetAll()" aria-label="Novo Artigo"><span data-icon="refresh" data-icon-size="22" aria-hidden="true"></span><span class="bf-action-label" aria-hidden="true">Novo Artigo</span></button>
+        </section>
 
         <!-- Coluna estreita: barra de ferramentas + botões de ação, à direita do painel -->
         <div class="narrow-tools-column">
@@ -9489,5 +9567,18 @@ window.openBfDrive=(selection=null)=>{if(dialog.open||authBusy)return;if(busy){i
 })();
 </script>
 
+
+<script>
+// O painel acompanha a visibilidade dos resultados, inclusive no reset e no editor.
+(function(){
+    const section = document.getElementById('pdfResultsSection');
+    const actions = document.getElementById('bfArticleActions');
+    function syncArticleActions(){
+        actions.hidden = section.hidden || getComputedStyle(section).display === 'none';
+    }
+    new MutationObserver(syncArticleActions).observe(section, {attributes:true, attributeFilter:['style','class','hidden']});
+    syncArticleActions();
+})();
+</script>
 </body>
 </html>
