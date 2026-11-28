@@ -2980,21 +2980,30 @@
         };
         function bfPortalNorm(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
         function bfInferPortal(text){
-            const lines=String(text||'').replace(/\u00a0/g,' ').split(/\r?\n/);
-            const hits=new Set();
-            for(let i=0;i<lines.length;i++){
-                if(!/^\s*meta[\s-]*(?:descri[cç][aã]o|descripci[oó]n|description|t[ií]tulo|title)\s*:/i.test(lines[i]))continue;
-                const snippet=lines.slice(i,i+5).join(' ');
-                for(const [key,names] of Object.entries(BF_PORTAL_NAMES)){
-                    for(const name of names){
-                        // O nome segue um separador de assinatura da meta-descrição.
-                        const escaped=bfPortalNorm(name).replace(/ /g,'\\s+');
-                        for(const part of snippet.split('|').slice(1)){
-                            if(new RegExp('^'+escaped+'(?:\\s|$)').test(bfPortalNorm(part)))hits.add(key);
-                        }
-                    }
-                }
+            // A assinatura editorial é o nome depois de | na própria meta.
+            // Aceita Meta:, Meta descrição:, Meta-descrição:, Meta description:
+            // e as variantes espanholas. Preserva quebras de linha do PDF/Docs.
+            const source=String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+                .replace(/[\u00a0\u202f]/g,' ').replace(/[\u200b-\u200d\ufeff]/g,'')
+                .replace(/\r\n?/g,'\n').replace(/[｜│]/g,'|');
+            const labels=/(?:^|\s)meta(?:[ \t\n_\-–—]*(descri(?:cao|pcion|ption)|titulo|title))?[ \t\n]*[:：]/gi;
+            const matches=[...source.matchAll(labels)];
+            const descriptions=new Set(),titles=new Set();
+            const aliases=Object.entries(BF_PORTAL_NAMES).flatMap(([key,names])=>names.map(name=>({key,name:bfPortalNorm(name)})))
+                .sort((a,b)=>b.name.length-a.name.length);
+            for(let i=0;i<matches.length;i++){
+                const m=matches[i], start=m.index+m[0].length;
+                // A assinatura pode ocupar a linha seguinte; nunca procurar além da próxima meta.
+                const end=Math.min(matches[i+1]?.index??source.length,start+1600);
+                const snippet=source.slice(start,end).split('\n').slice(0,12).join('\n');
+                const beforeTag=snippet.split(/#\s*IMG\s*-/i)[0];
+                const pipe=beforeTag.indexOf('|');
+                if(pipe<0)continue;
+                const signature=bfPortalNorm(beforeTag.slice(pipe+1));
+                const found=aliases.find(x=>signature===x.name||signature.startsWith(x.name+' '));
+                if(found)(/^(?:titulo|title)$/i.test(m[1]||'')?titles:descriptions).add(found.key);
             }
+            const hits=descriptions.size?descriptions:titles;
             return hits.size===1?[...hits][0]:'';
         }
         function bfPortalOptions(select, key, fallback){
@@ -3017,7 +3026,7 @@
         function bfSetPdfPortal(key, confirmed=false){
             const select=document.getElementById('bfPdfPortal');
             bfPortalOptions(select,key,'');
-            document.getElementById('bfPdfPortalNote').textContent=key?(confirmed?'Portal confirmado no Google Docs.':'Portal identificado na meta-descrição.'):'Portal não identificado com segurança. Selecione antes de montar.';
+            document.getElementById('bfPdfPortalNote').textContent=key?(confirmed?'Portal confirmado no Google Docs.':'Portal identificado na meta-descrição.'):'Não encontrei um portal reconhecido na meta. Confira o nome após | antes de montar.';
         }
 
 
@@ -5897,7 +5906,7 @@
                     // detalhe perdido aqui depois). 6.0 ≈ 432 DPI, suficiente até pra impressão.
                     const { allBlocks, pageCanvas, textItems } = await extractPageBlocks(page, 6.0, preferStock);
                     collectPdfPageArticleCodes(textItems, articleCodes);
-                    if(p<=3)portalText.push((textItems||[]).map(x=>String(x.str||'')+(x.hasEOL?'\n':' ')).join(''));
+                    portalText.push((textItems||[]).map(x=>String(x.str||'')+(x.hasEOL?'\n':' ')).join(''));
                     const groups = groupImageBlocks(allBlocks);
                     const blockIndexes=new Map();
                     groups.forEach(group => {
@@ -10264,7 +10273,7 @@ function rowsView(){const holder=$('bfDocsRows');holder.replaceChildren();if(!de
  for(const r of detected.rows){const item=document.createElement('div');item.className='bf-docs-item';const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.checked=r.checked;input.onchange=()=>{r.checked=input.checked;rowsView();};label.append(input,document.createTextNode(' '+(r.checked?'#'+prefix()+'-'+String(n++).padStart(2,'0'):'Não incluir')+' · '+(r.embeddedCount>1?r.embeddedCount+' imagens incorporadas · montagem':r.refs?.length>1?r.refs.length+' imagens · montagem':r.p.images?'Imagem incorporada':'Link de imagem')));item.append(label);if(r.context||r.link||r.old){const details=document.createElement('details');details.className='bf-docs-details';const summary=document.createElement('summary');summary.textContent=r.old?'Código existente: '+r.old.text.trim():'Ver contexto / referência';details.append(summary);if(r.context)details.append(make(r.context,'bf-docs-note'));if(r.link)for(const ref of r.refs?.length?r.refs:[{label:r.link.text.trim()}])details.append(make('Link: '+ref.label.slice(0,180),'bf-docs-note'));item.append(details);}if(r.warning)item.append(make(r.warning,'bf-docs-note'));if(r.link&&!r.old&&r.link.link?.isolated&&!(r.refs?.length>1)&&!(r.members?.length>1)){const l=document.createElement('label'), cb=document.createElement('input');cb.type='checkbox';cb.checked=!!r.replace;cb.disabled=!r.checked;cb.onchange=()=>{r.replace=cb.checked;};l.append(cb,document.createTextNode(' Substituir este link pelo código (em vez de manter o link)'));item.append(l);}holder.append(item);}
  const count=detected.rows.filter(r=>r.checked).length;const refs=detected.rows.filter(r=>r.checked).reduce((n,r)=>n+(r.refs?.length||0),0);let expected=0;try{expected=pdfResults.length;}catch{}$('bfDocsCount').hidden=false;$('bfDocsCount').textContent=count+' moldura(s) selecionada(s) · '+refs+' link(s) de imagem'+(expected&&expected!==count?' · Atenção: o BeFrame tem '+expected+' imagem(ns) de corpo. Confira antes de atualizar.':'')+(detected.cover?' · Capa já marcada: será atualizada.':'');$('bfDocsApply').disabled=busy||!doc?.revisionId||(!count&&!$('bfDocsCover').checked);}
 function chooseTitle(){detected=null;const v=$('bfDocsTitle').value;if(v){detected=detect(ps,Number(v));}rowsView();}
-function chooseTab(){tab=tabs.find(t=>t.id===$('bfDocsTab').value)||tabs[0];ps=paragraphs(tab);const {choices,auto}=titleChoices(tab,ps);const select=$('bfDocsTitle');select.replaceChildren();opt(select,'','Selecione o título principal…');for(const p of choices)opt(select,String(p.start),compact(p.text).slice(0,160));if(auto!==null)select.value=String(auto);const portal=bfInferPortal(ps.map(p=>p.text).join('\n'));bfPortalOptions($('bfDocsPortal'),portal,'');$('bfDocsPortalNote').textContent=portal?'Portal identificado automaticamente. Você pode alterar.':'Selecione o portal antes de importar as imagens.';chooseTitle();}
+function chooseTab(){tab=tabs.find(t=>t.id===$('bfDocsTab').value)||tabs[0];ps=paragraphs(tab);const {choices,auto}=titleChoices(tab,ps);const select=$('bfDocsTitle');select.replaceChildren();opt(select,'','Selecione o título principal…');for(const p of choices)opt(select,String(p.start),compact(p.text).slice(0,160));if(auto!==null)select.value=String(auto);const portal=bfInferPortal(ps.map(p=>p.text).join('\n'));bfPortalOptions($('bfDocsPortal'),portal,'');$('bfDocsPortalNote').textContent=portal?'Portal identificado automaticamente pela meta. Nenhuma seleção adicional necessária.':'Não encontrei um portal reconhecido na meta. Confira o nome após |.';chooseTitle();}
 $('bfDocsConnect').onclick=async()=>{if(busy)return;try{const ok=await window.bfPdfDriveAuthorize('docs');session();if(ok)status('Conta conectada. Cole o link e analise o documento.');}catch(e){status(e.message,true);}};
 $('bfDocsAnalyze').onclick=async()=>{if(busy)return;clear();try{const ref=parseLink($('bfDocsLink').value);first();if(!session().valid){status('Conecte a conta Google antes de analisar.',true);return;}setBusy(true);status('Lendo o documento…');doc=await window.bfDocsCall(ref.id);if(!doc.revisionId)throw Error('A conta não possui permissão de edição ou o documento não retornou uma revisão.');tabs=flattenTabs(doc.tabs);if(!tabs.length&&doc.body)tabs=[{id:'',title:'Documento',body:doc.body,objects:doc.inlineObjects||{}}];if(!tabs.length)throw Error('Documento sem conteúdo acessível.');const sel=$('bfDocsTab');sel.replaceChildren();tabs.forEach(t=>opt(sel,t.id,t.title||'Documento'));if(ref.tab&&tabs.some(t=>t.id===ref.tab))sel.value=ref.tab;$('bfDocsReview').hidden=false;$('bfDocsDocTitle').textContent=doc.title||'Documento';if(!$('bfDocsCode').value.trim()){const codes=new Set();for(const t of tabs)for(const p of paragraphs(t))if(p.tag){const m=/^#IMG-(\d+)-/i.exec(p.text.trim());if(m)codes.add('IMG-'+m[1]);}if(codes.size===1)$('bfDocsCode').value=[...codes][0];}chooseTab();status($('bfDocsCode').value.trim()?'Confira o título e as marcações. Nenhuma alteração foi feita ainda.':'Informe o código IMG e confira as marcações. Nenhuma alteração foi feita ainda.');}catch(e){clear();status(e.message,true);}finally{setBusy(false);}};
 $('bfDocsApply').onclick=async()=>{
