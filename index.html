@@ -2408,6 +2408,14 @@
                             title="Fechar"><span data-icon="close" data-icon-size="18"></span></button>
                     </div>
                 </div>
+                <section id="bfLastExportImport" class="bf-last-export" hidden aria-label="Último artigo enviado ao Google Drive">
+ <div class="bf-last-kicker">Último envio concluído</div>
+ <strong data-last-title></strong>
+ <button type="button" class="bf-last-copy-link" data-last-copy="link"><span data-icon="link" data-icon-size="16"></span> <span data-copy-label>Copiar link da pasta</span></button>
+ <a data-last-link target="_blank" rel="noopener noreferrer">Abrir pasta no Drive ↗</a>
+ <div class="bf-last-count"><span><b data-last-count></b> <span data-last-count-label>imagens enviadas</span></span><button type="button" class="batch-action-btn" data-last-copy="count" aria-label="Copiar quantidade de imagens"><span data-copy-label>Copiar nº</span></button></div>
+ <small data-last-note></small>
+</section>
                 <div id="pdfImportSection">
                     <div id="pdfImportContent">
                         <div class="pdf-import-row">
@@ -2614,7 +2622,7 @@
         <div class="section" id="pdfResultsSection" style="display:none;">
             <h3 class="section-title" style="justify-content:space-between; text-align:left;">
                 <span style="display:flex; align-items:center; gap:12px;"><span data-icon="frame"></span> Molduras Geradas</span>
-                <button type="button" class="action-btn" onclick="openFilenameModal()" style="margin:0; font-size:13px; padding:8px 14px;"><span data-icon="edit"></span> Nomenclatura</button>
+                <span class="bf-results-head-actions"><button type="button" class="action-btn bf-results-cover" onclick="openBfCoverStudio()"><span data-icon="frame"></span> Gerar capa</button><button type="button" class="action-btn" onclick="openFilenameModal()"><span data-icon="edit"></span> Nomenclatura</button></span>
             </h3>
 
             <div id="bulkResultsActions" role="group" aria-label="Gerenciar imagens de corpo" style="display:none;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:10px;background:#fff;border:1px solid #e1e3e9;border-radius:12px;">
@@ -2865,6 +2873,14 @@
         <button type="button" class="fab-add" onclick="openBfDocs()" title="Atualizar Google Docs" aria-label="Atualizar Google Docs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7M13 3v5h5M13 3l5 5v3M8 12h5M8 16h3M16 19l5-5-2-2-5 5v2z"/></svg></button>
         <button class="fab-add" onclick="openHowItWorks()" title="Como funciona" style="width:44px; height:44px;">?</button>
     </div><!-- /narrow-tools-column -->
+    <section id="bfLastExport" class="bf-last-export" hidden aria-label="Último artigo enviado ao Google Drive">
+ <div class="bf-last-kicker">Último artigo enviado</div>
+ <strong data-last-title></strong>
+ <button type="button" class="bf-last-copy-link" data-last-copy="link"><span data-icon="link" data-icon-size="16"></span> <span data-copy-label>Copiar link da pasta</span></button>
+ <a data-last-link target="_blank" rel="noopener noreferrer">Abrir pasta no Drive ↗</a>
+ <div class="bf-last-count"><span><b data-last-count></b> <span data-last-count-label>imagens enviadas</span></span><button type="button" class="batch-action-btn" data-last-copy="count" aria-label="Copiar quantidade de imagens"><span data-copy-label>Copiar nº</span></button></div>
+ <small data-last-note></small>
+</section>
     </div><!-- /side-tools-column -->
     </div><!-- /page-layout -->
 
@@ -9718,9 +9734,9 @@
   <p class="bf-drive-note" id="bfDriveFileHint"></p>
   <div id="bfDriveFileList" style="max-height:180px;overflow:auto"></div>
  </div>
- <div class="bf-drive-row"><button class="action-btn" id="bfDriveSend" type="button" disabled style="background:#191e31;color:white;margin:0">Salvar imagens no Drive</button></div>
+ <div class="bf-drive-row bf-drive-final-actions"><button class="action-btn" id="bfDriveSend" type="button" disabled style="background:#191e31;color:white;margin:0">Salvar imagens no Drive</button><button class="batch-action-btn bf-copy-prominent" id="bfDriveCopy" type="button" hidden>Copiar link da pasta</button></div>
  <div id="bfDriveStatus" role="status" aria-live="polite">Conecte a conta que tem acesso à pasta.</div>
- <div class="bf-drive-row"><a id="bfDriveLink" target="_blank" rel="noopener noreferrer" hidden>Abrir pasta no Google Drive ↗</a><button class="batch-action-btn" id="bfDriveCopy" type="button" hidden>Copiar link da pasta</button><button class="batch-action-btn" id="bfDriveMinimize" type="button" hidden>Continuar trabalhando</button></div>
+ <div class="bf-drive-row"><a id="bfDriveLink" target="_blank" rel="noopener noreferrer" hidden>Abrir pasta no Google Drive ↗</a><button class="batch-action-btn" id="bfDriveMinimize" type="button" hidden>Continuar trabalhando</button></div>
 </dialog>
 <dialog id="bfDriveImportAuth" aria-labelledby="bfDriveImportTitle" style="position:fixed;inset:0;margin:auto;width:min(450px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:24px;border:0;border-radius:18px;color:#191e31;font-family:inherit;box-shadow:0 20px 80px #191e3150;">
  <h2 id="bfDriveImportTitle" style="font-size:20px;margin-bottom:10px">Imagens do Google Drive</h2>
@@ -9753,7 +9769,7 @@
  <div class="bf-google-actions"><button type="button" class="batch-action-btn" id="bfGoogleAccountLogin">Conectar conta Google</button><button type="button" class="batch-action-btn" id="bfGoogleAccountLogout" hidden>Sair da conta</button></div>
  <p id="bfGoogleAccountStatus" role="status" aria-live="polite"></p>
 </dialog>
-<aside id="bfDriveTransfer" hidden aria-label="Envio ao Google Drive"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong>Google Drive</strong><button class="batch-action-btn" id="bfDriveTransferDismiss" type="button" hidden aria-label="Dispensar aviso">✕</button></div><div id="bfDriveTransferTitle"></div><progress id="bfDriveTransferProgress" max="1" value="0" aria-label="Progresso do envio"></progress><div id="bfDriveTransferStatus" role="status" aria-live="polite"></div><div class="bf-drive-row"><button class="batch-action-btn" id="bfDriveTransferDetails" type="button">Ver envio</button><button class="batch-action-btn" id="bfDriveTransferCopy" type="button" hidden>Copiar link da pasta</button><a id="bfDriveTransferLink" target="_blank" rel="noopener noreferrer" hidden>Abrir pasta ↗</a></div></aside>
+<aside id="bfDriveTransfer" hidden aria-label="Envio ao Google Drive"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong>Google Drive</strong><button class="batch-action-btn" id="bfDriveTransferDismiss" type="button" hidden aria-label="Dispensar aviso">✕</button></div><div id="bfDriveTransferTitle"></div><progress id="bfDriveTransferProgress" max="1" value="0" aria-label="Progresso do envio"></progress><div id="bfDriveTransferStatus" role="status" aria-live="polite"></div><div class="bf-drive-row"><button class="batch-action-btn" id="bfDriveTransferDetails" type="button">Ver envio</button><button class="batch-action-btn bf-copy-prominent" id="bfDriveTransferCopy" type="button" hidden>Copiar link da pasta</button><a id="bfDriveTransferLink" target="_blank" rel="noopener noreferrer" hidden>Abrir pasta ↗</a></div></aside>
 <script>
 (()=>{
 'use strict';
@@ -9771,10 +9787,17 @@ const portals={manualweb:['Manual','Manual da Web','ManualWeb'],embarkei:['Embar
 let token='',expires=0,account='',busy=false,authBusy=false,authClient='',driveId='',choiceKey='',loadPromise=null;
 let exportPlan=[],partial=false,sending=false,job=null;
 let otherWork=false;
+// V37: último envio confirmado, separado por conta e mantido no navegador.
+const lastExportCache=new Map();
+const lastExportKey=()=>account?'bfLastExportV1:'+account.trim().toLowerCase():'';
+function getLastExport(){const key=lastExportKey();if(!key)return null;if(lastExportCache.has(key))return lastExportCache.get(key);try{const v=JSON.parse(localStorage.getItem(key)||'null');if(v&&typeof v.title==='string'&&/^https:\/\/drive\.google\.com\/drive\/folders\/[A-Za-z0-9_-]+$/.test(v.url)&&Number.isInteger(v.count)&&v.count>0){lastExportCache.set(key,v);return v;}}catch{}return null;}
+function renderLastExport(){const last=getLastExport();for(const id of ['bfLastExport','bfLastExportImport']){const card=$(id);card.hidden=!last;if(!last)continue;card.querySelector('[data-last-title]').textContent=last.title;const link=card.querySelector('[data-last-link]');link.href=last.url;link.textContent=last.url;link.title='Abrir pasta: '+last.url;card.querySelector('[data-last-count]').textContent=String(last.count);card.querySelector('[data-last-count-label]').textContent=last.count===1?'imagem enviada':'imagens enviadas';card.querySelector('[data-last-note]').textContent=last.partial?'Envio parcial · quantidade deste envio.':last.cover?'Total enviado, incluindo a capa.':'Total enviado neste artigo.';}}
+function rememberLastExport(entry){const key=lastExportKey();if(!key)return;lastExportCache.set(key,entry);try{localStorage.setItem(key,JSON.stringify(entry));}catch{}renderLastExport();}
+for(const id of ['bfLastExport','bfLastExportImport']) $(id).addEventListener('click',e=>{const button=e.target.closest('[data-last-copy]');if(!button)return;const last=getLastExport();if(!last)return;const link=button.dataset.lastCopy==='link';void copyText(link?last.url:String(last.count),button.querySelector('[data-copy-label]'),link?'Link copiado!':'Número copiado!');});
 function noteOtherWork(event){
  if(!busy)return;
  const target=event.target;
- if(target instanceof Element&&target.closest('#bfDriveDialog,#bfDriveTransfer'))return;
+ if(target instanceof Element&&target.closest('#bfDriveDialog,#bfDriveTransfer,#bfLastExport,#bfLastExportImport'))return;
  otherWork=true;
 }
 for(const type of ['pointerdown','keydown','input','change','drop'])document.addEventListener(type,noteOtherWork,true);
@@ -9805,7 +9828,15 @@ function renderTransfer(){
  if(job.url)$('bfDriveTransferLink').href=job.url;
 }
 function setFolderLink(url){const link=$('bfDriveLink');link.hidden=!url;$('bfDriveCopy').hidden=!url;if(url)link.href=url;else link.removeAttribute('href');}
-async function copyFolder(url,button){if(!url)return;try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);else throw Error('Clipboard unavailable');}catch{const el=document.createElement('textarea');el.value=url;el.style.cssText='position:fixed;left:0;top:0;opacity:0;';(dialog.open?dialog:document.body).append(el);el.select();let ok=false;try{ok=document.execCommand('copy');}catch{}el.remove();if(!ok){window.prompt('Copie o link da pasta:',url);return;}}const original='Copiar link da pasta';button.textContent='Link copiado!';setTimeout(()=>{button.textContent=original;},1800);}
+async function writeClipboard(text){try{if(!navigator.clipboard?.writeText)return false;await navigator.clipboard.writeText(text);return true;}catch{return false;}}
+async function copyText(value,label,feedback='Link copiado!'){
+ if(!value)return false;let ok=await writeClipboard(value);
+ if(!ok){const el=document.createElement('textarea');el.value=value;el.style.cssText='position:fixed;left:0;top:0;opacity:0;';const focused=document.activeElement;const openDialog=Array.from(document.querySelectorAll('dialog[open]')).at(-1);(openDialog||document.body).append(el);el.select();try{ok=document.execCommand('copy');}catch{}el.remove();try{focused?.focus({preventScroll:true});}catch{}if(!ok){window.prompt('Copie o valor:',value);return false;}}
+ if(label){const original=label.dataset.copyOriginal||label.textContent;label.dataset.copyOriginal=original;label.textContent=feedback;clearTimeout(label._bfCopyTimer);label._bfCopyTimer=setTimeout(()=>{label.textContent=original;},1800);}return true;
+}
+async function copyFolder(url,button){return copyText(url,button);}
+// A cópia automática é apenas uma tentativa: sem prompt e sem bloquear o envio.
+function autoCopyFolder(url,entry){void writeClipboard(url).then(ok=>{if(!ok||job!==entry)return;showNotification('Link da pasta copiado automaticamente!','success',3500);const button=$('bfDriveCopy');if(button.hidden)return;button.dataset.copyOriginal='Copiar link da pasta';button.textContent='Link copiado!';clearTimeout(button._bfCopyTimer);button._bfCopyTimer=setTimeout(()=>{button.textContent='Copiar link da pasta';},1800);});}
 $('bfDriveCopy').onclick=()=>copyFolder($('bfDriveLink').getAttribute('href'),$('bfDriveCopy'));
 $('bfDriveTransferCopy').onclick=()=>copyFolder(job?.url,$('bfDriveTransferCopy'));
 $('bfDriveTransferDismiss').onclick=()=>{if(!busy){job=null;renderTransfer();}};
@@ -9963,6 +9994,7 @@ function syncGoogleAccount(){
  $('bfGoogleAccountLogout').disabled=blocked;
  $('bfGoogleAccountClose').disabled=authBusy;
  $('bfGoogleAccountStatus').textContent=busy?'Aguarde a conclusão do envio para trocar ou desconectar a conta.':accountStatus;
+ renderLastExport();
  window.dispatchEvent(new Event('bf:google-account-change'));
 }
 function setAccountStatus(value){accountStatus=value;syncGoogleAccount();}
@@ -10014,7 +10046,7 @@ dialog.addEventListener('click',e=>{if(backdropDown&&driveBackdrop(e)){e.prevent
 dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeDrive();}e.stopPropagation();});
 dialog.addEventListener('close',renderTransfer);
 ['bfDriveYear','bfDrivePortal'].forEach(id=>$(id).addEventListener('change',resetChoice));['bfDriveArticle','bfDriveMonth','bfDriveFolderChoice'].forEach(id=>$(id).addEventListener('input',pathPreview));
-$('bfDriveSend').onclick=async()=>{if(busy||!valid())return;busy=true;sending=false;job=null;otherWork=false;setFolderLink('');controls();let completed=0,total=0,success=false,before=null;const full=!partial;try{if(frameChangePending||editingBusy||isProcessingPdf||editingPdfResultIndex!==null)throw Error('Conclua a edição antes de exportar.');const title=$('bfDriveArticle').value.trim();if(!title||title==='Artigo'||title.length>240||/[\x00-\x1f]/.test(title))throw Error('Informe o nome correto do artigo.');if(!/^IMG-\d+$/i.test(cleanCode($('filePrefix').value)))throw Error('Preencha o código IMG na nomenclatura antes de exportar.');renamePdfResults();const selectedPortal=$('bfDrivePortal').value;if(exportPlan.some(x=>x.result?.portal&&x.result.portal!==selectedPortal)||selectedPortal!==activePortal){if(!confirm('O portal de destino difere do portal de uma ou mais molduras. Confirma o envio mesmo assim?'))throw Error('Envio cancelado.');}const files=[];const code=cleanCode($('filePrefix').value);for(const item of exportPlan){if(item.cover){if(item.cover!==coverImage)throw Error('A capa mudou. Feche e abra a exportação novamente.');const b=await getCoverBlob(item.cover);if(!b||item.cover!==coverImage)throw Error('Não foi possível preparar a capa. Confira a capa no editor.');files.push({name:plannedName(item,code),blob:b});}else{if(!pdfResults.includes(item.result)||item.result.name+'.jpg'!==item.name)throw Error('As imagens mudaram. Feche e abra a exportação novamente.');files.push({name:plannedName(item,code),blob:item.result.blob});}}if(!files.length)throw Error('Não existem imagens para salvar.');if(new Set(files.map(x=>x.name)).size!==files.length||files.some(x=>!(x.blob instanceof Blob)||!x.blob.size))throw Error('Há imagens inválidas ou nomes repetidos.');total=files.length;before=articleSnapshot();job={title,path:'',total,completed:0,url:'',status:''};msg('Localizando pasta de destino…');const dest=await destination(title);job.url='https://drive.google.com/drive/folders/'+encodeURIComponent(dest.id);job.path=$('bfDrivePath').textContent;setFolderLink(job.url);const existing=await list(dest.id);const replace=files.map(f=>({file:f,old:one(existing,f.name)}));if(replace.some(x=>x.old&&x.old.mimeType!=='image/jpeg'))throw Error('Existe um arquivo de outro formato com o mesmo nome. Não será substituído.');const conflicts=replace.filter(x=>x.old);if(conflicts.length&&!confirm('Já existem '+conflicts.length+' imagens com a mesma nomenclatura:\n'+conflicts.map(x=>x.file.name).join('\n')+'\nDeseja substituir somente essas imagens? Os demais arquivos permanecerão intactos.'))throw Error('Envio cancelado. Nenhuma imagem substituída.');sending=true;controls();for(const x of replace){msg(`Enviando ${completed+1} de ${total}: ${x.file.name} — você pode continuar trabalhando.`);await upload(dest.id,x.file.name,x.file.blob,x.old);completed++;job.completed=completed;renderTransfer();}msg(`${completed} de ${total} imagens confirmadas no Google Drive. Os demais arquivos foram preservados.`);success=true;showNotification('Imagens salvas no Google Drive!', 'success',5000);}catch(e){msg((completed?`${completed} de ${total} imagens confirmadas. `:'')+(e.message||'Falha no envio.')+(completed?' Confira a pasta; o envio não foi revertido.':''));}finally{busy=false;sending=false;controls();if(success&&full&&completed===total&&canAdvanceArticle(before))advanceArticle();}};
+$('bfDriveSend').onclick=async()=>{if(busy||!valid())return;busy=true;sending=false;job=null;otherWork=false;setFolderLink('');controls();let completed=0,total=0,success=false,before=null;const full=!partial;try{if(frameChangePending||editingBusy||isProcessingPdf||editingPdfResultIndex!==null)throw Error('Conclua a edição antes de exportar.');const title=$('bfDriveArticle').value.trim();if(!title||title==='Artigo'||title.length>240||/[\x00-\x1f]/.test(title))throw Error('Informe o nome correto do artigo.');if(!/^IMG-\d+$/i.test(cleanCode($('filePrefix').value)))throw Error('Preencha o código IMG na nomenclatura antes de exportar.');renamePdfResults();const selectedPortal=$('bfDrivePortal').value;if(exportPlan.some(x=>x.result?.portal&&x.result.portal!==selectedPortal)||selectedPortal!==activePortal){if(!confirm('O portal de destino difere do portal de uma ou mais molduras. Confirma o envio mesmo assim?'))throw Error('Envio cancelado.');}const files=[];const code=cleanCode($('filePrefix').value);for(const item of exportPlan){if(item.cover){if(item.cover!==coverImage)throw Error('A capa mudou. Feche e abra a exportação novamente.');const b=await getCoverBlob(item.cover);if(!b||item.cover!==coverImage)throw Error('Não foi possível preparar a capa. Confira a capa no editor.');files.push({name:plannedName(item,code),blob:b});}else{if(!pdfResults.includes(item.result)||item.result.name+'.jpg'!==item.name)throw Error('As imagens mudaram. Feche e abra a exportação novamente.');files.push({name:plannedName(item,code),blob:item.result.blob});}}if(!files.length)throw Error('Não existem imagens para salvar.');if(new Set(files.map(x=>x.name)).size!==files.length||files.some(x=>!(x.blob instanceof Blob)||!x.blob.size))throw Error('Há imagens inválidas ou nomes repetidos.');total=files.length;before=articleSnapshot();job={title,path:'',total,completed:0,url:'',status:''};msg('Localizando pasta de destino…');const dest=await destination(title);job.url='https://drive.google.com/drive/folders/'+encodeURIComponent(dest.id);job.path=$('bfDrivePath').textContent;setFolderLink(job.url);const existing=await list(dest.id);const replace=files.map(f=>({file:f,old:one(existing,f.name)}));if(replace.some(x=>x.old&&x.old.mimeType!=='image/jpeg'))throw Error('Existe um arquivo de outro formato com o mesmo nome. Não será substituído.');const conflicts=replace.filter(x=>x.old);if(conflicts.length&&!confirm('Já existem '+conflicts.length+' imagens com a mesma nomenclatura:\n'+conflicts.map(x=>x.file.name).join('\n')+'\nDeseja substituir somente essas imagens? Os demais arquivos permanecerão intactos.'))throw Error('Envio cancelado. Nenhuma imagem substituída.');sending=true;controls();autoCopyFolder(job.url,job);for(const x of replace){msg(`Enviando ${completed+1} de ${total}: ${x.file.name} — você pode continuar trabalhando.`);await upload(dest.id,x.file.name,x.file.blob,x.old);completed++;job.completed=completed;renderTransfer();}msg(`${completed} de ${total} imagens confirmadas no Google Drive. Os demais arquivos foram preservados.`);success=true;rememberLastExport({title,url:job.url,count:completed,partial:!full,cover:files.some(f=>/-capa\.jpg$/i.test(f.name))});showNotification('Imagens salvas no Google Drive!', 'success',5000);}catch(e){msg((completed?`${completed} de ${total} imagens confirmadas. `:'')+(e.message||'Falha no envio.')+(completed?' Confira a pasta; o envio não foi revertido.':''));}finally{busy=false;sending=false;controls();if(success&&full&&completed===total&&canAdvanceArticle(before))advanceArticle();}};
 window.openBfDrive=(selection=null)=>{if(dialog.open||authBusy)return;if(busy){if(sending){dialog.showModal();renderTransfer();}return;}if(!coverImage&&!pdfResults.length)return;if(frameChangePending||editingBusy||isProcessingPdf||editingPdfResultIndex!==null){showNotification('Conclua a edição antes de exportar.','error');return;}partial=!!selection;exportPlan=filePlan(selection);if(!exportPlan.length)return;renderPlan();const now=new Date();$('bfDriveArticle').value=getArticleTitle();$('bfDriveYear').value=now.getFullYear();$('bfDriveMonth').value=String(now.getMonth()+1);$('bfDrivePortal').value=activePortal in portals?activePortal:'manualweb';$('bfDriveClient').value=stored();$('bfDriveConfig').hidden=!!stored();setFolderLink('');resetChoice();controls();msg(valid()?'Confira o destino e salve as imagens.':'Conecte a conta Google que tem acesso à pasta.');dialog.showModal();renderTransfer();loadGIS().then(controls).catch(e=>msg(e.message));};
 })();
 </script>
@@ -10452,5 +10484,47 @@ $('bfDocsImportLink').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preve
 })();
 </script>
 
+<style>
+/* V37 — ações de capa, último envio e biblioteca ampliada. */
+#pdfResultsSection > .section-title {flex-wrap:wrap;gap:10px;}
+.bf-results-head-actions {display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;}
+#pdfResultsSection .bf-results-head-actions .action-btn {margin:0;font-size:13px;padding:8px 14px;min-width:0;white-space:nowrap;}
+#pdfResultsSection .bf-results-cover {background:#e4e51b;color:#191e31;font-weight:800;}
+#pdfResultsSection .bf-results-cover:hover {background:#d6d716;}
+.bf-last-export[hidden] {display:none!important;}
+.bf-last-export {background:#fff;border:1px solid #dfe1e7;border-radius:15px;padding:13px;display:flex;flex-direction:column;gap:7px;color:#191e31;min-width:0;box-shadow:0 5px 18px #191e3110;font-size:13px;line-height:1.35;}
+.bf-last-kicker {font-size:11px;letter-spacing:.04em;text-transform:uppercase;font-weight:800;color:#626776;}
+.bf-last-export strong {overflow-wrap:anywhere;font-size:14px;}
+.bf-last-copy-link,.bf-copy-prominent {display:flex;align-items:center;justify-content:center;gap:6px;background:#e4e51b!important;border:1px solid #191e31!important;color:#191e31!important;font:inherit;font-weight:800!important;border-radius:10px;padding:10px 12px;cursor:pointer;min-height:38px;}
+.bf-last-copy-link:hover,.bf-copy-prominent:hover {background:#d6d716!important;}
+.bf-last-export a {display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#191e31;text-decoration:underline;text-underline-offset:2px;}
+.bf-last-count {display:flex;justify-content:space-between;align-items:center;gap:6px;border-top:1px solid #e1e3e9;padding-top:8px;}
+.bf-last-count .batch-action-btn {white-space:nowrap;min-height:30px;padding:5px 8px;font-size:11px;}
+.bf-last-export small {color:#626776;font-size:11px;}
+#bfLastExport {width:260px;max-width:100%;}
+#bfLastExportImport {margin-bottom:14px;}
+#bfLastExportImport .bf-last-copy-link {align-self:flex-start;}
+#bfDriveDialog .bf-drive-final-actions > button {flex:1 1 200px;max-width:none;min-width:0;}
+#bfDriveTransferCopy {order:-1;flex:1 1 100%;}
+@media(min-width:1081px){
+ .side-tools-column:has(#bfLastExport:not([hidden])):not(:has(#floatingSubpanel.visible)):not(:has(#floatingToolbar.visible)) {display:grid;grid-template-columns:max-content max-content;justify-items:center;align-content:start;justify-content:end;gap:12px;}
+ .side-tools-column:has(#bfLastExport:not([hidden])):has(#bfArticleActions:not([hidden])):not(:has(#floatingSubpanel.visible)):not(:has(#floatingToolbar.visible)) {justify-content:start;}
+ .side-tools-column #bfLastExport {grid-column:1/-1;justify-self:center;}
+ .side-tools-column:has(#bfArticleActions[hidden]) .narrow-tools-column {grid-column:1/-1;}
+ .side-tools-column:has(#floatingSubpanel.visible) #bfLastExport,.side-tools-column:has(#floatingToolbar.visible) #bfLastExport {display:none!important;}
+}
+@media(max-width:1080px){
+ .side-tools-column:has(#bfLastExport:not([hidden])) {flex-wrap:wrap;}
+ #bfLastExport {width:min(340px,100%);flex-shrink:0;}
+ .side-tools-column:has(#bfArticleActions:not([hidden])) #bfLastExport {display:none;}
+}
+@media(min-width:851px){
+ #bfCoverStudio {width:min(1880px,99vw);max-width:99vw;}
+ #bfCoverStudio .bfc-layout {grid-template-columns:minmax(200px,calc(245px + min(1880px,99vw) - min(1420px,96vw))) minmax(0,1fr) minmax(175px,215px);}
+ #bfCoverStudio .bfc-library .bfc-grid {grid-template-columns:repeat(auto-fill,minmax(100px,1fr));}
+ #bfCoverStudio #bfStudioBackgrounds {max-height:230px;}
+ #bfCoverStudio #bfStudioPeople {min-height:90px;}
+}
+</style>
 </body>
 </html>
