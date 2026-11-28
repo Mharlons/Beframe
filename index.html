@@ -569,7 +569,7 @@
             font-size: 12px; color: #555; margin-top: 8px;
             word-break: break-all; font-family: monospace;
         }
-        .results-card-actions { display:flex; gap:6px; justify-content:center; margin-top:8px; flex-wrap:nowrap; }
+        .results-card-actions { display:flex; gap:6px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
         .results-btn {
             flex: 1;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -2346,8 +2346,9 @@
                                 <p id="pdfArticleCodeStatus" role="status" aria-live="polite" hidden style="font-size:12px;font-weight:600;line-height:1.5;color:#59627a;margin:4px 0;"></p>
                                 <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#59627a;cursor:pointer;">
                                     <input type="checkbox" id="pdfPreferStock" checked style="accent-color:#667eea;width:15px;height:15px;flex-shrink:0;">
-                                    Priorizar imagens originais da Magnific / Freepik
+                                    Priorizar imagens originais da Magnific / Freepik / Google Drive
                                 </label>
+                                <p id="pdfDriveImportWarning" role="status" hidden style="font-size:12px;color:#a16207;line-height:1.5;margin:6px 0;overflow-wrap:anywhere"></p>
                                 <div class="pdf-progress" id="pdfProgress">
                                     <div class="pdf-progress-bar-track"><div class="pdf-progress-bar-fill" id="pdfProgressFill"></div></div>
                                     <p class="pdf-progress-text" id="pdfProgressText"></p>
@@ -2538,6 +2539,7 @@
                 <button type="button" class="batch-action-btn" id="toggleResultSelection" onclick="toggleBulkResultSelection()">Selecionar várias</button>
                 <button type="button" class="batch-action-btn" id="selectAllResults" hidden onclick="toggleSelectAllResults()">Selecionar todas</button>
                 <button type="button" class="batch-action-btn" id="deleteSelectedResults" hidden onclick="bulkDeleteResults(false)" style="color:#b91c1c;">Excluir selecionadas</button>
+                <button type="button" class="batch-action-btn" id="driveSelectedResults" hidden onclick="openBfDriveSelection()" style="color:#5568d3;">Salvar selecionadas no Drive</button>
                 <button type="button" class="batch-action-btn" onclick="bulkDeleteResults(true)" style="color:#b91c1c;border-color:#fecaca;">Apagar todas</button>
             </div>
             <div id="pdfResultsGrid" style="display:flex; flex-wrap:wrap; gap:18px; justify-content:center;" ondragover="event.preventDefault();" ondrop="if(event.target===this){event.preventDefault(); const fromIdx = pdfResults.findIndex(x => x._uid === _draggedResultUid); if (fromIdx > -1) movePdfResult(fromIdx, pdfResults.length - 1);}"></div>
@@ -5193,7 +5195,20 @@
             return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
         }
 
-        // Links do banco stock no PDF: só importar IDs aceitos pelo módulo Magnific.
+        // Links de imagens no PDF: Magnific/Freepik ou arquivos do Drive.
+        function pdfDriveRef(value) {
+            try {
+                const u = new URL(String(value).trim());
+                if (u.protocol !== 'https:' || u.port || u.username || u.password || u.hostname !== 'drive.google.com') return null;
+                const match = u.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)(?:\/|$)/);
+                const id = match?.[1] || (/^\/(?:open|uc|thumbnail)\/?$/.test(u.pathname) ? u.searchParams.get('id') : null);
+                const key = u.searchParams.get('resourcekey') || '';
+                if (!/^[A-Za-z0-9_-]{10,200}$/.test(id || '') || (key && !/^[A-Za-z0-9_-]{1,200}$/.test(key))) return null;
+                return `drive:${id}:${key}`;
+            } catch { return null; }
+        }
+        const pdfIsDrive = id => typeof id === 'string' && id.startsWith('drive:');
+        const pdfIsOriginal = entry => ['magnific','drive'].includes(entry.stockSource);
         function pdfLinkRect(viewport, rect) {
             const [a,b,c,d] = viewport.convertToViewportRectangle(rect);
             return {x0:Math.min(a,c),x1:Math.max(a,c),y0:Math.min(b,d),y1:Math.max(b,d)};
@@ -5211,7 +5226,7 @@
             return {x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1)};
         }
         function pdfStockLinks(viewport, items, annotations) {
-            const idOf = v=>window.bfPdfStockResourceId?.(v) || null;
+            const idOf = v=>pdfDriveRef(v) || window.bfPdfStockResourceId?.(v) || null;
             const scale=viewport.scale;
             const links=[];
             const lines=[];
@@ -5237,19 +5252,20 @@
                 const r=pdfLinkRect(viewport,ann.rect);
                 const line=lines.find(l=>Math.abs(l.cy-(r.y0+r.y1)/2)<=8*scale&&l.rect.x0<=r.x1&&l.rect.x1>=r.x0);
                 // A anotação clicável pode estar sobre a foto ou em uma legenda.
-                links.push({...r,id,annotation:true,standalone:!!line&&/^\s*(?:(?:fonte|source|imagem|image|foto|photo|link|crédito|credit)\s*:\s*)?(?:https?:\/\/\S+|(?:magnific|freepik)(?:\.com)?|(?:ver|baixar|download)\s+(?:imagem|image|foto|photo))\s*$/i.test(line.text)});
+                links.push({...r,id,annotation:true,standalone:!!line&&/^\s*(?:(?:fonte|source|imagem|image|foto|photo|link|crédito|credit)\s*:\s*)?(?:https?:\/\/\S+|(?:magnific|freepik|google drive|drive)(?:\.com)?|(?:ver|baixar|download)\s+(?:imagem|image|foto|photo))\s*$/i.test(line.text)});
             }
             for(let i=0;i<lines.length;i++){
                 const line=lines[i];
                 for(const match of line.text.matchAll(/https?:\/\/[^\s<>"']+/gi)){
                     let url=match[0].replace(/[),.;\]]+$/,'');let id=idOf(url),rect=line.rect,full=line.text;
                     // URLs longas podem quebrar em duas linhas no PDF.
-                    if(!id&&/https?:\/\/(?:[\w-]+\.)?(?:magnific|freepik)\.com\//i.test(url)&&i+1<lines.length){
+                    if((!id||pdfIsDrive(id))&&/https?:\/\/(?:(?:[\w-]+\.)?(?:magnific|freepik)\.com|drive\.google\.com)\//i.test(url)&&i+1<lines.length){
                         const next=lines[i+1];
                         const tail=next.text.trim();
                         if(next.cy-line.cy<=25*scale&&/^[\w%/?=&._#~-]+$/.test(tail)){
-                            const joined=url+tail;id=idOf(joined);
-                            if(id){rect=pdfUnion(rect,next.rect);full=line.text+tail;}
+                            const joined=url+tail;
+                            const combined=idOf(joined);
+                            if(combined && (!id || (pdfIsDrive(id) && /^[/?&=#]/.test(tail)))){id=combined;rect=pdfUnion(rect,next.rect);full=line.text+tail;}
                         }
                     }
                     if(!id)continue;
@@ -5281,7 +5297,7 @@
                 }
                 choices.sort((a,b)=>a.score-b.score);
                 if(choices.length&&(!choices[1]||choices[1].score-choices[0].score>5))ranked.push({link,...choices[0]});
-                else if(!choices.length&&link.standalone)link.linkOnly=true;
+                else if(!choices.length&&(link.standalone||pdfIsDrive(link.id)))link.linkOnly=true;
             }
             ranked.sort((a,b)=>a.score-b.score);
             const chosen=new Map();
@@ -5510,14 +5526,14 @@
                 if (!images.has(entry)) images.set(entry,loadImageFromDataUrl(entry.dataUrl).catch(()=>null));
                 return images.get(entry);
             }
-            const orphanLinks=pdfFlatImages.filter(e=>e.linkOnly&&e.stockSource==='magnific');
+            const orphanLinks=pdfFlatImages.filter(e=>e.linkOnly&&pdfIsOriginal(e));
             for(const stock of orphanLinks){
                 if(!pdfFlatImages.includes(stock))continue;
                 const original=await get(stock);
                 if(!original)continue;
                 const candidates=[];
                 for(const embedded of pdfFlatImages){
-                    if(embedded===stock||embedded.pageNum!==stock.pageNum||embedded.linkOnly||embedded.stockSource==='magnific'||!embedded.dataUrl)continue;
+                    if(embedded===stock||embedded.pageNum!==stock.pageNum||embedded.linkOnly||pdfIsOriginal(embedded)||!embedded.dataUrl)continue;
                     const image=await get(embedded);
                     if(!image)continue;
                     try{
@@ -5539,15 +5555,16 @@
                 const entry=candidates[0].embedded;
                 entry.dataUrl=stock.dataUrl;
                 entry.stockId=stock.stockId;
-                entry.stockSource='magnific';
+                entry.stockSource=stock.stockSource;
                 entry.stockError=null;
                 removePdfGroupingImage(pdfFlatImages.indexOf(stock));
             }
         }
         function updatePdfGroupingSummary(){
             const stockOk=pdfFlatImages.filter(x=>x.stockSource==='magnific').length;
+            const driveOk=pdfFlatImages.filter(x=>x.stockSource==='drive').length;
             const stockFallback=pdfFlatImages.filter(x=>x.stockSource==='fallback').length;
-            const summary=[stockOk?`${stockOk} da Magnific`:'',stockFallback?`${stockFallback} mantida(s) do PDF`:'',pdfMissingStockCount?`${pdfMissingStockCount} link(s) sem imagem disponível`:''].filter(Boolean).join(' · ');
+            const summary=[stockOk?`${stockOk} da Magnific`:'',driveOk?`${driveOk} do Google Drive`:'',stockFallback?`${stockFallback} mantida(s) do PDF`:'',pdfMissingStockCount?`${pdfMissingStockCount} link(s) sem imagem disponível`:''].filter(Boolean).join(' · ');
             setPdfProgress(100,`${pdfFlatImages.length} imagem(ns) encontradas${summary?' · '+summary:''}. ${pdfFlatImages.length?'Confira o agrupamento abaixo.':'Nenhuma imagem selecionada para montar.'}`);
             const btn=document.getElementById('pdfConfirmGroupingBtn');
             btn.disabled=!pdfFlatImages.length;
@@ -5609,6 +5626,7 @@
             document.getElementById('pdfUploadBox').classList.add('has-file');
             document.getElementById('pdfUploadTitle').textContent = 'Processando PDF...';
             setPdfArticleCodeStatus();
+            document.getElementById('pdfDriveImportWarning').hidden=true;
             document.getElementById('pdfResultsSection').style.display = 'none';
             document.getElementById('pdfGroupingSection').style.display = 'none';
 
@@ -5649,21 +5667,30 @@
                 if(preferStock){
                     const cache=new Map();
                     const linked=pdfFlatImages.filter(x=>x.stockId);
-                    let stopReason='';
+                    let stopReason='', driveStop='';
+                    const driveCount=linked.filter(x=>pdfIsDrive(x.stockId)).length;
+                    if(driveCount){
+                        setPdfProgress(56,`Google Drive: ${driveCount} link(s) encontrado(s).`);
+                        try { if(!await window.bfPdfDriveAuthorize()) driveStop='Google Drive: conta não autorizada ou sessão indisponível.'; }
+                        catch(e){driveStop=String(e.message||e);}
+                    }
+                    const driveErrors=[];
                     for(let i=0;i<linked.length;i++){
                         const entry=linked[i];
-                        setPdfProgress(58+Math.round(i/Math.max(1,linked.length)*40),`Buscando originais na Magnific: ${i+1} de ${linked.length}…`);
+                        const isDrive=pdfIsDrive(entry.stockId);
+                        setPdfProgress(58+Math.round(i/Math.max(1,linked.length)*40),`Buscando original ${i+1} de ${linked.length} · ${isDrive?'Google Drive':'Magnific'}…`);
                         try{
                             if(!cache.has(entry.stockId)){
-                                if(stopReason)throw Error(stopReason);
-                                // Reutiliza a mesma imagem dentro deste PDF, sem novo download da API.
-                                cache.set(entry.stockId,window.bfPdfStockDownload(entry.stockId));
+                                if(isDrive ? driveStop : stopReason)throw Error(isDrive ? driveStop : stopReason);
+                                // Reutiliza a mesma imagem dentro deste PDF.
+                                cache.set(entry.stockId,isDrive?window.bfPdfDriveDownload(entry.stockId):window.bfPdfStockDownload(entry.stockId));
                             }
                             entry.dataUrl=await cache.get(entry.stockId);
-                            entry.stockSource='magnific';stockOk++;
+                            entry.stockSource=isDrive?'drive':'magnific';stockOk++;
                         }catch(e){
                             entry.stockError=String(e.message||e).slice(0,250);
-                            if(/HTTP (401|402|403|429)|Código de acesso|Configure os secrets|Rota não encontrada/i.test(entry.stockError))stopReason=entry.stockError;
+                            if(isDrive){driveErrors.push(entry.stockError);if(/HTTP 401|sessão expirada/i.test(entry.stockError))driveStop=entry.stockError;}
+                            else if(/HTTP (401|402|403|429)|Código de acesso|Configure os secrets|Rota não encontrada/i.test(entry.stockError))stopReason=entry.stockError;
                             if(entry.dataUrl){entry.stockSource='fallback';stockFallback++;}else stockMissing++;
                         }
                     }
@@ -5673,10 +5700,16 @@
                     }
                     setPdfProgress(98,'Conferindo imagens duplicadas…');
                     await mergePdfStockDuplicates();
+                    if(driveErrors.length){
+                        const detail=[...new Set(driveErrors)].join(' · ');
+                        const warn=document.getElementById('pdfDriveImportWarning');
+                        warn.textContent=`Google Drive: ${driveErrors.length} link(s) não importado(s). ${detail}`;
+                        warn.hidden=false;
+                    }
                 }
                 pdfMissingStockCount=stockMissing;
                 if (pdfFlatImages.length === 0) {
-                    showNotification(stockMissing ? 'Não foi possível baixar as imagens dos links da Magnific.' : 'Nenhuma imagem foi encontrada no PDF.', 'warning');
+                    showNotification(stockMissing ? 'Não foi possível baixar as imagens dos links do PDF.' : 'Nenhuma imagem foi encontrada no PDF.', 'warning');
                     document.getElementById('pdfProgress').style.display = 'none';
                     return;
                 }
@@ -5777,11 +5810,11 @@
                 pageLabel.style.cssText = 'font-size:10px; color:#999; margin-top:4px;';
                 pageLabel.innerHTML = `pág. ${imgObj.pageNum}${splitN > 1 ? ` · ${splitN}${ICON('scissors', 10)}` : ''}`;
                 card.appendChild(pageLabel);
-                if(imgObj.stockSource==='magnific'||imgObj.stockSource==='fallback'){
+                if(pdfIsOriginal(imgObj)||imgObj.stockSource==='fallback'){
                     const source=document.createElement('p');
-                    source.style.cssText='font-size:10px;font-weight:700;margin-top:3px;color:'+(imgObj.stockSource==='magnific'?'#5568d3':'#946117');
-                    source.textContent=imgObj.stockSource==='magnific'?'Magnific':'PDF (alternativa)';
-                    source.title=imgObj.stockSource==='magnific'?'Original stock · ID '+imgObj.stockId:imgObj.stockError||'';
+                    source.style.cssText='font-size:10px;font-weight:700;margin-top:3px;color:'+(pdfIsOriginal(imgObj)?'#5568d3':'#946117');
+                    source.textContent=imgObj.stockSource==='drive'?'Google Drive':imgObj.stockSource==='magnific'?'Magnific':'PDF (alternativa)';
+                    source.title=pdfIsOriginal(imgObj)?'Imagem original baixada':imgObj.stockError||'';
                     card.appendChild(source);
                 }
 
@@ -6167,6 +6200,15 @@
             name.dataset.coverName = 'true';
             name.textContent = getCoverFileName() + '.jpg';
             card.appendChild(name);
+            if (selectingResults) {
+                const label = document.createElement('label');
+                label.style.cssText = 'display:flex;justify-content:center;align-items:center;gap:6px;margin:8px 0;cursor:pointer;';
+                const checkbox = document.createElement('input'); checkbox.type = 'checkbox';
+                checkbox.checked = selectedCover === coverImage;
+                checkbox.setAttribute('aria-label','Selecionar capa para envio ao Drive');
+                checkbox.onchange = () => { selectedCover = checkbox.checked ? coverImage : null; updateBulkResultActions(); };
+                label.append(checkbox, 'Selecionar capa (Drive)'); card.appendChild(label);
+            }
 
             const actions = document.createElement('div');
             actions.className = 'results-card-actions';
@@ -6184,6 +6226,7 @@
             dlBtn.innerHTML = `${ICON('download', 14)}<span>Baixar</span>`;
             dlBtn.onclick = () => downloadCover();
             actions.appendChild(dlBtn);
+            actions.appendChild(driveResultButton(() => window.openBfDrive({cover:true,bodies:[]})));
 
             card.appendChild(actions);
             return card;
@@ -6198,35 +6241,58 @@
 
         let selectingResults = false;
         const selectedResults = new Set();
+        let selectedCover = null;
+        function openBfDriveSelection() {
+            window.openBfDrive({cover: !!coverImage && selectedCover === coverImage, bodies: pdfResults.filter(r => selectedResults.has(r))});
+        }
+        function driveResultButton(callback) {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'image-slot-btn results-btn';
+            b.title = 'Salvar somente esta imagem no Google Drive';
+            b.innerHTML = `${ICON('folder', 14)}<span>Drive</span>`;
+            b.onclick = callback;
+            return b;
+        }
 
         function updateBulkResultActions() {
             for (const result of selectedResults) if (!pdfResults.includes(result)) selectedResults.delete(result);
-            if (!pdfResults.length) selectingResults = false;
+            if (selectedCover !== coverImage) selectedCover = null;
+            if (!pdfResults.length && !coverImage) selectingResults = false;
+            const count = selectedResults.size + (selectedCover ? 1 : 0);
+            const total = pdfResults.length + (coverImage ? 1 : 0);
             document.getElementById('regroupResultsButton').hidden = !hasRegroupableImages();
-            document.getElementById('bulkResultsActions').style.display = pdfResults.length ? 'flex' : 'none';
+            document.getElementById('bulkResultsActions').style.display = total ? 'flex' : 'none';
             const toggle = document.getElementById('toggleResultSelection');
             toggle.textContent = selectingResults ? 'Cancelar seleção' : 'Selecionar várias';
             toggle.setAttribute('aria-pressed', String(selectingResults));
             const selectAll = document.getElementById('selectAllResults');
             selectAll.hidden = !selectingResults;
-            selectAll.textContent = selectedResults.size === pdfResults.length ? 'Desmarcar todas' : 'Selecionar todas';
+            selectAll.textContent = count === total ? 'Desmarcar todas' : 'Selecionar todas';
             const deleteButton = document.getElementById('deleteSelectedResults');
             deleteButton.hidden = !selectingResults;
             deleteButton.disabled = !selectedResults.size;
             deleteButton.textContent = selectedResults.size ? `Excluir selecionadas (${selectedResults.size})` : 'Excluir selecionadas';
+            const driveButton = document.getElementById('driveSelectedResults');
+            driveButton.hidden = !selectingResults;
+            driveButton.disabled = !count;
+            driveButton.textContent = count ? `Salvar selecionadas no Drive (${count})` : 'Salvar selecionadas no Drive';
         }
 
         function toggleBulkResultSelection() {
             if (editingBusy || isProcessingPdf) return;
             selectingResults = !selectingResults;
+            selectedCover = null;
             selectedResults.clear();
             renderPdfResultsGrid();
         }
 
         function toggleSelectAllResults() {
             if (!selectingResults || editingBusy || frameChangePending || isProcessingPdf) return;
-            if (selectedResults.size === pdfResults.length) selectedResults.clear();
-            else pdfResults.forEach(result => selectedResults.add(result));
+            if (selectedResults.size === pdfResults.length && (!coverImage || selectedCover === coverImage)) {
+                selectedResults.clear(); selectedCover = null;
+            } else {
+                pdfResults.forEach(result => selectedResults.add(result)); selectedCover = coverImage;
+            }
             renderPdfResultsGrid();
             document.getElementById('selectAllResults').focus();
         }
@@ -6239,6 +6305,7 @@
             const remove = new Set(targets);
             pdfResults = pdfResults.filter(r => !remove.has(r));
             selectingResults = false;
+            selectedCover = null;
             selectedResults.clear();
             renderPdfResultsGrid();
         }
@@ -6271,7 +6338,7 @@
                 card.className = 'results-card card-enter';
                 card.dataset.uid = r._uid;
                 card.draggable = !selectingResults;
-                card.title = selectingResults ? 'Marque para excluir' : 'Arraste para reordenar';
+                card.title = selectingResults ? 'Marque para excluir ou salvar no Drive' : 'Arraste para reordenar';
                 card.addEventListener('animationend', () => card.classList.remove('card-enter'), { once: true });
 
                 card.addEventListener('dragstart', (e) => {
@@ -6386,6 +6453,7 @@
                 delBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg><span>Excluir</span>';
                 delBtn.onclick = () => { const i = pdfResults.indexOf(r); if (i < 0 || editingBusy || frameChangePending || isProcessingPdf) return; pdfResults.splice(i, 1); renderPdfResultsGrid(); };
                 actions.appendChild(delBtn);
+                actions.appendChild(driveResultButton(() => window.openBfDrive({cover:false,bodies:[r]})));
 
                 card.appendChild(actions);
 
@@ -7104,6 +7172,7 @@
         function resetAll() {
             if (editingBusy || frameChangePending) return;
             selectingResults = false;
+            selectedCover = null;
             selectedResults.clear();
             frameCount = 1;
             frames = [];
@@ -8585,6 +8654,7 @@
                 }
                 pdfResults = next;
                 selectingResults = false;
+                selectedCover = null;
                 selectedResults.clear();
                 regroupDialog.close();
                 renderPdfResultsGrid();
@@ -9227,8 +9297,10 @@
 <style>
 #bfDriveDialog{position:fixed;inset:0;margin:auto;width:min(570px,94vw);height:fit-content;max-height:90vh;max-height:90dvh;overflow:auto;border:0;border-radius:20px;padding:26px;color:#191e31;box-shadow:0 18px 70px #0004;font-family:inherit}
 #bfDriveDialog::backdrop{background:#191e3170}#bfDriveDialog label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}#bfDriveDialog input,#bfDriveDialog select{width:100%;padding:10px;border:1px solid #dce2ff;border-radius:9px;font:inherit;min-width:0}#bfDriveDialog button{font:inherit}#bfDriveDialog [hidden]{display:none!important}#bfDriveDialog .bf-drive-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}#bfDriveDialog .bf-drive-note{font-size:12px;line-height:1.5;color:#535d78}#bfDriveStatus{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f4ff;padding:12px;border-radius:10px;font-size:13px;line-height:1.5;margin-top:14px}#bfDriveDialog a{color:#5568d3;overflow-wrap:anywhere}
+#bfDriveTransfer{position:fixed;bottom:18px;left:18px;width:min(385px,calc(100vw - 36px));z-index:9000;background:white;color:#191e31;border:2px solid #dce2ff;border-radius:16px;padding:15px;box-shadow:0 8px 32px #191e3130;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+#bfDriveTransfer[hidden],#bfDriveTransfer [hidden]{display:none!important}#bfDriveTransfer .bf-drive-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:9px}#bfDriveTransferStatus{margin-top:5px;white-space:pre-wrap;max-height:120px;overflow:auto}#bfDriveTransfer progress{width:100%;height:8px;accent-color:#667eea;margin-top:8px}#bfDriveTransfer a{color:#5568d3}#bfDriveTransferTitle{font-size:12px;color:#535d78;margin-top:5px}
 </style>
-<dialog id="bfDriveDialog" aria-labelledby="bfDriveTitle">
+<dialog id="bfDriveDialog" closedby="none" aria-labelledby="bfDriveTitle">
  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2 id="bfDriveTitle" style="font-size:22px">Salvar no Google Drive</h2><button class="batch-action-btn" id="bfDriveClose" type="button" aria-label="Fechar">✕</button></div>
  <p class="bf-drive-note">Envie a capa e as imagens de corpo individualmente, sem ZIP, para Artes dos Portais.</p>
  <div id="bfDriveConfig">
@@ -9241,10 +9313,23 @@
  <label for="bfDrivePortal">Portal</label><select id="bfDrivePortal"></select>
  <div id="bfDriveChoose" hidden><label for="bfDriveFolderChoice">Selecione a pasta real do portal no Drive</label><select id="bfDriveFolderChoice"></select></div>
  <div id="bfDrivePath" style="margin-top:12px;font-size:13px;color:#5568d3;overflow-wrap:anywhere"></div>
+ <div id="bfDriveFileBox" style="margin-top:14px;padding:12px;border:1px solid #dce2ff;border-radius:10px">
+  <strong id="bfDriveFileSummary" style="font-size:13px"></strong>
+  <p class="bf-drive-note" id="bfDriveFileHint"></p>
+  <div id="bfDriveFileList" style="max-height:180px;overflow:auto"></div>
+ </div>
  <div class="bf-drive-row"><button class="action-btn" id="bfDriveSend" type="button" disabled style="background:#667eea;color:white;margin:0">Salvar imagens no Drive</button></div>
  <div id="bfDriveStatus" role="status" aria-live="polite">Conecte a conta que tem acesso à pasta.</div>
- <a id="bfDriveLink" target="_blank" rel="noopener noreferrer" hidden>Abrir pasta no Google Drive ↗</a>
+ <div class="bf-drive-row"><a id="bfDriveLink" target="_blank" rel="noopener noreferrer" hidden>Abrir pasta no Google Drive ↗</a><button class="batch-action-btn" id="bfDriveCopy" type="button" hidden>Copiar link da pasta</button><button class="batch-action-btn" id="bfDriveMinimize" type="button" hidden>Continuar trabalhando</button></div>
 </dialog>
+<dialog id="bfDriveImportAuth" aria-labelledby="bfDriveImportTitle" style="position:fixed;inset:0;margin:auto;width:min(450px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:24px;border:0;border-radius:18px;color:#191e31;font-family:inherit;box-shadow:0 20px 80px #191e3150;">
+ <h2 id="bfDriveImportTitle" style="font-size:20px;margin-bottom:10px">Imagens do Google Drive</h2>
+ <p style="font-size:14px;line-height:1.5;margin-bottom:14px">Encontramos links de imagens no PDF. Conecte sua conta Google para baixar os arquivos originais aos quais você tem acesso.</p>
+ <p id="bfDriveImportStatus" role="status" style="font-size:12px;line-height:1.4;color:#59627a;margin-bottom:12px"></p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="batch-action-btn" id="bfDriveImportConnect" disabled style="background:#667eea;color:white">Conectar conta Google</button><button type="button" class="batch-action-btn" id="bfDriveImportSkip">Continuar sem Drive</button></div>
+</dialog>
+<style>#bfDriveImportAuth::backdrop{background:rgba(25,30,49,.45)}</style>
+<aside id="bfDriveTransfer" hidden aria-label="Envio ao Google Drive"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong>Google Drive</strong><button class="batch-action-btn" id="bfDriveTransferDismiss" type="button" hidden aria-label="Dispensar aviso">✕</button></div><div id="bfDriveTransferTitle"></div><progress id="bfDriveTransferProgress" max="1" value="0" aria-label="Progresso do envio"></progress><div id="bfDriveTransferStatus" role="status" aria-live="polite"></div><div class="bf-drive-row"><button class="batch-action-btn" id="bfDriveTransferDetails" type="button">Ver envio</button><button class="batch-action-btn" id="bfDriveTransferCopy" type="button" hidden>Copiar link da pasta</button><a id="bfDriveTransferLink" target="_blank" rel="noopener noreferrer" hidden>Abrir pasta ↗</a></div></aside>
 <script>
 (()=>{
 'use strict';
@@ -9260,7 +9345,51 @@ const $=id=>document.getElementById(id), dialog=$('bfDriveDialog');
 const months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const portals={manualweb:['Manual','Manual da Web','ManualWeb'],embarkei:['Embarkei'],bemotors:['BeMotors'],credhelper:['CredHelper'],guiadin:['Guiadin'],insiderbits:['Insider','Insider Bits','InsiderBits'],stonkstutors:['Stonks','Stonkstutors'],syne:['Syne'],tuguiasocial:['TuGuiaSocial','Tu Guia Social'],tutorsya:['TutorsYa'],yacuenta:['YaCuenta'],cursya:['Cursya'],carreiraemcurso:['CarreiraEmCurso','Carreira em Curso'],pasofacil:['Paso Fácil','Paso Facil']};
 let token='',expires=0,account='',busy=false,authBusy=false,authClient='',driveId='',choiceKey='',loadPromise=null;
-const msg=t=>$('bfDriveStatus').textContent=t;
+let exportPlan=[],partial=false,sending=false,job=null;
+function renderTransfer(){
+ const panel=$('bfDriveTransfer');panel.hidden=!job||dialog.open;
+ if(!job)return;
+ $('bfDriveTransferTitle').textContent=job.path||job.title;
+ $('bfDriveTransferStatus').textContent=job.status;
+ const progress=$('bfDriveTransferProgress');progress.max=job.total||1;progress.value=job.completed;
+ $('bfDriveTransferDismiss').hidden=busy;$('bfDriveTransferDetails').hidden=!busy;
+ $('bfDriveTransferCopy').hidden=!job.url;$('bfDriveTransferLink').hidden=!job.url;
+ if(job.url)$('bfDriveTransferLink').href=job.url;
+}
+function setFolderLink(url){const link=$('bfDriveLink');link.hidden=!url;$('bfDriveCopy').hidden=!url;if(url)link.href=url;else link.removeAttribute('href');}
+async function copyFolder(url,button){if(!url)return;try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);else throw Error('Clipboard unavailable');}catch{const el=document.createElement('textarea');el.value=url;el.style.cssText='position:fixed;left:0;top:0;opacity:0;';(dialog.open?dialog:document.body).append(el);el.select();let ok=false;try{ok=document.execCommand('copy');}catch{}el.remove();if(!ok){window.prompt('Copie o link da pasta:',url);return;}}const original='Copiar link da pasta';button.textContent='Link copiado!';setTimeout(()=>{button.textContent=original;},1800);}
+$('bfDriveCopy').onclick=()=>copyFolder($('bfDriveLink').getAttribute('href'),$('bfDriveCopy'));
+$('bfDriveTransferCopy').onclick=()=>copyFolder(job?.url,$('bfDriveTransferCopy'));
+$('bfDriveTransferDismiss').onclick=()=>{if(!busy){job=null;renderTransfer();}};
+$('bfDriveTransferDetails').onclick=()=>{if(busy&&sending&&!dialog.open){dialog.showModal();renderTransfer();}};
+window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue='';}});
+function filePlan(selection){
+    renamePdfResults();
+    const rows=[];
+    if(coverImage&&(!selection||selection.cover)) rows.push({cover:coverImage,name:getCoverFileName()+'.jpg'});
+    for(const r of pdfResults) if(!selection||selection.bodies.includes(r)) rows.push({result:r,name:r.name+'.jpg'});
+    return rows;
+}
+function renderPlan(){
+    const list=$('bfDriveFileList');list.replaceChildren();
+    $('bfDriveFileSummary').textContent=`${exportPlan.length} ${exportPlan.length===1?'imagem':'imagens'} para enviar`;
+    $('bfDriveFileHint').textContent=partial?'Somente os arquivos abaixo serão enviados. Se estiver substituindo uma imagem de corpo, ajuste o número de destino se necessário.':'A capa e todas as imagens de corpo serão enviadas. Os demais arquivos do Drive não serão apagados.';
+    for(const item of exportPlan){
+        const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #e0e7ff;font-size:12px;';
+        const text=document.createElement('span');text.style.cssText='flex:1;overflow-wrap:anywhere';text.textContent=item.name;row.append(text);
+        if(partial&&item.result){
+            const input=document.createElement('input');input.type='text';input.inputMode='numeric';input.maxLength=6;input.value=item.name.match(/-(\d+)\.jpg$/)?.[1]||'';input.style.cssText='width:68px;text-align:center';input.title='Número de destino';input.setAttribute('aria-label','Número de destino para '+item.name);item.numberInput=input;row.append(input);
+        }
+        list.append(row);
+    }
+}
+function plannedName(item,code){
+    if(!item.numberInput)return item.name;
+    const raw=item.numberInput.value.trim();
+    if(!/^\d{1,6}$/.test(raw)||Number(raw)<1)throw Error('Informe um número de destino válido para '+item.name+'.');
+    return '#'+code+'-'+String(Number(raw)).padStart(2,'0')+'.jpg';
+}
+const msg=t=>{$('bfDriveStatus').textContent=t;if(busy&&job){job.status=t;renderTransfer();}};
 const stored=()=>{try{return localStorage.getItem(KEY)||DEFAULT_CLIENT;}catch{return DEFAULT_CLIENT;}};
 const remember=v=>{try{localStorage.setItem(KEY,v);}catch{}};
 const valid=()=>!!token&&Date.now()<expires;
@@ -9271,7 +9400,7 @@ months.forEach((m,i)=>opt($('bfDriveMonth'),String(i+1),m));
 Object.entries(portals).forEach(([k,n])=>opt($('bfDrivePortal'),k,n[0]));
 function dateParts(){const year=String($('bfDriveYear').value),i=Number($('bfDriveMonth').value)-1;if(!/^20\d\d$/.test(year)||i<0||i>11)throw Error('Selecione um ano e mês válidos.');return {year,yy:year.slice(-2),month:`${String(i+1).padStart(2,'0')} - ${months[i]}`};}
 function pathPreview(){try{const {year,yy,month}=dateParts();const p=portals[$('bfDrivePortal').value][0];const select=$('bfDriveFolderChoice');const real=!$('bfDriveChoose').hidden&&select.value?select.selectedOptions[0].textContent:p+'_'+yy;$('bfDrivePath').textContent=`Artes dos Portais / ${year} / ${real} / ${month} / ${$('bfDriveArticle').value.trim()}`;}catch(e){$('bfDrivePath').textContent=e.message;}}
-function controls(){const connected=valid();$('bfDriveConnect').disabled=busy||authBusy||!window.google?.accounts?.oauth2;$('bfDriveConnect').textContent=connected?'Trocar conta Google':'Conectar conta Google';$('bfDriveDisconnect').hidden=!connected;$('bfDriveDisconnect').disabled=busy||authBusy;$('bfDriveChangeClient').hidden=!$('bfDriveConfig').hidden;$('bfDriveChangeClient').disabled=busy||authBusy;$('bfDriveClose').disabled=busy||authBusy;$('bfDriveSend').disabled=busy||authBusy||!connected;for(const id of ['bfDriveArticle','bfDriveYear','bfDriveMonth','bfDrivePortal','bfDriveFolderChoice','bfDriveClient'])$(id).disabled=busy||authBusy;$('bfDriveAccount').textContent=connected?'Conta autorizada: '+(account||'Google'):'Não conectado.';}
+function controls(){const connected=valid();$('bfDriveConnect').disabled=busy||authBusy||!window.google?.accounts?.oauth2;$('bfDriveConnect').textContent=connected?'Trocar conta Google':'Conectar conta Google';$('bfDriveDisconnect').hidden=!connected;$('bfDriveDisconnect').disabled=busy||authBusy;$('bfDriveChangeClient').hidden=!$('bfDriveConfig').hidden;$('bfDriveChangeClient').disabled=busy||authBusy;$('bfDriveClose').disabled=(busy&&!sending)||authBusy;$('bfDriveMinimize').hidden=!sending;$('bfDriveSend').disabled=busy||authBusy||!connected;for(const id of ['bfDriveArticle','bfDriveYear','bfDriveMonth','bfDrivePortal','bfDriveFolderChoice','bfDriveClient'])$(id).disabled=busy||authBusy;$('bfDriveAccount').textContent=connected?'Conta autorizada: '+(account||'Google'):'Não conectado.';for(const el of $('bfDriveFileList').querySelectorAll('input'))el.disabled=busy||authBusy;dialog.setAttribute('aria-busy',String(busy||authBusy));renderTransfer();}
 function loadGIS(){if(window.google?.accounts?.oauth2)return Promise.resolve();if(loadPromise)return loadPromise;loadPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>window.google?.accounts?.oauth2?resolve():reject(Error('Biblioteca do Google indisponível.'));s.onerror=()=>{s.remove();reject(Error('Não foi possível carregar a autenticação Google.'));};document.head.append(s);}).catch(e=>{loadPromise=null;throw e;});return loadPromise;}
 async function googleCall(url,options={}){if(!valid())throw Error('Sessão Google expirada. Conecte novamente.');const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),120000);try{const response=await fetch(url,{...options,signal:controller.signal,headers:{...options.headers,Authorization:'Bearer '+token}});const data=await response.json().catch(()=>({}));if(!response.ok){if(response.status===401){token='';expires=0;}throw Error(`Google Drive HTTP ${response.status}: ${data.error?.message||response.statusText||'solicitação recusada'}`);}return data;}catch(e){if(e.name==='AbortError')throw Error('Tempo limite excedido. Confira a pasta antes de tentar novamente.');throw e;}finally{clearTimeout(timer);}}
 function api(path,params={},options={}){return googleCall(API+path+'?'+new URLSearchParams({supportsAllDrives:'true',...params}),options);}
@@ -9283,13 +9412,80 @@ async function destination(article){const root=await api('/files/'+ROOT,{fields:
 async function upload(parent,name,blob,existing){const boundary='beframe_'+crypto.randomUUID().replace(/-/g,'');const meta=existing?{name}:{name,parents:[parent],mimeType:'image/jpeg'};const body=new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: image/jpeg\r\n\r\n`,blob,`\r\n--${boundary}--\r\n`]);const url=UPLOAD+'/files'+(existing?'/'+encodeURIComponent(existing.id):'')+'?'+new URLSearchParams({uploadType:'multipart',supportsAllDrives:'true',fields:'id,name,size'});const result=await googleCall(url,{method:existing?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});if(!result.id||result.name!==name||(result.size!=null&&Number(result.size)!==blob.size))throw Error('O Drive não confirmou o arquivo '+name+'. Confira a pasta.');return result;}
 function disconnect(revoke=true){const old=token;token='';expires=0;account='';authClient='';if(revoke&&old&&window.google?.accounts?.oauth2)try{google.accounts.oauth2.revoke(old,()=>{});}catch{}controls();}
 $('bfDriveConnect').onclick=()=>{const id=$('bfDriveClient').value.trim();if(!/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(id)){msg('Informe o ID do cliente OAuth de aplicativo da Web.');$('bfDriveConfig').hidden=false;return;}if(!window.google?.accounts?.oauth2){msg('Autenticação Google ainda não carregada.');return;}const hadAccount=valid();disconnect(false);remember(id);authBusy=true;controls();msg('Autorize o acesso na janela do Google.');try{const client=google.accounts.oauth2.initTokenClient({client_id:id,scope:SCOPE,include_granted_scopes:false,callback:async response=>{try{if(response.error)throw Error(response.error_description||response.error);if(!response.access_token||!google.accounts.oauth2.hasGrantedAllScopes(response,SCOPE))throw Error('A permissão de Drive não foi concedida.');token=response.access_token;expires=Date.now()+Math.max(0,Number(response.expires_in||3600)-60)*1000;authClient=id;const data=await googleCall(API+'/about?fields=user(displayName,emailAddress)');account=data.user?.emailAddress||data.user?.displayName||'';await api('/files/'+ROOT,{fields:'id,name'});$('bfDriveConfig').hidden=true;msg('Conta conectada. Confira o artigo, portal, ano e mês e salve as imagens.');}catch(e){disconnect(false);msg(e.message);}finally{authBusy=false;controls();}},error_callback:e=>{authBusy=false;msg('Autenticação não concluída: '+(e.type||'janela fechada'));controls();}});client.requestAccessToken({prompt:hadAccount?'select_account':''});}catch(e){authBusy=false;controls();msg(e.message);}};
+// Importação de arquivos do PDF: reutiliza a sessão do exportador sem expor o token.
+window.bfPdfDriveAuthorize=async()=>{
+ if(valid())return true;
+ if(busy||authBusy)throw Error('Google Drive: aguarde o envio ou a autorização atual e tente novamente.');
+ const d=$('bfDriveImportAuth'), connect=$('bfDriveImportConnect'), skip=$('bfDriveImportSkip'), status=$('bfDriveImportStatus');
+ return new Promise(resolve=>{
+  let finished=false, loading=false;
+  const finish=ok=>{if(finished)return;finished=true;connect.onclick=null;skip.onclick=null;d.oncancel=null;if(d.open)d.close();resolve(ok);};
+  const fail=e=>{loading=false;authBusy=false;connect.disabled=false;skip.disabled=false;status.textContent='Não foi possível conectar: '+String(e?.message||e?.type||e||'autorização recusada');controls();};
+  connect.disabled=true;skip.disabled=false;status.textContent='Carregando autenticação…';
+  skip.onclick=()=>{if(!loading)finish(false);};
+  d.oncancel=e=>{e.preventDefault();if(!loading)finish(false);};
+  connect.onclick=()=>{
+   if(finished||loading)return;
+   loading=true;authBusy=true;connect.disabled=true;skip.disabled=true;status.textContent='Autorize na janela do Google.';controls();
+   try{
+    const id=stored();
+    if(!/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(id))throw Error('Cliente OAuth inválido.');
+    const client=google.accounts.oauth2.initTokenClient({client_id:id,scope:SCOPE,include_granted_scopes:false,callback:async r=>{
+     try{
+      if(r.error||!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))throw Error(r.error_description||r.error||'Permissão não concedida.');
+      token=r.access_token;expires=Date.now()+Math.max(0,Number(r.expires_in||3600)-60)*1000;authClient=id;
+      const data=await googleCall(API+'/about?fields=user(displayName,emailAddress)');account=data.user?.emailAddress||data.user?.displayName||'';
+      authBusy=false;loading=false;controls();finish(true);
+     }catch(e){disconnect(false);fail(e);}
+    },error_callback:fail});
+    client.requestAccessToken({prompt:'select_account'});
+   }catch(e){fail(e);}
+  };
+  d.showModal();loadGIS().then(()=>{if(!finished){connect.disabled=false;status.textContent='Selecione a conta com acesso às imagens.';}}).catch(e=>{if(!finished){status.textContent=e.message;}});
+ });
+};
+window.bfPdfDriveDownload=async ref=>{
+ if(!valid())throw Error('Google Drive: sessão expirada.');
+ const m=/^drive:([A-Za-z0-9_-]{10,200}):([A-Za-z0-9_-]{0,200})$/.exec(ref);
+ if(!m)throw Error('Link de imagem do Drive inválido.');
+ const [,id,key]=m, headers=key?{'X-Goog-Drive-Resource-Keys':id+'/'+key}:{};
+ const path='/files/'+encodeURIComponent(id);
+ const meta=await api(path,{fields:'id,name,mimeType,size,capabilities(canDownload)'},{headers});
+ const allowed=['image/jpeg','image/png','image/webp','image/gif','image/avif','image/bmp'];
+ if(!allowed.includes(meta.mimeType))throw Error('O link não aponta para uma imagem compatível.');
+ if(meta.capabilities?.canDownload===false)throw Error('A conta não tem permissão para baixar esta imagem.');
+ const limit=40*1024*1024;if(Number(meta.size)>limit)throw Error('Imagem do Drive acima de 40 MB.');
+ const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),120000);
+ try{
+  const r=await fetch(API+path+'?alt=media&supportsAllDrives=true',{headers:{...headers,Authorization:'Bearer '+token},signal:controller.signal});
+  if(!r.ok)throw Error('Google Drive HTTP '+r.status+': não foi possível baixar a imagem.');
+  if(Number(r.headers.get('Content-Length'))>limit)throw Error('Imagem do Drive acima de 40 MB.');
+  const reader=r.body?.getReader();if(!reader)throw Error('Imagem do Drive vazia.');
+  const chunks=[];let size=0;
+  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw Error('Imagem do Drive acima de 40 MB.');}chunks.push(value);}}finally{reader.releaseLock();}
+  if(!size)throw Error('Imagem do Drive vazia.');
+  const blob=new Blob(chunks,{type:meta.mimeType});
+  const data=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=()=>reject(Error('Não foi possível ler a imagem do Drive.'));fr.readAsDataURL(blob);});
+  const image=await loadImageFromDataUrl(data);
+  if(!image.naturalWidth||!image.naturalHeight)throw Error('Imagem do Drive inválida.');
+  return data;
+ }catch(e){if(e.name==='AbortError')throw Error('Google Drive: tempo limite excedido.');throw e;}finally{clearTimeout(timer);}
+};
 $('bfDriveDisconnect').onclick=()=>{disconnect();msg('Conta desconectada.');};
 $('bfDriveChangeClient').onclick=()=>{$('bfDriveConfig').hidden=false;controls();};
-$('bfDriveClose').onclick=()=>{if(!busy&&!authBusy)dialog.close();};
-dialog.addEventListener('cancel',e=>{if(busy||authBusy)e.preventDefault();});dialog.addEventListener('keydown',e=>e.stopPropagation());
+function closeDrive(){if(!authBusy&&(!busy||sending))dialog.close();}
+$('bfDriveClose').onclick=closeDrive;
+$('bfDriveMinimize').onclick=closeDrive;
+dialog.addEventListener('cancel',e=>{e.preventDefault();closeDrive();});
+function driveBackdrop(e){const r=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);}
+let backdropDown=false;
+dialog.addEventListener('pointerdown',e=>{backdropDown=driveBackdrop(e);});
+dialog.addEventListener('click',e=>{if(backdropDown&&driveBackdrop(e)){e.preventDefault();e.stopPropagation();closeDrive();}backdropDown=false;});
+dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeDrive();}e.stopPropagation();});
+dialog.addEventListener('close',renderTransfer);
 ['bfDriveYear','bfDrivePortal'].forEach(id=>$(id).addEventListener('change',resetChoice));['bfDriveArticle','bfDriveMonth','bfDriveFolderChoice'].forEach(id=>$(id).addEventListener('input',pathPreview));
-$('bfDriveSend').onclick=async()=>{if(busy||!valid())return;busy=true;controls();let completed=0,total=0;const link=$('bfDriveLink');link.hidden=true;try{if(frameChangePending||editingBusy||isProcessingPdf||editingPdfResultIndex!==null)throw Error('Conclua a edição antes de exportar.');const title=$('bfDriveArticle').value.trim();if(!title||title==='Artigo'||title.length>240||/[\x00-\x1f]/.test(title))throw Error('Informe o nome correto do artigo.');if(!/^IMG-\d+$/i.test(cleanCode($('filePrefix').value)))throw Error('Preencha o código IMG na nomenclatura antes de exportar.');renamePdfResults();const selectedPortal=$('bfDrivePortal').value;if(pdfResults.some(r=>r.portal&&r.portal!==selectedPortal)||selectedPortal!==activePortal){if(!confirm('O portal de destino difere do portal de uma ou mais molduras. Confirma o envio mesmo assim?'))throw Error('Envio cancelado.');}const files=pdfResults.map(r=>({name:r.name+'.jpg',blob:r.blob}));const cover=coverImage;if(cover){const b=await getCoverBlob(cover);if(!b||cover!==coverImage)throw Error('Não foi possível preparar a capa. Confira a capa no editor.');files.unshift({name:getCoverFileName()+'.jpg',blob:b});}if(!files.length)throw Error('Não existem imagens para salvar.');if(new Set(files.map(x=>x.name)).size!==files.length||files.some(x=>!(x.blob instanceof Blob)||!x.blob.size))throw Error('Há imagens inválidas ou nomes repetidos.');total=files.length;msg('Localizando pasta de destino…');const dest=await destination(title);link.href='https://drive.google.com/drive/folders/'+encodeURIComponent(dest.id);link.hidden=false;const existing=await list(dest.id);const replace=files.map(f=>({file:f,old:one(existing,f.name)}));if(replace.some(x=>x.old&&x.old.mimeType!=='image/jpeg'))throw Error('Existe um arquivo de outro formato com o mesmo nome. Não será substituído.');const conflicts=replace.filter(x=>x.old);if(conflicts.length&&!confirm('Já existem '+conflicts.length+' imagens com a mesma nomenclatura:\n'+conflicts.map(x=>x.file.name).join('\n')+'\nDeseja substituir essas imagens?'))throw Error('Envio cancelado. Nenhuma imagem substituída.');for(const x of replace){msg(`Enviando ${completed+1} de ${total}: ${x.file.name}`);await upload(dest.id,x.file.name,x.file.blob,x.old);completed++;}msg(`${completed} de ${total} imagens confirmadas no Google Drive. Nenhum ZIP foi enviado.`);showNotification('Imagens salvas no Google Drive!', 'success',5000);}catch(e){msg((completed?`${completed} de ${total} imagens confirmadas. `:'')+(e.message||'Falha no envio.')+(completed?' Confira a pasta; o envio não foi revertido.':''));}finally{busy=false;controls();}};
-window.openBfDrive=()=>{if(dialog.open)return;if(!coverImage&&!pdfResults.length)return;const now=new Date();$('bfDriveArticle').value=getArticleTitle();$('bfDriveYear').value=now.getFullYear();$('bfDriveMonth').value=String(now.getMonth()+1);$('bfDrivePortal').value=activePortal in portals?activePortal:'manualweb';$('bfDriveClient').value=stored();$('bfDriveConfig').hidden=!!stored();$('bfDriveLink').hidden=true;resetChoice();controls();msg(valid()?'Confira o destino e salve as imagens.':'Conecte a conta Google que tem acesso à pasta.');dialog.showModal();loadGIS().then(controls).catch(e=>msg(e.message));};
+$('bfDriveSend').onclick=async()=>{if(busy||!valid())return;busy=true;sending=false;job=null;setFolderLink('');controls();let completed=0,total=0;try{if(frameChangePending||editingBusy||isProcessingPdf||editingPdfResultIndex!==null)throw Error('Conclua a edição antes de exportar.');const title=$('bfDriveArticle').value.trim();if(!title||title==='Artigo'||title.length>240||/[\x00-\x1f]/.test(title))throw Error('Informe o nome correto do artigo.');if(!/^IMG-\d+$/i.test(cleanCode($('filePrefix').value)))throw Error('Preencha o código IMG na nomenclatura antes de exportar.');renamePdfResults();const selectedPortal=$('bfDrivePortal').value;if(exportPlan.some(x=>x.result?.portal&&x.result.portal!==selectedPortal)||selectedPortal!==activePortal){if(!confirm('O portal de destino difere do portal de uma ou mais molduras. Confirma o envio mesmo assim?'))throw Error('Envio cancelado.');}const files=[];const code=cleanCode($('filePrefix').value);for(const item of exportPlan){if(item.cover){if(item.cover!==coverImage)throw Error('A capa mudou. Feche e abra a exportação novamente.');const b=await getCoverBlob(item.cover);if(!b||item.cover!==coverImage)throw Error('Não foi possível preparar a capa. Confira a capa no editor.');files.push({name:plannedName(item,code),blob:b});}else{if(!pdfResults.includes(item.result)||item.result.name+'.jpg'!==item.name)throw Error('As imagens mudaram. Feche e abra a exportação novamente.');files.push({name:plannedName(item,code),blob:item.result.blob});}}if(!files.length)throw Error('Não existem imagens para salvar.');if(new Set(files.map(x=>x.name)).size!==files.length||files.some(x=>!(x.blob instanceof Blob)||!x.blob.size))throw Error('Há imagens inválidas ou nomes repetidos.');total=files.length;job={title,path:'',total,completed:0,url:'',status:''};msg('Localizando pasta de destino…');const dest=await destination(title);job.url='https://drive.google.com/drive/folders/'+encodeURIComponent(dest.id);job.path=$('bfDrivePath').textContent;setFolderLink(job.url);const existing=await list(dest.id);const replace=files.map(f=>({file:f,old:one(existing,f.name)}));if(replace.some(x=>x.old&&x.old.mimeType!=='image/jpeg'))throw Error('Existe um arquivo de outro formato com o mesmo nome. Não será substituído.');const conflicts=replace.filter(x=>x.old);if(conflicts.length&&!confirm('Já existem '+conflicts.length+' imagens com a mesma nomenclatura:\n'+conflicts.map(x=>x.file.name).join('\n')+'\nDeseja substituir somente essas imagens? Os demais arquivos permanecerão intactos.'))throw Error('Envio cancelado. Nenhuma imagem substituída.');sending=true;controls();for(const x of replace){msg(`Enviando ${completed+1} de ${total}: ${x.file.name} — você pode continuar trabalhando.`);await upload(dest.id,x.file.name,x.file.blob,x.old);completed++;job.completed=completed;renderTransfer();}msg(`${completed} de ${total} imagens confirmadas no Google Drive. Os demais arquivos foram preservados.`);showNotification('Imagens salvas no Google Drive!', 'success',5000);}catch(e){msg((completed?`${completed} de ${total} imagens confirmadas. `:'')+(e.message||'Falha no envio.')+(completed?' Confira a pasta; o envio não foi revertido.':''));}finally{busy=false;sending=false;controls();}};
+window.openBfDrive=(selection=null)=>{if(dialog.open||authBusy)return;if(busy){if(sending){dialog.showModal();renderTransfer();}return;}if(!coverImage&&!pdfResults.length)return;if(frameChangePending||editingBusy||isProcessingPdf||editingPdfResultIndex!==null){showNotification('Conclua a edição antes de exportar.','error');return;}partial=!!selection;exportPlan=filePlan(selection);if(!exportPlan.length)return;renderPlan();const now=new Date();$('bfDriveArticle').value=getArticleTitle();$('bfDriveYear').value=now.getFullYear();$('bfDriveMonth').value=String(now.getMonth()+1);$('bfDrivePortal').value=activePortal in portals?activePortal:'manualweb';$('bfDriveClient').value=stored();$('bfDriveConfig').hidden=!!stored();setFolderLink('');resetChoice();controls();msg(valid()?'Confira o destino e salve as imagens.':'Conecte a conta Google que tem acesso à pasta.');dialog.showModal();renderTransfer();loadGIS().then(controls).catch(e=>msg(e.message));};
 })();
 </script>
 
