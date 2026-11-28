@@ -2343,6 +2343,7 @@
                                     <p class="upload-description">Clique ou arraste o PDF aqui<br><small>Extração automática, com pré-visualização antes de baixar</small></p>
                                     <input type="file" id="pdfUploadInput" accept="application/pdf">
                                 </div>
+                                <p id="pdfArticleCodeStatus" role="status" aria-live="polite" hidden style="font-size:12px;font-weight:600;line-height:1.5;color:#59627a;margin:4px 0;"></p>
                                 <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#59627a;cursor:pointer;">
                                     <input type="checkbox" id="pdfPreferStock" checked style="accent-color:#667eea;width:15px;height:15px;flex-shrink:0;">
                                     Priorizar imagens originais da Magnific / Freepik
@@ -2394,7 +2395,7 @@
                         </div>
                         <div class="filename-group">
                             <label class="filename-label">Código do arquivo<span class="filename-label-desc">prefixo das imagens geradas</span></label>
-                            <input type="text" id="filePrefix" class="filename-input" placeholder="ex: IMG1345" oninput="updateFilenamePreview()">
+                            <input type="text" id="filePrefix" class="filename-input" placeholder="ex: IMG-10861" oninput="updateFilenamePreview()">
                         </div>
                         <div class="filename-group">
                             <label class="filename-label">Número inicial</label>
@@ -5076,7 +5077,7 @@
             } else {
                 const cc = cleanCode(code);
                 const num = padImageNumber(numberRaw);
-                preview.innerHTML = `#${cc}<span class="separator">-</span>${num}.jpg`;
+                preview.innerHTML = `#${cc}<span class="separator">-</span>capa.jpg<br>#${cc}<span class="separator">-</span>${num}.jpg`;
             }
 
             // Atualiza nomes dos cards em tempo real
@@ -5367,7 +5368,7 @@
                 return a.x0 - b.x0;
             });
 
-            return { allBlocks, pageCanvas };
+            return { allBlocks, pageCanvas, textItems: textContent.items };
         }
 
         // Agrupa imagens em sequência (ordem de leitura) enquanto não houver texto entre elas.
@@ -5554,6 +5555,47 @@
             return summary;
         }
 
+        // Nomenclatura automática do artigo: um único código por PDF.
+        // Usa o texto já extraído pelo PDF.js, inclusive quando a marca é
+        // dividida em vários itens de texto. Não usa a numeração do sufixo.
+        function collectPdfArticleCodes(text, codes, allowBare = false) {
+            const normalized = String(text || '').normalize('NFKC').replace(/[\u00ad\u200b\u200c\u200d\ufeff]/g, '');
+            const pattern = allowBare
+                ? /(?:^|[^\p{L}\p{N}])#?\s*IMG\s*[-‐‑‒–—−]\s*(\d+)(?![\p{L}\p{N}])/giu
+                : /#\s*I\s*M\s*G\s*[-‐‑‒–—−]\s*(\d+)(?![\p{L}\p{N}])/giu;
+            for (const match of normalized.matchAll(pattern)) codes.add(`IMG-${match[1]}`);
+        }
+
+        function collectPdfPageArticleCodes(items, codes) {
+            const text = (items || []).map(item => typeof item.str === 'string' ? item.str + (item.hasEOL ? '\n' : ' ') : '').join('');
+            collectPdfArticleCodes(text, codes);
+        }
+
+        function setPdfArticleCodeStatus(message = '', warning = false) {
+            const status = document.getElementById('pdfArticleCodeStatus');
+            status.textContent = message;
+            status.hidden = !message;
+            status.style.color = warning ? '#a16207' : '#059669';
+        }
+
+        function applyPdfArticleCode(codes, filename) {
+            // Só recorre ao nome do arquivo se não houver código no conteúdo.
+            const fromFilename = !codes.size;
+            if (fromFilename) collectPdfArticleCodes(filename, codes, true);
+            if (codes.size !== 1) {
+                setPdfArticleCodeStatus(codes.size > 1
+                    ? 'Mais de um código IMG encontrado. Confira a Nomenclatura e escolha o código correto.'
+                    : 'Código IMG não encontrado. Confira ou preencha a Nomenclatura manualmente.', true);
+                return null;
+            }
+            const code = [...codes][0];
+            document.getElementById('filePrefix').value = code;
+            document.getElementById('imageNumber').value = '01';
+            updateFilenamePreview();
+            setPdfArticleCodeStatus(`Nomenclatura preenchida: #${code} (${fromFilename ? 'nome do PDF' : 'texto do PDF'}).`);
+            return code;
+        }
+
         async function processPdfFile(file) {
             if (isProcessingPdf) return;
             if (editingPdfResultIndex !== null) cancelEditPdfResult();
@@ -5561,6 +5603,7 @@
 
             document.getElementById('pdfUploadBox').classList.add('has-file');
             document.getElementById('pdfUploadTitle').textContent = 'Processando PDF...';
+            setPdfArticleCodeStatus();
             document.getElementById('pdfResultsSection').style.display = 'none';
             document.getElementById('pdfGroupingSection').style.display = 'none';
 
@@ -5576,6 +5619,7 @@
                 pdfSplits = {};
                 pdfMissingStockCount = 0;
                 const preferStock = document.getElementById('pdfPreferStock').checked;
+                const articleCodes = new Set();
                 for (let p = 1; p <= pdf.numPages; p++) {
                     setPdfProgress(Math.round((p - 1) / pdf.numPages * (preferStock ? 55 : 90)) + 2, `Analisando página ${p} de ${pdf.numPages}...`);
                     const page = await pdf.getPage(p);
@@ -5583,7 +5627,8 @@
                     // Quanto maior, mais nítido o recorte final (a foto embutida no PDF é
                     // rasterizada nessa resolução antes de ser cortada — não dá pra recuperar
                     // detalhe perdido aqui depois). 6.0 ≈ 432 DPI, suficiente até pra impressão.
-                    const { allBlocks, pageCanvas } = await extractPageBlocks(page, 6.0, preferStock);
+                    const { allBlocks, pageCanvas, textItems } = await extractPageBlocks(page, 6.0, preferStock);
+                    collectPdfPageArticleCodes(textItems, articleCodes);
                     const groups = groupImageBlocks(allBlocks);
                     groups.forEach(group => {
                         group.forEach((block, gi) => {
@@ -5593,6 +5638,8 @@
                     });
                 }
 
+                // Preenche antes de solicitar downloads da Magnific, mesmo que não haja imagens.
+                applyPdfArticleCode(articleCodes, file.name);
                 let stockOk=0,stockFallback=0,stockMissing=0;
                 if(preferStock){
                     const cache=new Map();
@@ -6112,7 +6159,8 @@
 
             const name = document.createElement('p');
             name.className = 'results-card-name';
-            name.textContent = (coverImage.name || getCoverFileName()) + '.jpg';
+            name.dataset.coverName = 'true';
+            name.textContent = getCoverFileName() + '.jpg';
             card.appendChild(name);
 
             const actions = document.createElement('div');
@@ -7116,6 +7164,7 @@
             document.getElementById('pdfUploadBox').classList.remove('has-file');
             document.getElementById('pdfUploadBox').classList.remove('drag-over');
             document.getElementById('pdfUploadTitle').textContent = 'Arquivo PDF';
+            setPdfArticleCodeStatus();
             document.getElementById('pdfProgress').style.display = 'none';
             document.getElementById('pdfProgressFill').style.width = '0%';
             document.getElementById('pdfProgressText').textContent = '';
@@ -7313,6 +7362,9 @@
         }
 
         function updateCoverName() {
+            if (coverImage) coverImage.name = getCoverFileName();
+            const cardName = document.querySelector('#pdfResultsGrid [data-cover-name="true"]');
+            if (cardName) cardName.textContent = getCoverFileName() + '.jpg';
             const el = document.getElementById('coverFileName');
             if (el) {
                 el.textContent = getCoverFileName() + '.jpg';
