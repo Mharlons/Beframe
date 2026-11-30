@@ -2313,7 +2313,8 @@
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/><path d="M20 2v4m-2-2h4"/></svg>
                 <span>Novidades</span>
             </button>
-            <button type="button" id="bfGoogleAccountButton" aria-haspopup="dialog" aria-controls="bfGoogleAccountDialog" aria-label="Conta Google">
+            <button type="button" id="bfMondayButton" aria-controls="bfMondayDialog" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Minhas demandas</span><span id="bfMondayDot" aria-hidden="true"></span></button>
+<button type="button" id="bfGoogleAccountButton" aria-haspopup="dialog" aria-controls="bfGoogleAccountDialog" aria-label="Conta Google">
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.36Z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.89 6.62-2.41l-3.24-2.51c-.9.6-2.04.96-3.38.96-2.61 0-4.82-1.76-5.61-4.13H3.04v2.59A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.39 13.91a6 6 0 0 1 0-3.82V7.5H3.04a10 10 0 0 0 0 9l3.35-2.59Z"/><path fill="#EA4335" d="M12 5.96c1.47 0 2.79.5 3.83 1.49l2.87-2.87A9.58 9.58 0 0 0 12 2a10 10 0 0 0-8.96 5.5l3.35 2.59C7.18 7.72 9.39 5.96 12 5.96Z"/></svg>
                 <span>Conta Google</span><span id="bfGoogleAccountDot" aria-hidden="true"></span>
             </button>
@@ -6057,20 +6058,23 @@
         let pdfSplits = {};
 
         function splitImage(dataUrl, parts) {
-            // Divide a imagem em `parts` fatias verticais iguais
-            return new Promise(resolve => {
+            return new Promise((resolve,reject) => {
                 const img = new Image();
+                img.onerror = () => reject(new Error('Não foi possível abrir a imagem para dividir.'));
                 img.onload = () => {
-                    const sliceW = Math.floor(img.width / parts);
-                    const slices = [];
-                    for (let p = 0; p < parts; p++) {
-                        const c = document.createElement('canvas');
-                        c.width = sliceW;
-                        c.height = img.height;
-                        c.getContext('2d').drawImage(img, p * sliceW, 0, sliceW, img.height, 0, 0, sliceW, img.height);
-                        slices.push(c.toDataURL('image/png'));
-                    }
-                    resolve(slices);
+                    try {
+                        if (!Number.isInteger(parts) || parts < 2 || img.naturalWidth < parts) throw new Error('Divisão inválida.');
+                        const slices = [];
+                        for (let p = 0; p < parts; p++) {
+                            const x = Math.floor(p * img.naturalWidth / parts);
+                            const w = Math.floor((p+1) * img.naturalWidth / parts) - x;
+                            const c = document.createElement('canvas');
+                            c.width = w; c.height = img.naturalHeight;
+                            c.getContext('2d').drawImage(img,x,0,w,c.height,0,0,w,c.height);
+                            slices.push(c.toDataURL('image/png'));
+                        }
+                        resolve(slices);
+                    } catch(e) { reject(e); }
                 };
                 img.src = dataUrl;
             });
@@ -8857,7 +8861,7 @@
     <dialog id="resultRegroupDialog" aria-labelledby="resultRegroupTitle" style="margin:auto;width:min(650px,94vw);max-height:90vh;overflow:auto;border:0;border-radius:24px;padding:clamp(16px,4vw,30px);color:#191e31;box-shadow:0 24px 80px #191e3150;">
         <style>#resultRegroupDialog::backdrop { background:rgba(15,20,40,.55); backdrop-filter:blur(4px); }</style>
         <h2 id="resultRegroupTitle" style="font-size:20px;margin-bottom:10px;">Agrupar / desagrupar imagens</h2>
-        <p style="font-size:14px;color:#555;">Use os botões entre as fotos para unir ou separar. A capa não muda. Ao unir fotos com molduras diferentes, vale a moldura da primeira.</p>
+        <p style="font-size:14px;color:#555;">Use 1, ÷2 ou ÷3 abaixo de cada foto para dividir prints lado a lado. As partes ficam na mesma moldura. Use os botões entre fotos para unir ou separar. A capa não muda. Ao unir fotos com molduras diferentes, vale a moldura da primeira.</p>
         <div id="resultRegroupGrid" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:20px 0;"></div>
         <p id="resultRegroupStatus" role="status" style="font-size:13px;text-align:center;margin-bottom:12px;"></p>
         <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
@@ -8875,7 +8879,7 @@
         });
 
         function hasRegroupableImages() {
-            return pdfResults.reduce((n, r) => n + r.images.length, 0) > 1;
+            return pdfResults.reduce((n, r) => n + r.images.length, 0) > 0;
         }
 
         async function openResultRegroup() {
@@ -8887,14 +8891,14 @@
             const results = [...pdfResults];
             const items = results.flatMap(result => result.images.map((src, index) => ({ result, src, index })));
             const original = items.map((item,i) => items[i+1]?.result === item.result);
-            regroupDraft = { results, items, original, joins: [...original] };
+            regroupDraft = { results, items, original, joins: [...original], splits: items.map(()=>1) };
             document.getElementById('resultRegroupStatus').textContent = '';
             renderResultRegroup();
             regroupDialog.showModal();
         }
 
         function renderResultRegroup(focusIndex) {
-            const { items, joins, original } = regroupDraft;
+            const { items, joins, original, splits } = regroupDraft;
             const grid = document.getElementById('resultRegroupGrid');
             grid.replaceChildren();
             let group = 1;
@@ -8905,7 +8909,37 @@
                 photo.src = item.src;
                 photo.alt = `Imagem ${i+1}`;
                 photo.style.cssText = 'width:100%;height:64px;object-fit:contain;border-radius:6px;display:block;';
-                card.append(photo, document.createTextNode(`Moldura ${group}`));
+                const preview = document.createElement('div');
+                preview.style.cssText='position:relative;display:inline-block;max-width:100%;';
+                photo.style.cssText='display:block;max-width:100%;max-height:86px;width:auto;height:auto;border-radius:5px;';
+                preview.append(photo);
+                for(let n=1;n<splits[i];n++) {
+                    const line=document.createElement('span');
+                    line.style.cssText=`position:absolute;top:0;bottom:0;left:${100*n/splits[i]}%;width:2px;background:#f59e0b;pointer-events:none;`;
+                    preview.append(line);
+                }
+                card.append(preview,document.createElement('br'),document.createTextNode(`Moldura ${group}`));
+                const controls=document.createElement('div');
+                controls.style.cssText='display:flex;justify-content:center;gap:3px;margin-top:6px;';
+                for(const n of [1,2,3]) {
+                    const button=document.createElement('button');
+                    button.type='button';button.dataset.split=String(i);
+                    button.textContent=n===1?'1':`÷${n}`;
+                    button.title=n===1?'Sem divisão':`Dividir em ${n} partes verticais iguais`;
+                    button.setAttribute('aria-label',`${button.title}: imagem ${i+1}`);
+                    button.setAttribute('aria-pressed',String(splits[i]===n));
+                    button.style.cssText=`font:700 11px inherit;font-size:11px;font-weight:700;padding:4px 6px;border:1px solid #d9dce5;border-radius:6px;cursor:pointer;background:${splits[i]===n?'#E4E51B':'white'};color:#191e31;`;
+                    button.onclick=()=>{
+                        const status=document.getElementById('resultRegroupStatus');
+                        if(n>1 && item.result.slotStates?.[item.index]?.brushDataUrl){status.textContent='Esta imagem tem pintura ou ocultação de dados. Por segurança, divida a imagem original antes de aplicar essas edições.';return;}
+                        let left=i,right=i;while(left>0&&joins[left-1])left--;while(joins[right])right++;
+                        const total=splits.slice(left,right+1).reduce((a,b)=>a+b,0)-splits[i]+n;
+                        if(total>MAX_IMAGE_SLOTS){status.textContent=`Máximo de ${MAX_IMAGE_SLOTS} imagens por moldura. Separe o grupo primeiro.`;return;}
+                        splits[i]=n;status.textContent=n>1?'As partes terão novos ajustes individuais. A numeração da moldura não muda.':'';renderResultRegroup();
+                    };
+                    controls.append(button);
+                }
+                card.append(controls);
                 grid.append(card);
                 if (i === items.length-1) return;
                 const control = document.createElement('button');
@@ -8923,7 +8957,7 @@
                         let left = i, right = i+1;
                         while (left > 0 && joins[left-1]) left--;
                         while (joins[right]) right++;
-                        if (right-left+1 > MAX_IMAGE_SLOTS) {
+                        if (splits.slice(left,right+1).reduce((a,b)=>a+b,0) > MAX_IMAGE_SLOTS) {
                             status.textContent = `Máximo de ${MAX_IMAGE_SLOTS} imagens por moldura.`;
                             return;
                         }
@@ -8935,14 +8969,14 @@
                 grid.append(control);
                 if (!joins[i]) group++;
             });
-            document.getElementById('resultRegroupApply').disabled = joins.every((v, i) => v === original[i]);
+            document.getElementById('resultRegroupApply').disabled = joins.every((v, i) => v === original[i]) && splits.every(n=>n===1);
             if (focusIndex !== undefined) grid.querySelector(`[data-join="${focusIndex}"]`)?.focus();
         }
 
         async function applyResultRegroup() {
             if (!regroupDraft || editingBusy || frameChangePending || isProcessingPdf) return;
             if (!regroupDialog.open || document.getElementById('resultRegroupApply').disabled) return;
-            const { results, items, joins } = regroupDraft;
+            const { results, items, joins, splits } = regroupDraft;
             if (results.length !== pdfResults.length || results.some((r,i) => r !== pdfResults[i])) return;
             const groups = [];
             let current = [];
@@ -8954,15 +8988,22 @@
             const cancel = document.getElementById('resultRegroupCancel');
             const status = document.getElementById('resultRegroupStatus');
             editingBusy = apply.disabled = cancel.disabled = true;
-            regroupDialog.querySelectorAll('[data-join]').forEach(b => b.disabled = true);
+            regroupDialog.querySelectorAll('[data-join],[data-split]').forEach(b => b.disabled = true);
             status.textContent = 'Remontando as molduras alteradas…';
             try {
                 const next = [];
                 const artLoads = new Map();
                 const areas = new Map();
-                for (const group of groups) {
-                    const base = group[0].result;
-                    if (group.length === base.images.length && group.every((item,i) => item.result === base && item.index === i)) {
+                for (const originalGroup of groups) {
+                    const base = originalGroup[0].result;
+                    const group=[];
+                    for(const item of originalGroup){
+                        const n=splits[items.indexOf(item)]||1;
+                        if(n===1) group.push(item);
+                        else for(const src of await splitImage(item.src,n)) group.push({...item,src,splitPart:true});
+                    }
+                    if(group.length>MAX_IMAGE_SLOTS)throw new Error('Máximo de quatro imagens por moldura.');
+                    if (group.length === base.images.length && group.every((item,i) => !item.splitPart && item.result === base && item.index === i)) {
                         next.push(base);
                         continue;
                     }
@@ -8972,7 +9013,7 @@
                     const slotStates = [];
                     for (const item of group) {
                         const uploadedImage = await loadImageFromDataUrl(item.src);
-                        const url = bfFrameUrl(uploadedImage, item.result.slotStates?.[item.index]?.orientationOverride, links);
+                        const url = bfFrameUrl(uploadedImage, item.splitPart ? "auto" : item.result.slotStates?.[item.index]?.orientationOverride, links);
                         let art = base.frameConfig?.rawFrameImage || defaultFrameCache[url];
                         if (!art) {
                             if (!artLoads.has(url)) artLoads.set(url, new Promise((resolve,reject) => {
@@ -8985,7 +9026,7 @@
                             art = await artLoads.get(url);
                         }
                         if (!areas.has(art)) areas.set(art, getTransparentArea(art));
-                        const state = item.result.slotStates?.[item.index];
+                        const state = item.splitPart ? null : item.result.slotStates?.[item.index];
                         const slot = { ...createEmptyFrame(), uploadedImage, rawFrameImage: art,
                             frameOrientation: art.width > art.height ? 'horizontal' : 'vertical',
                             transparentArea: areas.get(art), dominantColor: measureDominantColor(uploadedImage) };
@@ -9018,8 +9059,9 @@
             } catch (err) {
                 status.textContent = err.message || 'Não foi possível remontar. Nada foi alterado.';
             } finally {
-                editingBusy = apply.disabled = cancel.disabled = false;
-                regroupDialog.querySelectorAll('[data-join]').forEach(b => b.disabled = false);
+                editingBusy = cancel.disabled = false;
+                apply.disabled = !regroupDraft || (regroupDraft.joins.every((v,i)=>v===regroupDraft.original[i]) && regroupDraft.splits.every(n=>n===1));
+                regroupDialog.querySelectorAll('[data-join],[data-split]').forEach(b => b.disabled = false);
             }
         }
     </script>
@@ -10587,6 +10629,36 @@ $('bfDocsImportLink').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preve
    if(id==='bfStockLink')input.dispatchEvent(new Event('paste',{bubbles:true}));
   });
  }
+})();
+</script>
+<style id="bf-monday-v39-css">
+#bfMondayButton{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #dfe1e7;border-radius:999px;background:#fff;color:#191e31;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}#bfMondayButton:hover{background:#e4e51b;border-color:#e4e51b}#bfMondayButton svg{width:17px;height:17px}#bfMondayDot{width:8px;height:8px;border-radius:50%;background:#a3a6af}
+#bfMondayDialog{position:fixed;inset:0;margin:auto;width:min(1040px,calc(100% - 28px));max-height:calc(100dvh - 28px);padding:0;border:0;border-radius:22px;background:white;color:#191e31;overflow:hidden;font:inherit;box-shadow:0 24px 80px #191e3155}#bfMondayDialog[open]{display:flex;flex-direction:column}#bfMondayDialog::backdrop{background:#191e3180;backdrop-filter:blur(2px)}#bfMondayDialog [hidden]{display:none!important}#bfMondayDialog button,#bfMondayDialog input,#bfMondayDialog select{font:inherit}#bfMondayDialog button{cursor:pointer}#bfMondayDialog a{color:#191e31}#bfMondayDialog .bf-md-head{padding:20px 24px 14px;border-bottom:1px solid #e1e2e7;flex:none}#bfMondayDialog .bf-md-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}#bfMondayDialog h2{font-size:23px;margin:0}#bfMondayDialog p{margin:5px 0;font-size:13px;line-height:1.5}#bfMondayDialog .bf-md-muted{color:#59627a}#bfMondayDialog .bf-md-notice{margin-top:12px;border:1px solid #e0e1e7;border-radius:12px;padding:10px 12px;background:#f5f5f7}#bfMondayDialog .bf-md-controls{padding:14px 24px 10px;flex:none}#bfMondayDialog .bf-md-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}#bfMondayDialog .bf-md-tab{border:1px solid #dfe1e7;background:#fff;color:#191e31;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700}#bfMondayDialog .bf-md-tab[aria-pressed=true]{background:#e4e51b;border-color:#191e31}#bfMondayDialog .bf-md-filters{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1.6fr;gap:9px}#bfMondayDialog label{font-size:12px;font-weight:700;display:block;margin-bottom:4px}#bfMondayDialog select,#bfMondayDialog input{width:100%;min-width:0;border:1px solid #dfe1e7;border-radius:9px;padding:9px;background:white;color:#191e31;font-size:13px;box-sizing:border-box}#bfMondayDialog .bf-md-body{padding:0 24px 16px;overflow:auto;min-height:0;flex:1;overscroll-behavior:contain}#bfMondayDialog .bf-md-card{display:grid;grid-template-columns:minmax(180px,2fr) minmax(115px,1fr) minmax(90px,.7fr) auto;gap:12px;align-items:center;padding:13px;border:1px solid #e0e1e7;border-radius:12px;margin-bottom:8px}#bfMondayDialog .bf-md-card strong{font-size:14px;overflow-wrap:anywhere}#bfMondayDialog .bf-md-small{font-size:12px;color:#59627a;display:block;margin-top:3px}#bfMondayDialog .bf-md-date{display:inline-flex;gap:5px;flex-wrap:wrap}#bfMondayDialog .bf-md-chip{border-radius:7px;padding:5px 8px;background:#f0f0f2;color:#191e31;font-size:12px;font-weight:700}#bfMondayDialog .bf-md-week{background:#e4e51b}#bfMondayDialog .bf-md-empty{padding:32px 12px;text-align:center;background:#f7f7f8;border-radius:12px;color:#59627a}#bfMondayDialog .bf-md-footer{border-top:1px solid #e0e1e7;padding:13px 24px;flex:none;background:#fff}#bfMondayDialog .bf-md-primary{border:0;background:#191e31;color:#fff;border-radius:999px;padding:10px 15px;font-size:12px;font-weight:700}#bfMondayDialog .bf-md-secondary{border:1px solid #dfe1e7;background:#fff;color:#191e31;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700}#bfMondayDialog button:disabled{cursor:not-allowed;opacity:.55}#bfMondayDialog button:focus-visible,#bfMondayButton:focus-visible{outline:2px solid #191e31;outline-offset:2px}@media(max-width:700px){#bfMondayDialog .bf-md-filters{grid-template-columns:repeat(2,minmax(0,1fr))}#bfMondayDialog .bf-md-search{grid-column:1/-1}#bfMondayDialog .bf-md-head,#bfMondayDialog .bf-md-controls,#bfMondayDialog .bf-md-footer{padding:12px}#bfMondayDialog .bf-md-body{padding:0 12px 12px}#bfMondayDialog .bf-md-card{grid-template-columns:1fr 1fr}#bfMondayDialog .bf-md-card>div:first-child{grid-column:1/-1}}@media(max-height:620px){#bfMondayDialog .bf-md-head{padding-top:10px;padding-bottom:8px}#bfMondayDialog .bf-md-controls{padding-top:8px}#bfMondayDialog .bf-md-notice p{margin:0}}
+</style>
+<dialog id="bfMondayDialog" aria-labelledby="bfMondayHeading"><header class="bf-md-head"><div class="bf-md-row"><h2 id="bfMondayHeading">Minhas demandas · Monday</h2><button type="button" id="bfMondayClose" class="bf-md-secondary" aria-label="Fechar">✕</button></div><p class="bf-md-muted" id="bfMondayIdentity"></p><div class="bf-md-notice" role="status"><strong>Integração aguardando autorização</strong><p>O quadro está definido. A conexão individual e o mapeamento das colunas dependem da liberação do Monday. Nenhum dado será alterado nesta versão.</p><div class="bf-md-row"><a href="https://besidemedia.monday.com/boards/8586876407" target="_blank" rel="noopener noreferrer">Abrir quadro no Monday ↗</a><button type="button" class="bf-md-secondary" id="bfMondayDemo">Visualizar exemplo</button></div></div></header><section class="bf-md-controls" aria-label="Filtros das demandas"><div class="bf-md-tabs" id="bfMondayTabs"></div><div class="bf-md-filters"><div><label for="bfMondayMonth">Mês da demanda</label><select id="bfMondayMonth"></select></div><div><label for="bfMondayWeek">Semana</label><select id="bfMondayWeek"></select></div><div><label for="bfMondayPortal">Portal</label><select id="bfMondayPortal"></select></div><div><label for="bfMondayPriority">Prioridade</label><select id="bfMondayPriority"></select></div><div class="bf-md-search"><label for="bfMondaySearch">Pesquisar</label><input id="bfMondaySearch" placeholder="Artigo ou IMG" type="search" autocomplete="off"></div></div></section><div class="bf-md-body"><p id="bfMondayCount" class="bf-md-muted" aria-live="polite"></p><div id="bfMondayRows"></div></div><footer class="bf-md-footer bf-md-row"><p class="bf-md-muted">O mês atribuído no Monday define o destino no Drive. A semana organiza a fila; não altera a pasta.</p><button type="button" id="bfMondayClear" class="bf-md-secondary">Limpar filtros</button></footer></dialog>
+<script id="bf-monday-v39-script">
+(()=>{'use strict';
+const $=id=>document.getElementById(id),dialog=$('bfMondayDialog');
+const months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const statuses=['Todos','Backlog','Priorizado','Em andamento','Correção','Revisão'];
+const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const monthNumber=v=>{const n=months.findIndex(m=>norm(m)===norm(v));return n<0?0:n+1};
+const weekNumber=v=>{const m=/^s\s*(\d+)$/i.exec(String(v??'').trim());return m?Number(m[1]):999};
+const priorityRank=v=>({'urgente':0,'alta':1,'normal':2,'baixa':3})[norm(v)]??4;
+function filtered(rows,f){return rows.filter(r=>(!f.status||f.status==='Todos'||norm(r.status)===norm(f.status))&&(!f.month||norm(r.month)===norm(f.month))&&(!f.week||norm(r.week)===norm(f.week))&&(!f.portal||norm(r.portal)===norm(f.portal))&&(!f.priority||norm(r.priority)===norm(f.priority))&&(!f.search||norm([r.name,r.code,r.portal].join(' ')).includes(norm(f.search)))).slice().sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority)||(monthNumber(a.month)||99)-(monthNumber(b.month)||99)||weekNumber(a.week)-weekNumber(b.week)||a.name.localeCompare(b.name,'pt-BR'));}
+const sample=[{name:'LP exemplo — artigo A',code:'IMG-00001',portal:'Stonkstutors',status:'Priorizado',priority:'Alta',month:'Dezembro',week:'S1'},{name:'LP exemplo — artigo B',code:'IMG-00002',portal:'Manual da Web',status:'Priorizado',priority:'Alta',month:'Dezembro',week:'S3'},{name:'LP exemplo — artigo C',code:'IMG-00003',portal:'Guiadin',status:'Backlog',priority:'Normal',month:'Janeiro',week:'S2'},{name:'LP exemplo — artigo D',code:'IMG-00004',portal:'BeMotors',status:'Correção',priority:'Alta',month:'Dezembro',week:'S3'},{name:'LP exemplo — artigo E',code:'IMG-00005',portal:'CredHelper',status:'Em andamento',priority:'Normal',month:'Dezembro',week:'S1'}];
+let demo=false,activeStatus='Todos';
+function optionList(el,values,label){const old=el.value;el.replaceChildren(new Option(label,''));values.forEach(v=>el.add(new Option(v,v)));if([...el.options].some(o=>o.value===old))el.value=old;}
+function elem(tag,cls,value){const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e;}
+function filters(){return {status:activeStatus,month:$('bfMondayMonth').value,week:$('bfMondayWeek').value,portal:$('bfMondayPortal').value,priority:$('bfMondayPriority').value,search:$('bfMondaySearch').value};}
+function render(){const source=demo?sample:[];const rows=filtered(source,filters());const tabs=$('bfMondayTabs');tabs.replaceChildren();for(const t of statuses){const b=elem('button','bf-md-tab',t+(demo?' · '+source.filter(r=>t==='Todos'||r.status===t).length:''));b.type='button';b.setAttribute('aria-pressed',String(t===activeStatus));b.onclick=()=>{activeStatus=t;render();};tabs.append(b);}const holder=$('bfMondayRows');holder.replaceChildren();$('bfMondayCount').textContent=demo?rows.length+' demanda(s) fictícia(s) — apenas demonstração.':'Nenhuma demanda carregada.';if(!rows.length){holder.append(elem('div','bf-md-empty',demo?'Nenhum exemplo corresponde aos filtros.':'Aguardando conexão com o Monday. O BeFrame continua disponível para artigos manuais.'));return;}for(const r of rows){const card=elem('article','bf-md-card');const title=elem('div');title.append(elem('strong','',r.name),elem('span','bf-md-small',r.portal+' · '+r.code));const date=elem('div','bf-md-date');date.append(elem('span','bf-md-chip',r.month||'Sem mês'),elem('span','bf-md-chip bf-md-week',r.week||'Sem semana'));const state=elem('div');state.append(elem('strong','',r.status),elem('span','bf-md-small','Prioridade: '+r.priority));const action=elem('button','bf-md-primary','Iniciar artigo');action.type='button';action.disabled=true;action.title='Disponível após autorização e conexão do Monday';card.append(title,date,state,action);holder.append(card);}}
+optionList($('bfMondayMonth'),months,'Todos os meses');optionList($('bfMondayWeek'),['S1','S2','S3','S4','S5','S6'],'Todas as semanas');optionList($('bfMondayPortal'),[...new Set(sample.map(r=>r.portal))].sort(),'Todos os portais');optionList($('bfMondayPriority'),['Urgente','Alta','Normal','Baixa'],'Todas');
+for(const id of ['bfMondayMonth','bfMondayWeek','bfMondayPortal','bfMondayPriority','bfMondaySearch'])$(id).addEventListener('input',render);
+$('bfMondayDemo').onclick=()=>{demo=!demo;$('bfMondayDemo').textContent=demo?'Ocultar exemplo':'Visualizar exemplo';render();};
+$('bfMondayClear').onclick=()=>{activeStatus='Todos';for(const id of ['bfMondayMonth','bfMondayWeek','bfMondayPortal','bfMondayPriority','bfMondaySearch'])$(id).value='';render();};
+$('bfMondayButton').onclick=()=>{if(dialog.open)return;const s=window.bfDocsSession?.();$('bfMondayIdentity').textContent=s?.valid?'Google: '+(s.account||'conectado')+' · Monday ainda não conectado.':'Monday ainda não conectado. A conta Google não substitui a autorização do Monday.';render();dialog.showModal();};
+$('bfMondayClose').onclick=()=>dialog.close();dialog.addEventListener('keydown',e=>e.stopPropagation());
+render();
 })();
 </script>
 </body>
