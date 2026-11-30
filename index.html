@@ -8913,6 +8913,15 @@
                 preview.style.cssText='position:relative;display:inline-block;max-width:100%;';
                 photo.style.cssText='display:block;max-width:100%;max-height:86px;width:auto;height:auto;border-radius:5px;';
                 preview.append(photo);
+                const brushSrc = item.result.slotStates?.[item.index]?.brushDataUrl;
+                if (brushSrc) {
+                    const overlay = document.createElement('img');
+                    overlay.src = brushSrc;
+                    overlay.alt = '';
+                    overlay.setAttribute('aria-hidden', 'true');
+                    overlay.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border-radius:5px;pointer-events:none;';
+                    preview.append(overlay);
+                }
                 for(let n=1;n<splits[i];n++) {
                     const line=document.createElement('span');
                     line.style.cssText=`position:absolute;top:0;bottom:0;left:${100*n/splits[i]}%;width:2px;background:#f59e0b;pointer-events:none;`;
@@ -8931,11 +8940,10 @@
                     button.style.cssText=`font:700 11px inherit;font-size:11px;font-weight:700;padding:4px 6px;border:1px solid #d9dce5;border-radius:6px;cursor:pointer;background:${splits[i]===n?'#E4E51B':'white'};color:#191e31;`;
                     button.onclick=()=>{
                         const status=document.getElementById('resultRegroupStatus');
-                        if(n>1 && item.result.slotStates?.[item.index]?.brushDataUrl){status.textContent='Esta imagem tem pintura ou ocultação de dados. Por segurança, divida a imagem original antes de aplicar essas edições.';return;}
                         let left=i,right=i;while(left>0&&joins[left-1])left--;while(joins[right])right++;
                         const total=splits.slice(left,right+1).reduce((a,b)=>a+b,0)-splits[i]+n;
                         if(total>MAX_IMAGE_SLOTS){status.textContent=`Máximo de ${MAX_IMAGE_SLOTS} imagens por moldura. Separe o grupo primeiro.`;return;}
-                        splits[i]=n;status.textContent=n>1?'As partes terão novos ajustes individuais. A numeração da moldura não muda.':'';renderResultRegroup();
+                        splits[i]=n;status.textContent=n>1?'Pinturas e ocultações serão recortadas junto com a imagem. Cada parte terá ajuste individual de posição e zoom.':'';renderResultRegroup();
                     };
                     controls.append(button);
                 }
@@ -8973,6 +8981,45 @@
             if (focusIndex !== undefined) grid.querySelector(`[data-join="${focusIndex}"]`)?.focus();
         }
 
+        // Split both the source and its annotation layer in identical source coordinates.
+        // An allocated but transparent brush canvas is not an edited image.
+        async function splitRegroupItem(item, parts) {
+            const sourceState = item.result.slotStates?.[item.index];
+            const img = await loadImageFromDataUrl(item.src);
+            const width = img.naturalWidth, height = img.naturalHeight;
+            if (!Number.isInteger(parts) || parts < 2 || width < parts || !height) throw new Error('Divisão inválida.');
+            let layer = null;
+            if (sourceState?.brushDataUrl) {
+                try { layer = await loadImageFromDataUrl(sourceState.brushDataUrl); }
+                catch { throw new Error('Não foi possível carregar as edições da imagem. Nenhuma moldura foi alterada.'); }
+            }
+            const output = [];
+            for (let p = 0; p < parts; p++) {
+                const x = Math.floor(p * width / parts);
+                const w = Math.floor((p + 1) * width / parts) - x;
+                const c = document.createElement('canvas');
+                c.width = w; c.height = height;
+                c.getContext('2d').drawImage(img, x, 0, w, height, 0, 0, w, height);
+                let brushDataUrl = null;
+                if (layer) {
+                    const brush = document.createElement('canvas');
+                    brush.width = w; brush.height = height;
+                    const ctx = brush.getContext('2d', { willReadFrequently: true });
+                    // Match the source-space transform used in drawFrameComposition, including legacy layer sizes.
+                    ctx.drawImage(layer, -x, 0, width, height);
+                    const rgba = ctx.getImageData(0, 0, w, height).data;
+                    for (let a = 3; a < rgba.length; a += 4) {
+                        if (rgba[a] !== 0) { brushDataUrl = brush.toDataURL('image/png'); break; }
+                    }
+                }
+                output.push({ ...item, src: c.toDataURL('image/png'), splitPart: true,
+                    splitState: { offset: { x: 0, y: 0 }, scale: 1, fitMode: sourceState?.fitMode || 'contain',
+                        bgMode: sourceState?.bgMode || 'dominant', customColor: sourceState?.customColor || '#FFFFFF',
+                        orientationOverride: 'auto', brushDataUrl } });
+            }
+            return output;
+        }
+
         async function applyResultRegroup() {
             if (!regroupDraft || editingBusy || frameChangePending || isProcessingPdf) return;
             if (!regroupDialog.open || document.getElementById('resultRegroupApply').disabled) return;
@@ -9000,7 +9047,7 @@
                     for(const item of originalGroup){
                         const n=splits[items.indexOf(item)]||1;
                         if(n===1) group.push(item);
-                        else for(const src of await splitImage(item.src,n)) group.push({...item,src,splitPart:true});
+                        else group.push(...await splitRegroupItem(item,n));
                     }
                     if(group.length>MAX_IMAGE_SLOTS)throw new Error('Máximo de quatro imagens por moldura.');
                     if (group.length === base.images.length && group.every((item,i) => !item.splitPart && item.result === base && item.index === i)) {
@@ -9026,7 +9073,7 @@
                             art = await artLoads.get(url);
                         }
                         if (!areas.has(art)) areas.set(art, getTransparentArea(art));
-                        const state = item.splitPart ? null : item.result.slotStates?.[item.index];
+                        const state = item.splitPart ? item.splitState : item.result.slotStates?.[item.index];
                         const slot = { ...createEmptyFrame(), uploadedImage, rawFrameImage: art,
                             frameOrientation: art.width > art.height ? 'horizontal' : 'vertical',
                             transparentArea: areas.get(art), dominantColor: measureDominantColor(uploadedImage) };
