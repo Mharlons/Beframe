@@ -2663,7 +2663,7 @@
         </div>
 
         <div style="margin-top:auto; text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V60
+            Beframe by Beside Media © 2026 · V61
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -10930,9 +10930,7 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
    return await decodedOutput(out);
   }finally{native.width=0;native.height=0;if(out!==native){out.width=0;out.height=0;}}
  }
- // V60: ESRGAN Medium 2x, via UpscalerJS and TensorFlow.js. Public CDN downloads
- // code/model weights only. Source pixels never leave the device in this mode.
- // Pin dependency versions. Load on demand; no network calls in conventional mode.
+ // V61: versioned CDN alternatives; diagnostics by dependency. No paid fallback.
  const srScripts=new Map();let srInstance=null,srLoading=null;
  function srScript(url,ready){
   if(ready())return Promise.resolve();
@@ -10940,22 +10938,60 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
   const task=new Promise((resolve,reject)=>{
    const tag=document.createElement('script');tag.src=url;tag.async=true;tag.crossOrigin='anonymous';tag.referrerPolicy='no-referrer';
    let finished=false;const done=(err)=>{if(finished)return;finished=true;clearTimeout(timer);tag.onload=tag.onerror=null;if(err){tag.remove();reject(err);}else resolve();};
-   const timer=setTimeout(()=>done(Error('Tempo limite ao baixar a IA local.')),35000);
-   tag.onload=()=>done(ready()?null:Error('Biblioteca de IA incompatível.'));
-   tag.onerror=()=>done(Error('Não foi possível carregar a biblioteca de IA local.'));
+   const timer=setTimeout(()=>done(Error('tempo limite')),20000);
+   tag.onload=()=>done(ready()?null:Error('exportação incompatível'));
+   tag.onerror=()=>done(Error('download bloqueado ou indisponível'));
    document.head.appendChild(tag);
   });
   srScripts.set(url,task);task.catch(()=>{if(srScripts.get(url)===task)srScripts.delete(url);});return task;
  }
+ async function srLoad(label,urls,ready){
+  if(ready())return;
+  const errors=[];
+  for(const url of urls){
+   status.textContent='IA local · carregando '+label+' ('+new URL(url).hostname+')…';
+   try{await srScript(url,ready);return;}catch(e){errors.push(new URL(url).hostname+': '+e.message);console.warn('[BeFrame V61] '+label,url,e.message);}
+  }
+  throw Error(label+' não carregou ('+errors.join('; ')+'). Confira a conexão ou bloqueio de scripts.');
+ }
+ const srJs='https://cdn.jsdelivr.net/npm/',srUn='https://unpkg.com/';
  async function srGet(){
   if(srInstance)return srInstance;
   if(srLoading)return srLoading;
   srLoading=(async()=>{
-   await srScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',()=>!!window.tf?.ready);
-   await srScript('https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-medium@1.0.0/dist/umd/2x.min.js',()=>!!window.ESRGANMedium2x);
-   await srScript('https://cdn.jsdelivr.net/npm/upscaler@1.0.0/dist/browser/umd/upscaler.min.js',()=>typeof window.Upscaler==='function');
+   await srLoad('TensorFlow.js',[
+    srJs+'@tensorflow/tfjs@4.22.0/dist/tf.min.js',
+    srUn+'@tensorflow/tfjs@4.22.0/dist/tf.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/tensorflow/4.22.0/tf.min.js'
+   ],()=>!!window.tf?.ready);
    await window.tf.ready();
-   srInstance=new window.Upscaler({model:window.ESRGANMedium2x});return srInstance;
+   let model,Ctor;
+   try{
+    await srLoad('modelo ESRGAN Medium 2x',[
+     srJs+'@upscalerjs/esrgan-medium@1.0.0/dist/umd/2x.min.js',
+     srUn+'@upscalerjs/esrgan-medium@1.0.0/dist/umd/2x.min.js',
+     srJs+'@upscalerjs/esrgan-medium@1.0.0/dist/umd/2x.js',
+     srUn+'@upscalerjs/esrgan-medium@1.0.0/dist/umd/2x.js'
+    ],()=>!!window.ESRGANMedium2x);
+    model=window.ESRGANMedium2x;
+   }catch(e){
+    // Fall back to the official smaller 2x model, not to a paid provider.
+    console.warn('[BeFrame V61] Modelo Medium indisponível:',e.message);
+    await srLoad('modelo ESRGAN Slim 2x (alternativo)',[
+     srJs+'@upscalerjs/default-model@1.0.0/dist/umd/index.min.js',
+     srUn+'@upscalerjs/default-model@1.0.0/dist/umd/index.min.js',
+     srUn+'@upscalerjs/default-model@1.0.0/dist/umd/index.js'
+    ],()=>!!window.DefaultUpscalerJSModel);
+    model=window.DefaultUpscalerJSModel;
+   }
+   await srLoad('UpscalerJS',[
+    srJs+'upscaler@1.0.0/dist/browser/umd/upscaler.min.js',
+    srUn+'upscaler@1.0.0/dist/browser/umd/upscaler.min.js',
+    srJs+'upscaler@1.0.0/dist/browser/umd/upscaler.js',
+    srUn+'upscaler@1.0.0/dist/browser/umd/upscaler.js'
+   ],()=>typeof window.Upscaler==='function');
+   Ctor=window.Upscaler;
+   srInstance=new Ctor({model});return srInstance;
   })();
   try{return await srLoading;}finally{srLoading=null;}
  }
