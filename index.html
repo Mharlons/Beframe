@@ -2628,7 +2628,7 @@
 
             <div id="bulkResultsActions" role="group" aria-label="Gerenciar imagens de corpo" style="display:none;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:10px;background:#fff;border:1px solid #e1e3e9;border-radius:12px;">
                 <button type="button" class="batch-action-btn" id="regroupResultsButton" onclick="openResultRegroup()">Agrupar / desagrupar</button>
-                <button type="button" class="batch-action-btn bf-quality-all" id="bfQualityAll" onclick="bfQualityAllBody()" hidden>✦ Melhorar todas (grátis)</button>
+                <button type="button" class="batch-action-btn bf-quality-all" id="bfQualityAll" onclick="bfQualityAllBody()" hidden>✦ Melhorar todas (corpo)</button>
                 <button type="button" class="batch-action-btn" id="bfQualityUndoAll" onclick="bfQualityUndoBatch()" hidden title="Desfazer a última melhoria em lote">↶ Desfazer melhoria</button>
                 <button type="button" class="batch-action-btn" id="toggleResultSelection" onclick="toggleBulkResultSelection()">Selecionar várias</button>
                 <button type="button" class="batch-action-btn" id="selectAllResults" hidden onclick="toggleSelectAllResults()">Selecionar todas</button>
@@ -2648,7 +2648,7 @@
                 <button class="portal-btn" type="button" onclick="document.getElementById('customFrameUploadInput').click()">Trocar moldura (PNG)</button>
                 <button class="portal-btn" id="applyPngToAll" type="button" hidden onclick="applyAppearanceToBatch('frame')">Aplicar moldura a todas as imagens</button>
                 <button class="portal-btn" type="button" onclick="clearCustomFrame()">Usar moldura do portal</button>
-                <button class="portal-btn bf-quality-all" id="bfQualityGroup" type="button" hidden onclick="bfQualityBody(true)">✦ Melhorar montagem inteira (grátis)</button>
+                <button class="portal-btn bf-quality-all" id="bfQualityGroup" type="button" hidden onclick="bfQualityBody(true)">✦ Melhorar montagem inteira</button>
             </div>
             <div id="frameSelector" style="text-align:center; font-weight:700; color:#191e31; margin-bottom:16px; font-size:15px;"></div>
 
@@ -9542,9 +9542,9 @@
         dialog.addEventListener('keydown',e=>e.stopPropagation());
         document.addEventListener('keydown',e=>{
             const historyKey=(e.ctrlKey||e.metaKey)&&!e.altKey&&['z','y'].includes(e.key.toLowerCase());
-            if(dialog.open&&!$('bfStock')?.open&&!$('bfQualityMode')?.open&&!$('bfQuality')?.open&&historyKey){const t=e.target;if(t?.isContentEditable||t?.closest('textarea,input:not([type=range]):not([type=file]):not([type=button])'))return;e.preventDefault();e.stopImmediatePropagation();if(e.key.toLowerCase()==='y'||e.shiftKey)restoreStudio(studioRedo,studioUndo);else restoreStudio(studioUndo,studioRedo);return;}
+            if(dialog.open&&!$('bfStock')?.open&&!$('bfQuality')?.open&&historyKey){const t=e.target;if(t?.isContentEditable||t?.closest('textarea,input:not([type=range]):not([type=file]):not([type=button])'))return;e.preventDefault();e.stopImmediatePropagation();if(e.key.toLowerCase()==='y'||e.shiftKey)restoreStudio(studioRedo,studioUndo);else restoreStudio(studioUndo,studioRedo);return;}
             const orderKey=!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='['||e.key===']');
-            if(!dialog.open||$('bfStock')?.open||$('bfQualityMode')?.open||$('bfQuality')?.open||(!orderKey&&!['Escape','Delete','Backspace'].includes(e.key)))return;
+            if(!dialog.open||$('bfStock')?.open||$('bfQuality')?.open||(!orderKey&&!['Escape','Delete','Backspace'].includes(e.key)))return;
             e.stopImmediatePropagation();
             if(e.key==='Escape'){e.preventDefault();if(!pickerProtected())saveOnExit();return;}
             const target=e.target;
@@ -10884,11 +10884,7 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
 <div id="bfQualityTrack" role="progressbar" aria-label="Melhoria de qualidade em andamento"><i></i></div><button type="button" id="bfQualityClose" hidden>Fechar</button>
 <div id="bfQualityInvite" hidden><p>Enquanto o BeFrame melhora as imagens, que tal adiantar a capa?</p><div class="bfq-actions"><button type="button" id="bfQualityMakeCover">Gerar capa</button><button type="button" id="bfQualityLater">Agora não</button></div></div>
 </aside>
-<style>
-#bfQualityMode{margin:auto;width:min(400px,calc(100vw - 32px));padding:20px;border:1px solid #e7e8ed;border-radius:16px;color:#191e31;background:white;box-shadow:0 8px 35px #191e3124;font:inherit}#bfQualityMode::backdrop{background:#191e3140}#bfQualityMode h3{font-size:17px;margin:0 0 8px}#bfQualityMode p{font-size:12px;line-height:1.5;color:#646c83;margin:0 0 12px}#bfQualityMode button{font:inherit;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #e1e3e9;border-radius:10px;padding:12px;background:white;color:#191e31;display:block;width:100%;text-align:left;margin-top:8px}#bfQualityMode button:hover{border-color:#191e31}#bfQualityMode button small{display:block;font-weight:400;font-size:11px;line-height:1.45;margin-top:5px}#bfQualityMode #bfQualityFree{background:#e4e51b;border-color:#e4e51b}#bfQualityMode #bfQualityModeCancel{border:0;text-align:right;padding:7px;color:#646c83}
-</style>
-<dialog id="bfQualityMode" aria-labelledby="bfQualityModeTitle"><h3 id="bfQualityModeTitle">Melhorar qualidade</h3><p>Para prints, priorize a fidelidade do texto. Nenhuma imagem é enviada a uma API no modo gratuito.</p><button type="button" id="bfQualityFree" autofocus>Otimizar prints e textos · Grátis<small>Ampliação e nitidez local, preservando as informações originais.</small></button><button type="button" id="bfQualityPaid">Melhoria avançada · Magnific<small>Para fotografias. Usa créditos da assinatura e pode alterar textos ou detalhes.</small></button><button type="button" id="bfQualityModeCancel">Cancelar</button></dialog>
-<dialog id="bfQualityChoice" aria-labelledby="bfQualityChoiceTitle"><h3 id="bfQualityChoiceTitle">Melhorar qualidade</h3><p>Quais imagens você quer melhorar?</p><button type="button" class="bfq-option" id="bfQualitySelected">Somente a imagem selecionada</button><button type="button" class="bfq-option" id="bfQualityWhole">Todo agrupamento · Grátis</button><button type="button" class="bfq-dismiss" id="bfQualityCancelChoice">Cancelar</button></dialog>
+<dialog id="bfQualityChoice" aria-labelledby="bfQualityChoiceTitle"><h3 id="bfQualityChoiceTitle">Melhorar qualidade</h3><p>Quais imagens você quer melhorar?</p><button type="button" class="bfq-option" id="bfQualitySelected">Somente a imagem selecionada</button><button type="button" class="bfq-option" id="bfQualityWhole">Todo agrupamento</button><button type="button" class="bfq-dismiss" id="bfQualityCancelChoice">Cancelar</button></dialog>
 <script>
 (()=>{
  const $=id=>document.getElementById(id),d=$('bfQuality');
@@ -10896,30 +10892,14 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
  let busy=false,batchUndo=null,hideTimer=null,bgPriority=0;
  window.bfQualityBackgroundStart=()=>{bgPriority++;let released=false;return()=>{if(!released){released=true;bgPriority=Math.max(0,bgPriority-1);}};};
  const yieldUi=()=>new Promise(r=>setTimeout(r,0));
- const choice=$('bfQualityChoice'),invite=$('bfQualityInvite'),modeDialog=$('bfQualityMode');
- let modePending=false;
- function chooseMode(allowPaid){
-  if(!allowPaid)return Promise.resolve('local');
-  if(modePending||busy)return Promise.resolve(null);
-  modePending=true;
-  return new Promise(resolve=>{
-   modeDialog.returnValue='';
-   const finish=value=>modeDialog.close(value);
-   $('bfQualityFree').onclick=()=>finish('local');
-   $('bfQualityPaid').onclick=()=>{if(window.confirm('Esta melhoria usa créditos da Magnific e pode modificar textos e detalhes. Continuar?'))finish('paid');};
-   $('bfQualityModeCancel').onclick=()=>finish('');
-   modeDialog.addEventListener('close',()=>{modePending=false;resolve(modeDialog.returnValue||null);},{once:true});
-   try{modeDialog.showModal();}catch{modePending=false;resolve(null);}
-  });
- }
- modeDialog.addEventListener('keydown',e=>e.stopPropagation());
+ const choice=$('bfQualityChoice'),invite=$('bfQualityInvite');
  // Place the nonmodal status inside the active native dialog so it stays visible
  // even in the cover studio, without adding a second modal or blocking clicks.
- function mountPanel(){const active=[...document.querySelectorAll('dialog[open]')].filter(x=>x!==choice&&x!==modeDialog).at(-1)||document.body;if(d.parentElement!==active)active.appendChild(d);if(active.id==='bfCoverStudio')invite.hidden=true;}
+ function mountPanel(){const active=[...document.querySelectorAll('dialog[open]')].filter(x=>x!==choice).at(-1)||document.body;if(d.parentElement!==active)active.appendChild(d);if(active.id==='bfCoverStudio')invite.hidden=true;}
  new MutationObserver(mountPanel).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
  $('bfQualityMakeCover').onclick=()=>{invite.hidden=true;window.openBfCoverStudio?.();mountPanel();};
  $('bfQualityLater').onclick=()=>{invite.hidden=true;};
- window.bfQualityPending=()=>busy||modePending;
+ window.bfQualityPending=()=>busy;
  const brushStamp=b=>b?b.toDataURL('image/png'):null;
  const copyBrush=b=>{if(!b)return null;const c=canvas(b.width,b.height);c.getContext('2d').drawImage(b,0,0);return c;};
  const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
@@ -10931,56 +10911,7 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
  const dims=im=>[im.naturalWidth||im.width,im.naturalHeight||im.height];
  function marked(overlay){if(!overlay)return false;const [w,h]=dims(overlay);if(!w||!h)return false;const c=canvas(w,h),ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(overlay,0,0);const a=ctx.getImageData(0,0,w,h).data;for(let i=3;i<a.length;i+=4)if(a[i])return true;return false;}
  function resizeBrush(overlay,im){const [w,h]=dims(im),c=canvas(w,h),ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;if(overlay)ctx.drawImage(overlay,0,0,w,h);return c;}
- // V56: deterministic print enhancement; no network, no OCR, no generative AI.
- // Never shrink an existing large source; refuse safely above the original local budget.
- async function local(im){
-  const [w,h]=dims(im);
-  if(!w||!h||w*h>8000000||Math.max(w,h)>4096)throw Error('Imagem acima do limite local de 4096 px por lado ou 8 MP. Original mantido.');
-  const factor=Math.max(1,Math.min(2,Math.sqrt(8000000/(w*h)),4096/Math.max(w,h)));
-  const c=canvas(Math.max(w,Math.floor(w*factor)),Math.max(h,Math.floor(h*factor)));
-  try{
-   const ctx=c.getContext('2d',{willReadFrequently:true});
-   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(im,0,0,c.width,c.height);
-   const pixels=ctx.getImageData(0,0,c.width,c.height),a=pixels.data,src=new Uint8ClampedArray(a),stride=c.width*4;
-   // Edge-aware luminance sharpening with a noise threshold and local range clamp.
-   // Modify RGB together, not alpha. Avoid sharpening across transparent boundaries.
-   const lum=i=>(54*src[i]+183*src[i+1]+19*src[i+2])/256;
-   for(let y=1;y<c.height-1;y++){
-    for(let x=1;x<c.width-1;x++){
-     const i=y*stride+x*4;if(src[i+3]<250||src[i-1]<250||src[i+7]<250||src[i-stride+3]<250||src[i+stride+3]<250)continue;
-     const v=lum(i),l=lum(i-4),r=lum(i+4),u=lum(i-stride),d=lum(i+stride);
-     const lo=Math.min(v,l,r,u,d),hi=Math.max(v,l,r,u,d),detail=v-(l+r+u+d)/4;
-     if(hi-lo<12||Math.abs(detail)<2.5)continue;
-     // Prevent halo artifacts and clipping; small text edges gain contrast conservatively.
-     let delta=Math.sign(detail)*Math.min(16,Math.max(0,Math.abs(detail)-2.5)*.45);
-     delta=Math.max(lo-v-2,Math.min(hi-v+2,delta));
-     delta=Math.max(-Math.min(src[i],src[i+1],src[i+2]),Math.min(255-Math.max(src[i],src[i+1],src[i+2]),delta));
-     a[i]=src[i]+delta;a[i+1]=src[i+1]+delta;a[i+2]=src[i+2]+delta;
-    }
-    if(y%48===0)await yieldUi();
-   }
-   ctx.putImageData(pixels,0,0);return await decodedOutput(c);
-  }finally{c.width=0;c.height=0;}
- }
- // Session-only bounded cache, including pending requests, separated by mode.
- // Exact data URLs are used only for images already present in the browser.
- const qualityCache=new Map(), objectCache=new WeakMap();let cachePixels=0;
- function cachedQuality(im,mode){
-  const key=typeof im.src==='string'&&im.src.startsWith('data:')&&im.src.length<=12000000?mode+'|'+im.src:null;
-  let byObject=objectCache.get(im);if(!byObject){byObject=new Map();objectCache.set(im,byObject);}
-  if(key&&qualityCache.has(key)){const entry=qualityCache.get(key);qualityCache.delete(key);qualityCache.set(key,entry);return {promise:entry.promise,cached:true};}
-  if(!key&&byObject.has(mode))return {promise:byObject.get(mode),cached:true};
-  const entry={promise:null,pixels:0,done:false};
-  const promise=Promise.resolve().then(()=>mode==='local'?local(im):ai(im));entry.promise=promise;
-  if(key)qualityCache.set(key,entry);else byObject.set(mode,promise);
-  promise.then(out=>{
-   if(!key)return;
-   const [w,h]=dims(out);entry.done=true;entry.pixels=w*h;cachePixels+=entry.pixels;
-   for(const [k,v] of qualityCache){if(qualityCache.size<=10&&cachePixels<=12000000)break;if(v.done){qualityCache.delete(k);cachePixels-=v.pixels;}}
-  },()=>{if(key&&qualityCache.get(key)===entry)qualityCache.delete(key);else if(!key&&byObject.get(mode)===promise)byObject.delete(mode);});
-  return {promise,cached:false};
- }
-
+ async function local(im){const [w,h]=dims(im),factor=Math.max(1,Math.min(2,Math.sqrt(8000000/(w*h)),4096/Math.max(w,h)));if(w*h>8000000||Math.max(w,h)>4096)throw Error('Imagem grande demais para melhoria local.');const c=canvas(Math.round(w*factor),Math.round(h*factor)),ctx=c.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingQuality='high';ctx.drawImage(im,0,0,c.width,c.height);const pixels=ctx.getImageData(0,0,c.width,c.height),a=pixels.data,src=new Uint8ClampedArray(a),stride=c.width*4;for(let y=1;y<c.height-1;y++)for(let x=1;x<c.width-1;x++){const i=y*stride+x*4;if(!src[i+3])continue;const neighbors=[i-4,i+4,i-stride,i+stride];let weight=0;for(const n of neighbors)weight+=src[n+3];if(!weight)continue;for(let k=0;k<3;k++){let sum=0;for(const n of neighbors)sum+=src[n+k]*src[n+3];a[i+k]=src[i+k]+0.22*(src[i+k]-sum/weight);}}ctx.putImageData(pixels,0,0);return decodedOutput(c);}
 
  // V55: keep the original source intact; constrain only the AI reference.
  function bfQualityInputSize(w,h,extra=1){
@@ -11027,31 +10958,27 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
  const openResult=()=>editingPdfResultIndex===null?null:pdfResults[editingPdfResultIndex];
  const snapResult=r=>Object.fromEntries(patchKeys.map(k=>[k,r[k]]));
  function undoValid(){if(batchUndo)batchUndo=batchUndo.filter(({result,after})=>pdfResults.includes(result)&&patchKeys.every(k=>result[k]===after[k]));return !!batchUndo?.length;}
- window.bfQualitySync=()=>{const all=$('bfQualityAll'),group=$('bfQualityGroup'),undo=$('bfQualityUndoAll');if(all)all.hidden=!pdfResults.some(r=>r.images?.length);if(group)group.hidden=true;if(all)all.disabled=busy;const selected=$('bfQualitySelectedResults');if(selected){const count=pdfResults.filter(r=>selectedResults.has(r)&&r.images?.length).length;selected.hidden=!selectingResults;selected.disabled=busy||!count;selected.textContent=count?`✦ Melhorar selecionadas (${count}) · grátis`:'✦ Melhorar selecionadas · grátis';}const single=$('ftQualityBtn');if(single)single.disabled=busy;if(undo){if(batchUndo&&!undoValid())batchUndo=null;undo.hidden=!batchUndo;}};
+ window.bfQualitySync=()=>{const all=$('bfQualityAll'),group=$('bfQualityGroup'),undo=$('bfQualityUndoAll');if(all)all.hidden=!pdfResults.some(r=>r.images?.length);if(group)group.hidden=true;if(all)all.disabled=busy;const selected=$('bfQualitySelectedResults');if(selected){const count=pdfResults.filter(r=>selectedResults.has(r)&&r.images?.length).length;selected.hidden=!selectingResults;selected.disabled=busy||!count;selected.textContent=count?`✦ Melhorar selecionadas (${count})`:'✦ Melhorar selecionadas';}const single=$('ftQualityBtn');if(single)single.disabled=busy;if(undo){if(batchUndo&&!undoValid())batchUndo=null;undo.hidden=!batchUndo;}};
  window.bfQualityUndoBatch=()=>{if(!idleBody()||editingPdfResultIndex!==null||!undoValid())return;for(const {result,before} of batchUndo)Object.assign(result,before);batchUndo=null;renderPdfResultsGrid();showNotification('Melhoria em lote desfeita.','success',2200);};
  // Limited parallelism; each source is sent only once. No automatic retries.
- async function process(items,onProgress,mode){let next=0,completed=0,ok=0,localCount=0,cacheCount=0,smallerCount=0,active=0;const errors=[];
-  const limit=()=>bgPriority||editingBusy?0:mode==='local'?1:$('bfCoverStudio')?.open?2:3;
-  async function lane(){while(next<items.length){while(next<items.length&&active>=limit())await new Promise(r=>setTimeout(r,100));if(next>=items.length)return;const item=items[next++];active++;try{await yieldUi();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada ou removida antes do processamento.');const im=await item.load(),overlay=await item.overlay();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada antes do envio.');const isLocal=mode==='local'||item.allowAi===false||marked(overlay);const job=cachedQuality(im,isLocal?'local':'paid');item.improved=await job.promise;if(job.cached)cacheCount++;item.newBrush=overlay?resizeBrush(overlay,item.improved):null;if(isLocal)localCount++;const [sw,sh]=dims(im),[rw,rh]=dims(item.improved);if(rw<sw*.98||rh<sh*.98)smallerCount++;ok++;}catch(e){item.error=e?.message||'Falha no processamento.';errors.push(item.error);}finally{active--;completed++;onProgress(completed,items.length);}}}
-  await Promise.all(Array.from({length:Math.min(3,items.length)},lane));return {ok,errors,localCount,cacheCount,smallerCount};
+ async function process(items,onProgress){let next=0,completed=0,ok=0,localCount=0,smallerCount=0,active=0;const errors=[];
+  const limit=()=>bgPriority||editingBusy?0:$('bfCoverStudio')?.open?2:3;
+  async function lane(){while(next<items.length){while(next<items.length&&active>=limit())await new Promise(r=>setTimeout(r,100));if(next>=items.length)return;const item=items[next++];active++;try{await yieldUi();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada ou removida antes do processamento.');const im=await item.load(),overlay=await item.overlay();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada antes do envio.');const isPrivate=item.allowAi===false||marked(overlay);item.improved=await(isPrivate?local(im):ai(im));item.newBrush=overlay?resizeBrush(overlay,item.improved):null;if(isPrivate)localCount++;const [sw,sh]=dims(im),[rw,rh]=dims(item.improved);if(rw<sw*.98||rh<sh*.98)smallerCount++;ok++;}catch(e){item.error=e?.message||'Falha no processamento.';errors.push(item.error);}finally{active--;completed++;onProgress(completed,items.length);}}}
+  await Promise.all(Array.from({length:Math.min(3,items.length)},lane));return {ok,errors,localCount,smallerCount};
  }
- async function run(items,apply,{body=false,offerCover=false,forceLocal=false}={}){
-  if(busy||modePending||!items.length){if(busy)showNotification('Já existe uma melhoria em andamento.','info',2200);return;}
-  // Only a single image can opt into paid processing. Batches never call the API.
-  const mode=await chooseMode(!forceLocal&&items.length===1&&items[0].allowAi!==false);
-  if(!mode||busy)return;
-  const label=mode==='local'?'Processamento local · 0 créditos':'Magnific · melhoria avançada';
+ async function run(items,apply,{body=false,offerCover=false,label='Nano Banana · melhoria de qualidade'}={}){
+  if(busy||!items.length){if(busy)showNotification('Já existe uma melhoria em andamento.','info',2200);return;}
   clearTimeout(hideTimer);busy=true;window.bfQualitySync?.();mountPanel();d.hidden=false;
   const many=items.length>1;
-  title.textContent='Melhorando qualidade…';status.textContent=many?`0 de ${items.length} imagens · gratuito`:label;track.dataset.state=many?'batch':'busy';bar.style.width=many?'0%':'';track.setAttribute('aria-label','Melhoria em andamento');close.hidden=true;
+  title.textContent='Melhorando qualidade…';status.textContent=many?`0 de ${items.length} imagens · até 3 em paralelo`:label;track.dataset.state=many?'batch':'busy';bar.style.width=many?'0%':'';track.setAttribute('aria-label','Melhoria em andamento');close.hidden=true;
   invite.hidden=!offerCover;$('bfQualityMakeCover').textContent=coverImage?'Editar capa':'Gerar capa';
   const t=performance.now(),tick=()=>{const elapsed=((performance.now()-t)/1000).toFixed(1).replace('.',',')+' s';$('bfQualityTime').textContent=elapsed;return elapsed;};tick();const timer=setInterval(tick,100);
   try{
-   const report=await process(items,(done,total)=>{if(many){status.textContent=`${done} de ${total} imagens processadas`;bar.style.width=(done/total*100)+'%';}},mode);
+   const report=await process(items,(done,total)=>{if(many){status.textContent=`${done} de ${total} imagens processadas`;bar.style.width=(done/total*100)+'%';}});
    const applied=report.ok?await apply(items):0;
    const elapsed=tick();clearInterval(timer);bar.style.width='100%';invite.hidden=true;
    if(report.errors.length||applied!==items.length){title.textContent=applied?`${applied} de ${items.length} imagens melhoradas`:'Não foi possível aplicar a melhoria';status.textContent=(report.errors[0]||'Algumas imagens foram alteradas, removidas ou estavam em edição.')+' · Originais das demais mantidos.';track.dataset.state='error';close.hidden=false;}
-   else{title.textContent='Qualidade melhorada';status.textContent=(report.localCount?`${report.localCount} com melhoria local (0 créditos) · `:'')+(report.cacheCount?`${report.cacheCount} do cache · `:'')+(report.smallerCount?`${report.smallerCount} com resolução de saída menor que a original · Use desfazer para recuperar a original.`:(body?'Resultado aplicado. Use desfazer no editor ou no lote.':'Ctrl / Cmd + Z para desfazer'));track.dataset.state='done';close.hidden=false;if(!report.smallerCount)hideTimer=setTimeout(()=>{d.hidden=true;},6500);}
+   else{title.textContent='Qualidade melhorada';status.textContent=(report.localCount?`${report.localCount} com melhoria local · `:'')+(report.smallerCount?`${report.smallerCount} com resolução de saída menor que a original · Use desfazer para recuperar a original.`:(body?'Resultado aplicado. Use desfazer no editor ou no lote.':'Ctrl / Cmd + Z para desfazer'));track.dataset.state='done';close.hidden=false;if(!report.smallerCount)hideTimer=setTimeout(()=>{d.hidden=true;},6500);}
   }catch(e){title.textContent='Não foi possível melhorar';status.textContent=e?.message||'Falha no processamento.';track.dataset.state='error';bar.style.width='100%';close.hidden=false;invite.hidden=true;}
   finally{clearInterval(timer);busy=false;window.bfQualitySync?.();}
  }
@@ -11094,13 +11021,13 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
    const before=baseResult(result),valid=[];
    for(const x of done){if(before.images?.[x.i]!==x.original.src)continue;const saved=before.slotStates?.[x.i]?.brushDataUrl||null;if(saved===x.stamp||(!saved&&!marked(x.oldBrush)))valid.push(x);}
    return applyGrid(valid,new Map([[result,before]]));
-  },{body:true,forceLocal:group});
+  },{body:true});
  }
  function startGridQuality(results){
   if(!idleBody()||editingPdfResultIndex!==null)return;
   const items=[],base=new Map(results.map(r=>[r,baseResult(r)]));
   for(const result of results){const snapshot=base.get(result);for(const [i,src] of (snapshot.images||[]).entries()){const brush=snapshot.slotStates?.[i]?.brushDataUrl;items.push({result,i,load:()=>image(src),overlay:()=>brush?image(brush):Promise.resolve(null),stillEligible:()=>unchanged(result,snapshot)&&openResult()!==result});}}
-  return run(items,items=>applyGrid(items,base),{body:true,offerCover:true,forceLocal:true});
+  return run(items,items=>applyGrid(items,base),{body:true,offerCover:true});
  }
  window.bfQualityAllBody=()=>startGridQuality([...pdfResults]);
  window.bfQualitySelectedBody=()=>startGridQuality(pdfResults.filter(r=>selectedResults.has(r)));
