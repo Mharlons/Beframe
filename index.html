@@ -2628,7 +2628,7 @@
 
             <div id="bulkResultsActions" role="group" aria-label="Gerenciar imagens de corpo" style="display:none;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:10px;background:#fff;border:1px solid #e1e3e9;border-radius:12px;">
                 <button type="button" class="batch-action-btn" id="regroupResultsButton" onclick="openResultRegroup()">Agrupar / desagrupar</button>
-                <button type="button" class="batch-action-btn bf-quality-all" id="bfQualityAll" onclick="bfQualityAllBody()" hidden>✦ Melhorar todas</button>
+                <button type="button" class="batch-action-btn bf-quality-all" id="bfQualityAll" onclick="bfQualityAllBody()" hidden>✦ Melhorar todas · Magnific</button>
                 <button type="button" class="batch-action-btn" id="bfQualityUndoAll" onclick="bfQualityUndoBatch()" hidden title="Desfazer a última melhoria em lote">↶ Desfazer melhoria</button>
                 <button type="button" class="batch-action-btn" id="toggleResultSelection" onclick="toggleBulkResultSelection()">Selecionar várias</button>
                 <button type="button" class="batch-action-btn" id="selectAllResults" hidden onclick="toggleSelectAllResults()">Selecionar todas</button>
@@ -2648,7 +2648,7 @@
                 <button class="portal-btn" type="button" onclick="document.getElementById('customFrameUploadInput').click()">Trocar moldura (PNG)</button>
                 <button class="portal-btn" id="applyPngToAll" type="button" hidden onclick="applyAppearanceToBatch('frame')">Aplicar moldura a todas as imagens</button>
                 <button class="portal-btn" type="button" onclick="clearCustomFrame()">Usar moldura do portal</button>
-                <button class="portal-btn bf-quality-all" id="bfQualityGroup" type="button" hidden onclick="bfQualityBody(true)">✦ Melhorar montagem inteira</button>
+                <button class="portal-btn bf-quality-all" id="bfQualityGroup" type="button" hidden onclick="bfQualityBody(true)">✦ Melhorar montagem inteira · Magnific</button>
             </div>
             <div id="frameSelector" style="text-align:center; font-weight:700; color:#191e31; margin-bottom:16px; font-size:15px;"></div>
 
@@ -2663,10 +2663,10 @@
         </div>
 
         <div id="bfCreditSummary" style="margin-top:auto;border:1px solid #e1e3e9;border-radius:14px;padding:13px 16px;background:#fafafb;color:#191e31;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13px">
-            <div><strong>Consumo de IA</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
+            <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V64
+            Beframe by Beside Media © 2026 · V65
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -9609,7 +9609,7 @@
                     if(!blob||blob.size>20*1024*1024)throw new Error('A imagem excede 20 MB após conversão. Use uma imagem menor.');
                     if(t!==session||!layers.includes(l))return;
                     msg('Magnific: enviando e removendo fundo…');
-                    if(!window.confirm('Remover fundo com Magnific: 3 créditos estimados. Continuar?'))return;
+                    if(!window.confirm('Remover fundo com Magnific: 3 créditos estimados. Limite mensal de 41.000 créditos compartilhado por 5 designers. Continuar?'))return;
                     const response=await window.bfCreditFetch('background',3,aiUrl,{method:'POST',headers:{Authorization:'Bearer '+aiToken,'Content-Type':blob.type},body:blob,signal:controller.signal,redirect:'error'});
                     if(!response.ok){let error;try{error=(await response.json()).error;}catch{}if(response.status===401){aiToken='';writeStore('localStorage',tokenKey,'');if(t===session)showAiSettings();}throw new Error(error||`Falha no serviço (HTTP ${response.status}).`);}
                     msg('Aplicando recorte à capa…');
@@ -10834,8 +10834,8 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
 <style>
 #bfQualityMode{margin:auto;width:min(400px,calc(100vw - 32px));padding:20px;border:1px solid #e7e8ed;border-radius:16px;color:#191e31;background:white;box-shadow:0 8px 35px #191e3124;font:inherit}#bfQualityMode::backdrop{background:#191e3140}#bfQualityMode h3{font-size:17px;margin:0 0 8px}#bfQualityMode p{font-size:12px;line-height:1.5;color:#646c83;margin:0 0 12px}#bfQualityMode button{font:inherit;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #e1e3e9;border-radius:10px;padding:12px;background:white;color:#191e31;display:block;width:100%;text-align:left;margin-top:8px}#bfQualityMode button:hover{border-color:#191e31}#bfQualityMode button small{display:block;font-weight:400;font-size:11px;line-height:1.45;margin-top:5px}#bfQualityMode #bfQualityPaid{background:#e4e51b;border-color:#e4e51b}#bfQualityMode button[hidden]{display:none!important}#bfQualityMode #bfQualityModeCancel{border:0;text-align:right;padding:7px;color:#646c83}
 </style>
-<dialog id="bfQualityMode" aria-labelledby="bfQualityModeTitle"><h3 id="bfQualityModeTitle">Melhorar qualidade</h3><p id="bfQualityModeInfo"></p><div id="bfQualityCost" style="background:#f3f4d1;padding:14px;border-radius:10px;font-size:21px;font-weight:800;margin:12px 0" aria-live="polite"></div><button type="button" id="bfQualityCloud" style="background:#fff3df;border-color:#edab65">Cloudflare Images · IA 2x/4x<small id="bfQualityCloudInfo">Verificando disponibilidade…</small></button><p>Cloudflare: super-resolução ESRGAN e nitidez de contornos. A cota Images Free é de 5.000 transformações únicas/mês por conta. Não usa créditos Magnific.</p><button type="button" id="bfQualityPaid">Magnific · confirmar créditos</button><p>Magnific: Nano Banana 2.1, estimativa de 50–65 créditos por imagem. Ambos os modelos podem modificar detalhes; revise letras e números. Não há troca automática de provedor.</p><button type="button" id="bfQualityModeCancel" autofocus>Cancelar</button></dialog>
-<dialog id="bfQualityChoice" aria-labelledby="bfQualityChoiceTitle"><h3 id="bfQualityChoiceTitle">Melhorar qualidade</h3><p>Quais imagens você quer melhorar?</p><button type="button" class="bfq-option" id="bfQualitySelected">Somente a imagem selecionada</button><button type="button" class="bfq-option" id="bfQualityWhole">Todo agrupamento</button><button type="button" class="bfq-dismiss" id="bfQualityCancelChoice">Cancelar</button></dialog>
+<dialog id="bfQualityMode" aria-labelledby="bfQualityModeTitle"><h3 id="bfQualityModeTitle">Melhorar qualidade · Magnific</h3><p id="bfQualityModeInfo"></p><div id="bfQualityCost" style="background:#f3f4d1;padding:14px;border-radius:10px;font-size:21px;font-weight:800;margin:12px 0" aria-live="polite"></div><p style="font-size:14px;color:#191e31;line-height:1.5"><strong>Verifique se a melhoria de qualidade é realmente necessária.</strong> Cada imagem consome de 50 a 65 créditos estimados. O limite mensal da conta é de <strong>41.000 créditos</strong>, compartilhados entre os <strong>5 designers da equipe</strong>. Use apenas quando necessário.</p><p>A IA pode alterar textos ou números; revise o resultado. O cache não gera nova cobrança. Mesmo uma falha pode ter sido cobrada.</p><button type="button" id="bfQualityPaid">Confirmar uso de créditos</button><button type="button" id="bfQualityModeCancel" autofocus>Cancelar</button></dialog>
+<dialog id="bfQualityChoice" aria-labelledby="bfQualityChoiceTitle"><h3 id="bfQualityChoiceTitle">Melhorar qualidade</h3><p>Quais imagens você quer melhorar?</p><button type="button" class="bfq-option" id="bfQualitySelected">Somente a imagem selecionada</button><button type="button" class="bfq-option" id="bfQualityWhole">Todo agrupamento · Magnific</button><button type="button" class="bfq-dismiss" id="bfQualityCancelChoice">Cancelar</button></dialog>
 <script>
 (()=>{
  const $=id=>document.getElementById(id),d=$('bfQuality');
@@ -10850,13 +10850,9 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
   modePending=true;
   return new Promise(resolve=>{
    modeDialog.returnValue='';
-   $('bfQualityModeInfo').textContent=`${count} imagem(ns) selecionada(s). Confirme o custo estimado antes do envio.`;
+   $('bfQualityModeInfo').textContent=`${count} imagem(ns) selecionada(s). Confira o consumo máximo previsto antes de confirmar.`;
    $('bfQualityCost').textContent=`Até ${ (count*65).toLocaleString('pt-BR') } créditos estimados`;
    $('bfQualityPaid').onclick=()=>modeDialog.close('paid');
-   const cf=$('bfQualityCloud'),info=$('bfQualityCloudInfo');cf.disabled=true;info.textContent='Verificando disponibilidade…';
-   cf.onclick=()=>modeDialog.close('cloud');
-   const check=new AbortController(),limit=setTimeout(()=>check.abort(),8000);
-   fetch('https://beframe-magnific.mharlon-saramela.workers.dev/cloudflare-status',{method:'GET',headers:{Authorization:'Bearer '+(window.bfStudioStockToken?.()||'')},signal:check.signal}).then(async r=>{if(!r.ok)throw Error('indisponível');return r.json();}).then(v=>{if(!modeDialog.open)return;cf.disabled=!v.enabled;info.textContent=v.enabled?`Até ${count} transformações · 0 créditos Magnific · plano Free confirmado pelo administrador`:'Indisponível: habilite Images e confirme o plano Free no Worker.';}).catch(()=>{if(modeDialog.open)info.textContent='Worker indisponível ou ainda não atualizado.';}).finally(()=>clearTimeout(limit));
    $('bfQualityModeCancel').onclick=()=>modeDialog.close('');
    modeDialog.addEventListener('close',()=>{modePending=false;resolve(modeDialog.returnValue||null);},{once:true});
    try{modeDialog.showModal();}catch{modePending=false;resolve(null);}
@@ -10890,7 +10886,7 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
   if(key&&qualityCache.has(key)){const entry=qualityCache.get(key);qualityCache.delete(key);qualityCache.set(key,entry);return {promise:entry.promise,cached:true};}
   if(!key&&byObject.has(mode))return {promise:byObject.get(mode),cached:true};
   const entry={promise:null,pixels:0,done:false};
-  const promise=Promise.resolve().then(()=>mode==='cloud'?cloudQuality(im):ai(im));entry.promise=promise;
+  const promise=Promise.resolve().then(()=>ai(im));entry.promise=promise;
   if(key)qualityCache.set(key,entry);else byObject.set(mode,promise);
   promise.then(out=>{
    if(!key)return;
@@ -10938,23 +10934,6 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
   if(transparent){const mask=canvas(out.width,out.height),mc=mask.getContext('2d',{willReadFrequently:true});mc.imageSmoothingQuality='high';mc.drawImage(im,0,0,out.width,out.height);const alpha=mc.getImageData(0,0,out.width,out.height).data,p=oc.getImageData(0,0,out.width,out.height);for(let i=3;i<p.data.length;i+=4)p.data[i]=alpha[i];oc.putImageData(p,0,0);mask.width=0;mask.height=0;}
   const result=await decodedOutput(out);out.width=0;out.height=0;return result;
  }
- async function cloudQuality(im){
-  const token=window.bfStudioStockToken?.()||'';if(token.length<32)throw Error('Acesso à IA indisponível.');
-  const [w,h]=dims(im),scale=w*h*16<=16000000&&Math.max(w,h)*4<=8192?4:2;
-  if(!w||!h||w*h*scale*scale>16000000||Math.max(w,h)*scale>8192)throw Error('Imagem grande demais para ampliar com segurança. Original mantido.');
-  const src=canvas(w,h);src.getContext('2d').drawImage(im,0,0);let b;try{b=await blobOf(src);}finally{src.width=0;src.height=0;}
-  if(b.size>20*1024*1024)throw Error('PNG acima de 20 MB. Original mantido.');
-  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),125000);let out;
-  try{const r=await window.bfCreditFetch('cloudflare',0,'https://beframe-magnific.mharlon-saramela.workers.dev/cloudflare-upscale',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'image/png'},body:b,signal:ctl.signal,redirect:'error'});
-   if(!r.ok){let msg;try{msg=(await r.json()).error;}catch{}throw Error(msg||`Cloudflare HTTP ${r.status}.`);}
-   out=await fromBlob(await r.blob());
-  }catch(e){if(e.name==='AbortError')throw Error('Cloudflare: tempo limite. Confira o consumo antes de repetir.');throw e;}finally{clearTimeout(timer);}
-  const [ow,oh]=dims(out);if(ow!==w*scale||oh!==h*scale)throw Error('Cloudflare devolveu dimensões inesperadas. Original mantido.');
-  const c=canvas(ow,oh),ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(out,0,0);
-  // Restore original alpha to preserve transparent regions; bound memory by strips.
-  const mask=canvas(ow,Math.min(oh,128)),mc=mask.getContext('2d',{willReadFrequently:true});mc.imageSmoothingQuality='high';
-  try{for(let y=0;y<oh;y+=128){const n=Math.min(128,oh-y);mc.clearRect(0,0,ow,128);mc.drawImage(im,0,-y,ow,oh);const a=mc.getImageData(0,0,ow,n).data,p=ctx.getImageData(0,y,ow,n);for(let i=3;i<p.data.length;i+=4)p.data[i]=a[i];ctx.putImageData(p,0,y);if(y%512===0)await yieldUi();}return await decodedOutput(c);}finally{mask.width=0;mask.height=0;c.width=0;c.height=0;}
- }
  function idleBody(){return !busy&&!editingBusy&&!frameChangePending&&!isProcessingPdf&&!isDrawingBrush&&!isDragging&&!document.querySelector('dialog[open]');}
  const patchKeys=['images','slotStates','blob','dataUrl'];
  const guardKeys=[...patchKeys,'portal','frameConfig'];
@@ -10963,12 +10942,12 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
  const openResult=()=>editingPdfResultIndex===null?null:pdfResults[editingPdfResultIndex];
  const snapResult=r=>Object.fromEntries(patchKeys.map(k=>[k,r[k]]));
  function undoValid(){if(batchUndo)batchUndo=batchUndo.filter(({result,after})=>pdfResults.includes(result)&&patchKeys.every(k=>result[k]===after[k]));return !!batchUndo?.length;}
- window.bfQualitySync=()=>{const all=$('bfQualityAll'),group=$('bfQualityGroup'),undo=$('bfQualityUndoAll');if(all)all.hidden=!pdfResults.some(r=>r.images?.length);if(group)group.hidden=true;if(all)all.disabled=busy;const selected=$('bfQualitySelectedResults');if(selected){const count=pdfResults.filter(r=>selectedResults.has(r)&&r.images?.length).length;selected.hidden=!selectingResults;selected.disabled=busy||!count;selected.textContent=count?`✦ Melhorar selecionadas (${count})`:'✦ Melhorar selecionadas';}const single=$('ftQualityBtn');if(single)single.disabled=busy;if(undo){if(batchUndo&&!undoValid())batchUndo=null;undo.hidden=!batchUndo;}};
+ window.bfQualitySync=()=>{const all=$('bfQualityAll'),group=$('bfQualityGroup'),undo=$('bfQualityUndoAll');if(all)all.hidden=!pdfResults.some(r=>r.images?.length);if(group)group.hidden=true;if(all)all.disabled=busy;const selected=$('bfQualitySelectedResults');if(selected){const count=pdfResults.filter(r=>selectedResults.has(r)&&r.images?.length).length;selected.hidden=!selectingResults;selected.disabled=busy||!count;selected.textContent=count?`✦ Melhorar selecionadas (${count}) · Magnific`:'✦ Melhorar selecionadas · Magnific';}const single=$('ftQualityBtn');if(single)single.disabled=busy;if(undo){if(batchUndo&&!undoValid())batchUndo=null;undo.hidden=!batchUndo;}};
  window.bfQualityUndoBatch=()=>{if(!idleBody()||editingPdfResultIndex!==null||!undoValid())return;for(const {result,before} of batchUndo)Object.assign(result,before);batchUndo=null;renderPdfResultsGrid();showNotification('Melhoria em lote desfeita.','success',2200);};
  // Limited parallelism; each source is sent only once. No automatic retries.
  async function process(items,onProgress,mode){let next=0,completed=0,ok=0,localCount=0,cacheCount=0,smallerCount=0,active=0;const errors=[];
   const limit=()=>bgPriority||editingBusy?0:1;
-  async function lane(){while(next<items.length){while(next<items.length&&active>=limit())await new Promise(r=>setTimeout(r,100));if(next>=items.length)return;const item=items[next++];active++;try{await yieldUi();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada ou removida antes do processamento.');const im=await item.load(),overlay=await item.overlay();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada antes do envio.');if(item.allowAi===false)throw Error('Melhoria via API indisponível para esta imagem.');const job=cachedQuality(im,mode);item.improved=await job.promise;if(job.cached)cacheCount++;item.newBrush=overlay?resizeBrush(overlay,item.improved):null;const [sw,sh]=dims(im),[rw,rh]=dims(item.improved);if(rw<sw*.98||rh<sh*.98)smallerCount++;ok++;}catch(e){item.error=e?.message||'Falha no processamento.';errors.push(item.error);}finally{active--;completed++;onProgress(completed,items.length);}}}
+  async function lane(){while(next<items.length){while(next<items.length&&active>=limit())await new Promise(r=>setTimeout(r,100));if(next>=items.length)return;const item=items[next++];active++;try{await yieldUi();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada ou removida antes do processamento.');const im=await item.load(),overlay=await item.overlay();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada antes do envio.');if(item.allowAi===false)throw Error('Melhoria via API indisponível para esta imagem.');const job=cachedQuality(im,'paid');item.improved=await job.promise;if(job.cached)cacheCount++;item.newBrush=overlay?resizeBrush(overlay,item.improved):null;const [sw,sh]=dims(im),[rw,rh]=dims(item.improved);if(rw<sw*.98||rh<sh*.98)smallerCount++;ok++;}catch(e){item.error=e?.message||'Falha no processamento.';errors.push(item.error);}finally{active--;completed++;onProgress(completed,items.length);}}}
   await Promise.all(Array.from({length:Math.min(3,items.length)},lane));return {ok,errors,localCount,cacheCount,smallerCount};
  }
  async function run(items,apply,{body=false,offerCover=false,}={}){
@@ -10976,10 +10955,10 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
   // Every paid operation requires explicit confirmation, including batches.
   const mode=await chooseMode(items.length);
   if(!mode||busy)return;
-  const label=mode==='cloud'?'Cloudflare Images · 0 créditos Magnific':'Magnific · 50–65 créditos estimados por imagem';
+  const label='Magnific · 50–65 créditos estimados por imagem';
   clearTimeout(hideTimer);busy=true;window.bfQualitySync?.();mountPanel();d.hidden=false;
   const many=items.length>1;
-  title.textContent='Melhorando qualidade…';status.textContent=many?`0 de ${items.length} imagens · ${mode==='cloud'?'Cloudflare':'Magnific'}`:label;track.dataset.state=many?'batch':'busy';bar.style.width=many?'0%':'';track.setAttribute('aria-label','Melhoria em andamento');close.hidden=true;
+  title.textContent='Melhorando qualidade…';status.textContent=many?`0 de ${items.length} imagens · Magnific`:label;track.dataset.state=many?'batch':'busy';bar.style.width=many?'0%':'';track.setAttribute('aria-label','Melhoria em andamento');close.hidden=true;
   invite.hidden=!offerCover;$('bfQualityMakeCover').textContent=coverImage?'Editar capa':'Gerar capa';
   const t=performance.now(),tick=()=>{const elapsed=((performance.now()-t)/1000).toFixed(1).replace('.',',')+' s';$('bfQualityTime').textContent=elapsed;return elapsed;};tick();const timer=setInterval(tick,100);
   try{
@@ -11049,8 +11028,8 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
 <style>
 #bfCreditDialog{margin:auto;width:min(440px,calc(100vw - 28px));max-height:85vh;overflow:auto;padding:23px;border:1px solid #e1e3e9;border-radius:18px;background:white;color:#191e31;font:inherit;box-shadow:0 12px 48px #191e3133}#bfCreditDialog::backdrop{background:#191e3150}#bfCreditDialog p{font-size:12px;line-height:1.5;color:#646c83;margin:8px 0}#bfCreditDialog a{color:#191e31;text-decoration:underline}#bfCreditDialog .bfcrrow{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #e1e3e9;font-size:13px}#bfCreditTotal{font-size:29px;font-weight:800;margin:5px 0}#bfCreditFloat{position:fixed;left:14px;bottom:14px;z-index:1000;background:white;border:1px solid #e1e3e9;box-shadow:0 4px 16px #191e3120;border-radius:12px;font:inherit;font-size:12px;font-weight:700;color:#191e31;padding:9px 12px;cursor:pointer}@media(max-width:600px){#bfCreditFloat{left:7px;bottom:7px;font-size:11px}}
 </style>
-<button id="bfCreditFloat" type="button" aria-label="Consultar consumo de IA">Créditos Magnific</button>
-<dialog id="bfCreditDialog" aria-labelledby="bfCreditTitle"><h2 id="bfCreditTitle" style="font-size:19px;margin:0">Consumo de IA</h2><p id="bfCreditMonth"></p><div id="bfCreditTotal">0 créditos estimados</div><p>Operações com resposta de sucesso neste navegador, desde a V63. Não é o saldo oficial da assinatura.</p><div class="bfcrrow"><span>Melhorias de qualidade</span><strong id="bfCreditQuality">0</strong></div><div class="bfcrrow"><span>Remoções de fundo</span><strong id="bfCreditBg">0</strong></div><div class="bfcrrow"><span>Downloads stock (créditos à parte)</span><strong id="bfCreditStock">0</strong></div><div class="bfcrrow"><span>Cloudflare Images · chamadas com sucesso</span><strong id="bfCreditCloud">0</strong></div><p>Cloudflare: contador local, não mede transformações únicas nem saldo da conta. <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Consultar uso oficial</a>.</p><div class="bfcrrow"><span>Chamadas pendentes ou com falha</span><strong id="bfCreditUnknown">0</strong></div><p id="bfCreditWarning"></p><p>Referência: Nano Banana 2.1 (1K: 50; 2K: 65), remoção de fundo: 3. O plano pode cobrar downloads stock. Falhas podem consumir créditos. Cache e desfazer não geram chamadas nem estornam créditos.</p><p><a href="https://www.magnific.com/developers/dashboard" target="_blank" rel="noopener noreferrer">Consultar saldo e consumo oficiais na Magnific</a> · <a href="https://www.magnific.com/ai/docs/ai-image-generator-credits" target="_blank" rel="noopener noreferrer">Tabela de créditos</a></p><button type="button" class="batch-action-btn" id="bfCreditClose" style="margin-top:8px;width:100%">Fechar</button></dialog>
+<button id="bfCreditFloat" type="button" aria-label="Consultar consumo de créditos Magnific">Créditos Magnific</button>
+<dialog id="bfCreditDialog" aria-labelledby="bfCreditTitle"><h2 id="bfCreditTitle" style="font-size:19px;margin:0">Consumo Magnific</h2><p id="bfCreditMonth"></p><div id="bfCreditTotal">0 créditos estimados</div><div style="background:#f3f4d1;border-radius:10px;padding:12px;margin:10px 0;font-size:13px;line-height:1.5"><strong style="font-size:16px">41.000 créditos/mês</strong><br>Limite compartilhado entre 5 designers.<br>Referência de divisão igual: 8.200 créditos por designer/mês (não é uma cota individual).</div><p>Operações com resposta de sucesso neste navegador, desde a V63. Não é o saldo oficial da assinatura.</p><div class="bfcrrow"><span>Melhorias de qualidade</span><strong id="bfCreditQuality">0</strong></div><div class="bfcrrow"><span>Remoções de fundo</span><strong id="bfCreditBg">0</strong></div><div class="bfcrrow"><span>Downloads stock (créditos à parte)</span><strong id="bfCreditStock">0</strong></div><div class="bfcrrow"><span>Chamadas pendentes ou com falha</span><strong id="bfCreditUnknown">0</strong></div><p id="bfCreditWarning"></p><p>Referência: Nano Banana 2.1 (1K: 50; 2K: 65), remoção de fundo: 3. O plano pode cobrar downloads stock. Falhas podem consumir créditos. Cache e desfazer não geram chamadas nem estornam créditos.</p><p><a href="https://www.magnific.com/developers/dashboard" target="_blank" rel="noopener noreferrer">Consultar saldo e consumo oficiais na Magnific</a> · <a href="https://www.magnific.com/ai/docs/ai-image-generator-credits" target="_blank" rel="noopener noreferrer">Tabela de créditos</a></p><button type="button" class="batch-action-btn" id="bfCreditClose" style="margin-top:8px;width:100%">Fechar</button></dialog>
 <script>
 (()=>{
  const $=id=>document.getElementById(id),prefix='bfMagnificUsageV63:',fallback=new Map();let volatile=false;
@@ -11058,10 +11037,10 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
  const fmt=n=>n.toLocaleString('pt-BR');
  function save(key,value){fallback.set(key,value);try{localStorage.setItem(key,JSON.stringify(value));}catch{volatile=true;}render();}
  function records(){const all=new Map(fallback);try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(prefix)){try{all.set(k,JSON.parse(localStorage.getItem(k)));}catch{}}}}catch{volatile=true;}return [...all.values()].filter(r=>r&&r.month===month());}
- function render(){const rows=records(),ok=rows.filter(r=>r.state==='ok'),sum=(kind)=>ok.filter(r=>r.kind===kind).reduce((a,r)=>a+(Number(r.cost)||0),0),count=kind=>ok.filter(r=>r.kind===kind).length,total=sum('quality')+sum('background'),unc=rows.filter(r=>r.state!=='ok'),risk=unc.reduce((a,r)=>a+(Number(r.cost)||0),0);
- $('bfCreditTotal').textContent=`${fmt(total)} créditos estimados`;$('bfCreditMini').textContent=`${fmt(total)} créditos Magnific est. · ${count('cloudflare')} chamadas Cloudflare · neste navegador`;$('bfCreditFloat').textContent=`Magnific · ${fmt(total)} cr. est. | CF · ${count('cloudflare')}`;$('bfCreditMonth').textContent=`Mês civil: ${month()} · histórico local`;
- $('bfCreditQuality').textContent=`${count('quality')} · ${fmt(sum('quality'))} cr. est.`;$('bfCreditBg').textContent=`${count('background')} · ${fmt(sum('background'))} cr. est.`;$('bfCreditStock').textContent=fmt(count('stock'));$('bfCreditCloud').textContent=fmt(count('cloudflare'));$('bfCreditUnknown').textContent=`${unc.length} · ${fmt(risk)} cr. em dúvida`;
- $('bfCreditWarning').textContent=(unc.length?'Confira as chamadas em dúvida no painel oficial antes de repetir. ':'')+(volatile?'Armazenamento local indisponível: registros desta sessão podem ser perdidos.':'Não inclui operações de outros dispositivos, outros usuários ou anteriores à V63.');}
+ function render(){const rows=records().filter(r=>['quality','background','stock'].includes(r.kind)),ok=rows.filter(r=>r.state==='ok'),sum=(kind)=>ok.filter(r=>r.kind===kind).reduce((a,r)=>a+(Number(r.cost)||0),0),count=kind=>ok.filter(r=>r.kind===kind).length,total=sum('quality')+sum('background'),unc=rows.filter(r=>r.state!=='ok'),risk=unc.reduce((a,r)=>a+(Number(r.cost)||0),0);
+ $('bfCreditTotal').textContent=`${fmt(total)} créditos estimados neste navegador`;$('bfCreditMini').textContent=`${fmt(total)} créditos estimados neste navegador · limite da equipe: 41.000/mês`;$('bfCreditFloat').textContent=`Magnific · ${fmt(total)} cr. est.`;$('bfCreditMonth').textContent=`Mês civil: ${month()} · histórico local`;
+ $('bfCreditQuality').textContent=`${count('quality')} · ${fmt(sum('quality'))} cr. est.`;$('bfCreditBg').textContent=`${count('background')} · ${fmt(sum('background'))} cr. est.`;$('bfCreditStock').textContent=fmt(count('stock'));$('bfCreditUnknown').textContent=`${unc.length} · ${fmt(risk)} cr. em dúvida`;
+ $('bfCreditWarning').textContent=(unc.length?'Confira as chamadas em dúvida no painel oficial antes de repetir. ':'')+(volatile?'Armazenamento local indisponível: registros desta sessão podem ser perdidos.':'Não inclui operações de outros dispositivos, outros usuários ou anteriores à V63. Consulte a Magnific para saber o saldo real da equipe.');}
  window.bfCreditFetch=async(kind,cost,url,options)=>{const m=month(),key=prefix+m+':'+(globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random()),record={month:m,kind,cost,state:'pending'};save(key,record);try{const r=await fetch(url,options);save(key,{...record,state:r.ok?'ok':'uncertain'});return r;}catch(e){save(key,{...record,state:'uncertain'});throw e;}};
  const open=()=>{render();$('bfCreditDialog').showModal();};$('bfCreditOpen').onclick=open;$('bfCreditFloat').onclick=open;$('bfCreditClose').onclick=()=>$('bfCreditDialog').close();$('bfCreditDialog').addEventListener('keydown',e=>e.stopPropagation());window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(prefix))render();});render();
 })();
