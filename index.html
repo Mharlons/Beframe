@@ -9183,6 +9183,18 @@
         #bfCoverStudio .bfc-controls label { display:grid; gap:5px; font-size:12px; font-weight:700; }
         #bfCoverStudio input[type=range] { width:100%; accent-color:#191e31; }
         #bfCoverStudio .bfc-actions { display:flex; flex-wrap:wrap; gap:6px; }
+        #bfCoverStudio .bfc-ai-progress { display:grid; gap:5px; padding:1px 1px 3px; color:#646c83; font-size:11px; }
+        #bfCoverStudio .bfc-ai-progress[hidden] { display:none !important; }
+        #bfCoverStudio .bfc-ai-progress-head { display:flex; align-items:center; justify-content:space-between; gap:6px; line-height:1.3; }
+        #bfStudioAiElapsed { flex:none; font-variant-numeric:tabular-nums; white-space:nowrap; }
+        #bfCoverStudio .bfc-ai-track { height:4px; border-radius:99px; overflow:hidden; background:#e1e3e9; position:relative; }
+        #bfCoverStudio .bfc-ai-track i { display:block; height:100%; width:34%; border-radius:99px; background:#191e31; position:absolute; left:0; top:0; }
+        #bfCoverStudio .bfc-ai-progress[data-state="busy"] .bfc-ai-track i { animation:bfStudioAiSweep 1.25s ease-in-out infinite alternate; }
+        #bfCoverStudio .bfc-ai-progress[data-state="done"] .bfc-ai-track i { width:100%; background:#0b9a6f; }
+        #bfCoverStudio .bfc-ai-progress[data-state="error"] .bfc-ai-track { display:none; }
+        #bfCoverStudio .bfc-ai-progress[data-state="error"] #bfStudioAiProgressLabel { color:#b91c1c; }
+        @keyframes bfStudioAiSweep { from { transform:translateX(-50%); } to { transform:translateX(245%); } }
+        @media(prefers-reduced-motion:reduce) { #bfCoverStudio .bfc-ai-progress[data-state="busy"] .bfc-ai-track i { animation:none; width:100%; background:repeating-linear-gradient(90deg,#191e31 0 12px,#e4e51b 12px 24px); } }
         #bfCoverStudio #bfStudioMessage { flex:1 1 220px; font-size:13px; color:#646c83; }
         @media(max-width:850px) { #bfCoverStudio .bfc-layout { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-auto-rows:max-content; overflow:auto; align-items:start; align-content:start; } #bfCoverStudio .bfc-workspace { grid-row:1; grid-column:1/-1; min-height:260px; } #bfCoverStudio .bfc-canvas-wrap { height:min(40vh,340px); flex:none; } #bfCoverStudio .bfc-panel { overflow:visible; min-height:auto; } #bfCoverStudio #bfStudioPeople { flex:none; max-height:230px; } }
         @media(max-width:480px) { #bfCoverStudio .bfc-layout { grid-template-columns:minmax(0,1fr); } #bfCoverStudio .bfc-header,#bfCoverStudio .bfc-footer { padding:10px 12px; } #bfCoverStudio .bfc-header .bfc-primary { padding:9px 11px; } #bfCoverStudio .bfc-subtitle { display:none; } #bfCoverStudio .bfc-header .bfc-actions { gap:5px; flex-wrap:wrap; } }
@@ -9225,6 +9237,10 @@
                     <div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioUp">À frente</button><button type="button" class="bfc-btn" id="bfStudioDown">Atrás</button></div>
                     <button type="button" class="bfc-btn" id="bfStudioMirror">Espelhar</button>
                     <button type="button" class="bfc-btn bfc-primary" id="bfStudioRemoveBg" disabled>✦ Remover fundo com IA</button>
+                    <div class="bfc-ai-progress" id="bfStudioAiProgress" hidden>
+                        <div class="bfc-ai-progress-head"><span id="bfStudioAiProgressLabel" role="status">Removendo fundo…</span><span id="bfStudioAiElapsed" aria-label="Tempo decorrido">0,0 s</span></div>
+                        <div class="bfc-ai-track" id="bfStudioAiTrack" role="progressbar" aria-label="Remoção de fundo em andamento"><i></i></div>
+                    </div>
                     <button type="button" class="bfc-btn" id="bfStudioRemove" style="color:#dc2626">Remover camada</button>
                 </div>
                 <button type="button" class="bfc-btn bfc-wide" id="bfStudioAiConfig" style="margin-top:9px;font-size:11px">Acesso da IA</button>
@@ -9251,6 +9267,18 @@
         let bg = null, layers = [], selected = null, drag = null, session = 0, bgRequest = 0, saving = false, pending = 0, libraryRequest = 0, pastedCount = 0, aiBusy = false, aiAbort = null;
         const msg = value => { $('bfStudioMessage').textContent = value; };
         let studioUndo=[],studioRedo=[],studioPreviousPortal='';
+        let aiProgressTimer=null, aiProgressStarted=0;
+        function resetAiProgress(){clearInterval(aiProgressTimer);aiProgressTimer=null;aiProgressStarted=0;$('bfStudioAiProgress').hidden=true;$('bfStudioAiProgress').dataset.state='';}
+        function tickAiProgress(){const seconds=Math.max(0,(performance.now()-aiProgressStarted)/1000);$('bfStudioAiElapsed').textContent=seconds.toFixed(1).replace('.',',')+' s';}
+        function startAiProgress(){resetAiProgress();aiProgressStarted=performance.now();const box=$('bfStudioAiProgress'),track=$('bfStudioAiTrack');box.hidden=false;box.dataset.state='busy';$('bfStudioAiProgressLabel').textContent='Removendo fundo…';track.removeAttribute('aria-valuenow');track.setAttribute('aria-label','Remoção de fundo em andamento');tickAiProgress();aiProgressTimer=setInterval(tickAiProgress,100);}
+        function finishAiProgress(ok,cached=false){clearInterval(aiProgressTimer);aiProgressTimer=null;tickAiProgress();const box=$('bfStudioAiProgress'),track=$('bfStudioAiTrack');box.dataset.state=ok?'done':'error';$('bfStudioAiProgressLabel').textContent=ok?(cached?'Recorte recuperado':'Fundo removido'):'Não concluído';if(ok){track.setAttribute('aria-valuenow','100');track.setAttribute('aria-label','Remoção de fundo concluída');}}
+        // O evento cancel do input de arquivo propaga até o dialog. Não é um pedido para fechar o editor.
+        let studioPickerActive=false,studioPickerUntil=0,studioPickerTimer=null;
+        function pickerProtected(){return studioPickerActive||performance.now()<studioPickerUntil;}
+        function releaseStudioPicker(){clearTimeout(studioPickerTimer);studioPickerTimer=null;studioPickerActive=false;studioPickerUntil=performance.now()+450;backdropDown=false;}
+        function openStudioPicker(id){clearTimeout(studioPickerTimer);studioPickerActive=true;studioPickerUntil=0;backdropDown=false;try{$(id).click();}catch(e){releaseStudioPicker();msg('Não foi possível abrir o seletor de arquivos.');}}
+        for(const id of ['bfStudioPngUpload','bfStudioBgUpload']){const input=$(id);input.addEventListener('cancel',e=>{e.stopPropagation();releaseStudioPicker();});input.addEventListener('change',releaseStudioPicker);}
+        window.addEventListener('focus',()=>{if(studioPickerActive){clearTimeout(studioPickerTimer);studioPickerTimer=setTimeout(releaseStudioPicker,600);}});
         function studioState(){return {bg,layers:layers.map(l=>({...l})),selected:layers.indexOf(selected),width:canvas.width,height:canvas.height,portal:$('bfStudioPortal').value};}
         function studioHistoryButtons(){const blocked=saving||pending>0||!!drag;$('bfStudioUndo').disabled=blocked||!studioUndo.length;$('bfStudioRedo').disabled=blocked||!studioRedo.length;}
         function rememberStudio(before=studioState()){studioUndo.push(before);if(studioUndo.length>30)studioUndo.shift();studioRedo=[];studioHistoryButtons();}
@@ -9302,7 +9330,7 @@
             }
         }
         function loadBackgrounds() { const portal=$('bfStudioPortal').value; const t=++libraryRequest; populate($('bfStudioBackgrounds'),$('bfStudioBgStatus'),bgNames.map((n,i)=>({src:`${root}${portal}-${n}`,label:`Fundo ${String(i+1).padStart(2,'0')}`})),true,t); }
-        function reset() { studioUndo=[];studioRedo=[];aiAbort?.abort(); aiAbort=null; aiBusy=false; $('bfStudioRemoveBg').textContent='✦ Remover fundo com IA'; $('bfStudioAiSettings').hidden=true; $('bfStudioAiToken').value=''; bg=null; layers=[]; selected=null; drag=null; saving=false; pending=0; pastedCount=0; canvas.width=1200; canvas.height=675; sync(); }
+        function reset() { resetAiProgress();clearTimeout(studioPickerTimer);studioPickerActive=false;studioPickerUntil=0;studioUndo=[];studioRedo=[];aiAbort?.abort(); aiAbort=null; aiBusy=false; $('bfStudioRemoveBg').textContent='✦ Remover fundo com IA'; $('bfStudioAiSettings').hidden=true; $('bfStudioAiToken').value=''; bg=null; layers=[]; selected=null; drag=null; saving=false; pending=0; pastedCount=0; canvas.width=1200; canvas.height=675; sync(); }
         // V32: título do artigo para consulta, sem alterar a nomenclatura original.
         const articleTranslations = new Map();
         let articleTranslationRequest=0;
@@ -9373,13 +9401,13 @@
             close();
         }
         $('bfStudioClose').onclick=saveOnExit; $('bfStudioCancel').onclick=close;
-        dialog.addEventListener('cancel',e=>{e.preventDefault();saveOnExit();});
+        dialog.addEventListener('cancel',e=>{if(e.target!==dialog)return;e.preventDefault();if(!pickerProtected())saveOnExit();});
         // O backdrop do dialog recebe eventos com o próprio dialog como alvo.
         // Verifica as coordenadas e exige que o clique tenha começado fora, evitando salvar ao arrastar.
         let backdropDown=false;
         function outside(e){const r=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom);}
         dialog.addEventListener('pointerdown',e=>{backdropDown=outside(e);});
-        dialog.addEventListener('click',e=>{const shouldSave=backdropDown&&outside(e);backdropDown=false;if(shouldSave){e.preventDefault();e.stopPropagation();saveOnExit();}});
+        dialog.addEventListener('click',e=>{const shouldSave=!pickerProtected()&&backdropDown&&outside(e);backdropDown=false;if(shouldSave){e.preventDefault();e.stopPropagation();saveOnExit();}});
         // Impede que os atalhos da edição de molduras atuem enquanto este modal está aberto.
         dialog.addEventListener('keydown',e=>e.stopPropagation());
         document.addEventListener('keydown',e=>{
@@ -9388,7 +9416,7 @@
             const orderKey=!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='['||e.key===']');
             if(!dialog.open||$('bfStock')?.open||(!orderKey&&!['Escape','Delete','Backspace'].includes(e.key)))return;
             e.stopImmediatePropagation();
-            if(e.key==='Escape'){e.preventDefault();saveOnExit();return;}
+            if(e.key==='Escape'){e.preventDefault();if(!pickerProtected())saveOnExit();return;}
             const target=e.target;
             if(target?.isContentEditable||target?.closest('textarea, [contenteditable="true"], input:not([type="range"]):not([type="file"]):not([type="button"])'))return;
             e.preventDefault();
@@ -9397,8 +9425,8 @@
             else removeSelected();
         },true);
         $('bfStudioPortal').onchange=()=>{ const state=studioState();state.portal=studioPreviousPortal;rememberStudio(state);studioPreviousPortal=$('bfStudioPortal').value;++bgRequest; bg=null; draw(); loadBackgrounds(); msg('Escolha o fundo do portal selecionado.'); };
-        $('bfStudioBgUploadBtn').onclick=()=>$('bfStudioBgUpload').click();
-        $('bfStudioPngBtn').onclick=()=>$('bfStudioPngUpload').click();
+        $('bfStudioBgUploadBtn').onclick=()=>openStudioPicker('bfStudioBgUpload');
+        $('bfStudioPngBtn').onclick=()=>openStudioPicker('bfStudioPngUpload');
         // Imagens da área de transferência viram camadas, sem substituir a capa ou o fundo.
         async function pasteStudioImages(getFiles) {
             if(!dialog.open || saving) return;
@@ -9481,7 +9509,8 @@
             if(!selected||aiBusy||saving)return;
             if(!aiToken){showAiSettings();msg('Informe o código de acesso da equipe para usar a Magnific.');return;}
             const l=selected,t=session,original=l.img,controller=new AbortController();aiAbort=controller;
-            aiBusy=true;pending++;$('bfStudioRemoveBg').textContent='Removendo fundo…';sync();msg('Enviando imagem selecionada para a Magnific…');
+            aiBusy=true;pending++;$('bfStudioRemoveBg').textContent='Removendo fundo…';startAiProgress();sync();msg('Enviando imagem selecionada para a Magnific…');
+            let progressOk=false,progressCached=false;
             const timer=setTimeout(()=>controller.abort(),120000);
             try{
                 // Limita resolução de envio à necessidade da capa; preserva imagens menores.
@@ -9521,9 +9550,9 @@
                 }
                 if(t!==session||!dialog.open||!layers.includes(l))return;
                 if(drag?.l===l){drag=null;canvas.style.cursor='grab';}
-                rememberStudio();l.img=finalImg;sync();msg(cached?'Recorte recuperado sem nova chamada à API.':'Fundo removido com IA. A camada foi atualizada.');
+                rememberStudio();l.img=finalImg;sync();progressOk=true;progressCached=!!cached;msg(cached?'Recorte recuperado sem nova chamada à API.':'Fundo removido com IA. A camada foi atualizada.');
             }catch(e){if(t===session&&dialog.open)msg(e.name==='AbortError'?'Processamento interrompido. A imagem original foi mantida.':`${e.message||'Falha na remoção.'} A imagem original foi mantida.`);}
-            finally{clearTimeout(timer);if(t===session){aiAbort=null;aiBusy=false;pending--;$('bfStudioRemoveBg').textContent='✦ Remover fundo com IA';sync();}}
+            finally{clearTimeout(timer);if(t===session){finishAiProgress(progressOk,progressCached);aiAbort=null;aiBusy=false;pending--;$('bfStudioRemoveBg').textContent='✦ Remover fundo com IA';sync();}}
         }
         $('bfStudioRemoveBg').onclick=aiRemoveBackground;
         function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height];}
