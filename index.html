@@ -7137,6 +7137,7 @@
         }
 
         async function downloadAllPdfResults(skipCover = false) {
+            if(window.bfQualityPending?.()){showNotification('Aguarde a melhoria de qualidade terminar antes de baixar todas as artes.','info');return;}
             if (frameChangePending) { showNotification('As molduras estão sendo atualizadas.', 'info'); return; }
             if (!pdfResults.length && (skipCover || !coverImage)) return;
             renamePdfResults();
@@ -10199,7 +10200,7 @@ dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();cl
 dialog.addEventListener('close',renderTransfer);
 ['bfDriveYear','bfDrivePortal'].forEach(id=>$(id).addEventListener('change',resetChoice));['bfDriveArticle','bfDriveMonth','bfDriveFolderChoice'].forEach(id=>$(id).addEventListener('input',pathPreview));
 $('bfDriveSend').onclick=async()=>{if(busy||!valid())return;busy=true;sending=false;job=null;otherWork=false;setFolderLink('');controls();let completed=0,total=0,success=false,before=null;const full=!partial;try{if(frameChangePending||editingBusy||isProcessingPdf||editingPdfResultIndex!==null)throw Error('Conclua a edição antes de exportar.');const title=$('bfDriveArticle').value.trim();if(!title||title==='Artigo'||title.length>240||/[\x00-\x1f]/.test(title))throw Error('Informe o nome correto do artigo.');if(!/^IMG-\d+$/i.test(cleanCode($('filePrefix').value)))throw Error('Preencha o código IMG na nomenclatura antes de exportar.');renamePdfResults();const selectedPortal=$('bfDrivePortal').value;if(exportPlan.some(x=>x.result?.portal&&x.result.portal!==selectedPortal)||selectedPortal!==activePortal){if(!confirm('O portal de destino difere do portal de uma ou mais molduras. Confirma o envio mesmo assim?'))throw Error('Envio cancelado.');}const files=[];const code=cleanCode($('filePrefix').value);for(const item of exportPlan){if(item.cover){if(item.cover!==coverImage)throw Error('A capa mudou. Feche e abra a exportação novamente.');const b=await getCoverBlob(item.cover);if(!b||item.cover!==coverImage)throw Error('Não foi possível preparar a capa. Confira a capa no editor.');files.push({name:plannedName(item,code),blob:b});}else{if(!pdfResults.includes(item.result)||item.result.name+'.jpg'!==item.name)throw Error('As imagens mudaram. Feche e abra a exportação novamente.');files.push({name:plannedName(item,code),blob:item.result.blob});}}if(!files.length)throw Error('Não existem imagens para salvar.');if(new Set(files.map(x=>x.name)).size!==files.length||files.some(x=>!(x.blob instanceof Blob)||!x.blob.size))throw Error('Há imagens inválidas ou nomes repetidos.');total=files.length;before=articleSnapshot();job={title,path:'',total,completed:0,url:'',status:''};msg('Localizando pasta de destino…');const dest=await destination(title);job.url='https://drive.google.com/drive/folders/'+encodeURIComponent(dest.id);job.path=$('bfDrivePath').textContent;setFolderLink(job.url);const existing=await list(dest.id);const replace=files.map(f=>({file:f,old:one(existing,f.name)}));if(replace.some(x=>x.old&&x.old.mimeType!=='image/jpeg'))throw Error('Existe um arquivo de outro formato com o mesmo nome. Não será substituído.');const conflicts=replace.filter(x=>x.old);if(conflicts.length&&!confirm('Já existem '+conflicts.length+' imagens com a mesma nomenclatura:\n'+conflicts.map(x=>x.file.name).join('\n')+'\nDeseja substituir somente essas imagens? Os demais arquivos permanecerão intactos.'))throw Error('Envio cancelado. Nenhuma imagem substituída.');sending=true;controls();autoCopyFolder(job.url,job);for(const x of replace){msg(`Enviando ${completed+1} de ${total}: ${x.file.name} — você pode continuar trabalhando.`);await upload(dest.id,x.file.name,x.file.blob,x.old);completed++;job.completed=completed;renderTransfer();}msg(`${completed} de ${total} imagens confirmadas no Google Drive. Os demais arquivos foram preservados.`);success=true;job.success=true;rememberLastExport({title,url:job.url,count:completed,partial:!full,cover:files.some(f=>/-capa\.jpg$/i.test(f.name))});showNotification('Imagens salvas no Google Drive!', 'success',5000);}catch(e){msg((completed?`${completed} de ${total} imagens confirmadas. `:'')+(e.message||'Falha no envio.')+(completed?' Confira a pasta; o envio não foi revertido.':''));}finally{busy=false;sending=false;controls();if(success&&full&&completed===total&&canAdvanceArticle(before))advanceArticle();}};
-window.openBfDrive=(selection=null)=>{if(dialog.open||authBusy)return;if(busy){if(sending){dialog.showModal();renderTransfer();}return;}if(!coverImage&&!pdfResults.length)return;if(frameChangePending||editingBusy||isProcessingPdf||editingPdfResultIndex!==null){showNotification('Conclua a edição antes de exportar.','error');return;}partial=!!selection;exportPlan=filePlan(selection);if(!exportPlan.length)return;renderPlan();const now=new Date();$('bfDriveArticle').value=getArticleTitle();$('bfDriveYear').value=now.getFullYear();$('bfDriveMonth').value=String(now.getMonth()+1);$('bfDrivePortal').value=activePortal in portals?activePortal:'manualweb';$('bfDriveClient').value=stored();$('bfDriveConfig').hidden=!!stored();setFolderLink('');resetChoice();controls();msg(valid()?'Confira o destino e salve as imagens.':'Conecte a conta Google que tem acesso à pasta.');dialog.showModal();renderTransfer();loadGIS().then(controls).catch(e=>msg(e.message));};
+window.openBfDrive=(selection=null)=>{if(dialog.open||authBusy)return;if(window.bfQualityPending?.()){showNotification('Aguarde a melhoria de qualidade terminar antes de enviar ao Drive.','info');return;}if(busy){if(sending){dialog.showModal();renderTransfer();}return;}if(!coverImage&&!pdfResults.length)return;if(frameChangePending||editingBusy||isProcessingPdf||editingPdfResultIndex!==null){showNotification('Conclua a edição antes de exportar.','error');return;}partial=!!selection;exportPlan=filePlan(selection);if(!exportPlan.length)return;renderPlan();const now=new Date();$('bfDriveArticle').value=getArticleTitle();$('bfDriveYear').value=now.getFullYear();$('bfDriveMonth').value=String(now.getMonth()+1);$('bfDrivePortal').value=activePortal in portals?activePortal:'manualweb';$('bfDriveClient').value=stored();$('bfDriveConfig').hidden=!!stored();setFolderLink('');resetChoice();controls();msg(valid()?'Confira o destino e salve as imagens.':'Conecte a conta Google que tem acesso à pasta.');dialog.showModal();renderTransfer();loadGIS().then(controls).catch(e=>msg(e.message));};
 })();
 </script>
 
@@ -10765,22 +10766,36 @@ render();
 })();
 </script>
 <style>
-#bfQuality{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(340px,calc(100vw - 32px));max-width:none;height:max-content;max-height:calc(100vh - 32px);overflow:auto;border:1px solid #e7e8ed;border-radius:16px;padding:17px 18px;background:#fff;color:#191e31;box-shadow:0 8px 35px #191e3124;font:inherit;text-align:left}
-#bfQuality::backdrop{background:#191e3124}#bfQuality [hidden],#bfQualityAll[hidden],#bfQualityGroup[hidden],#bfQualityUndoAll[hidden]{display:none!important}
+#bfQuality{position:fixed;right:18px;bottom:18px;z-index:2147483000;box-sizing:border-box;width:min(330px,calc(100vw - 36px));max-width:none;max-height:calc(100vh - 36px);overflow:auto;border:1px solid #e7e8ed;border-radius:14px;padding:13px 15px;background:#fff;color:#191e31;box-shadow:0 6px 28px #191e3130;font:inherit;text-align:left}
+#bfQuality[hidden],#bfQuality [hidden],#bfQualityAll[hidden],#bfQualityGroup[hidden],#bfQualityUndoAll[hidden]{display:none!important}
+dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
 .bf-quality-all{background:#191e31!important;color:#fff!important;border-color:#191e31!important}.bf-quality-all:hover{background:#343a50!important}
+#bfQualityChoice{margin:auto;width:min(350px,calc(100vw - 32px));padding:19px;border:1px solid #e7e8ed;border-radius:16px;color:#191e31;background:#fff;box-shadow:0 8px 35px #191e3124;font:inherit}#bfQualityChoice::backdrop{background:#191e3124}#bfQualityChoice h3{font-size:15px;margin:0 0 5px}#bfQualityChoice p{font-size:12px;color:#646c83;margin:0 0 12px}#bfQualityChoice button,#bfQualityInvite button{font:inherit;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #e1e3e9;border-radius:8px;padding:9px 11px;background:white;color:#191e31}#bfQualityChoice .bfq-option{display:block;width:100%;text-align:left;margin-top:7px}#bfQualityChoice .bfq-option:hover{border-color:#191e31;background:#f6f6f8}#bfQualityChoice .bfq-dismiss{display:block;margin:10px 0 0 auto;border:0;padding:4px;color:#646c83}#bfQualityInvite{border-top:1px solid #ededf0;margin-top:12px;padding-top:10px;font-size:12px;line-height:1.45}#bfQualityInvite p{margin:0 0 9px}#bfQualityInvite .bfq-actions{display:flex;gap:6px;align-items:center}#bfQualityInvite #bfQualityMakeCover{background:#e4e51b;border-color:#e4e51b;color:#191e31}#bfQualityInvite #bfQualityLater{border:0;color:#646c83}
 #bfQualityTrack[data-state=batch] i{animation:none;transform:none;transition:width .2s ease}
 #bfQuality .bfq-head{display:flex;align-items:center;gap:10px}#bfQuality .bfq-symbol{display:grid;place-items:center;flex:none;width:33px;height:33px;border-radius:10px;background:#e4e51b;color:#191e31}#bfQuality .bfq-copy{min-width:0;flex:1}#bfQualityTitle{font-size:13px;font-weight:750;margin:0;line-height:1.3}#bfQualityStatus{display:block;font-size:11px;line-height:1.45;color:#636b7d;margin-top:3px;overflow-wrap:anywhere}#bfQualityTime{font-size:11px;color:#636b7d;font-variant-numeric:tabular-nums;white-space:nowrap;align-self:flex-start;padding-top:3px}
 #bfQualityTrack{height:3px;border-radius:5px;overflow:hidden;background:#e6e7eb;margin-top:12px}#bfQualityTrack i{display:block;background:#191e31;height:100%;width:35%;animation:bfqslide 1.2s ease-in-out infinite alternate}#bfQualityTrack[data-state=done] i{width:100%;background:#198754;animation:none}#bfQualityTrack[data-state=error] i{width:100%;background:#bc3434;animation:none}@keyframes bfqslide{from{transform:translateX(-40%)}to{transform:translateX(220%)}}#bfQualityClose{display:block;margin:12px 0 0 auto;border:1px solid #e1e3e9;border-radius:8px;padding:6px 12px;background:white;color:#191e31;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
 </style>
-<dialog id="bfQuality" aria-labelledby="bfQualityTitle">
+<aside id="bfQuality" hidden aria-labelledby="bfQualityTitle" aria-live="polite">
 <div class="bfq-head"><span class="bfq-symbol" aria-hidden="true">✦</span><div class="bfq-copy"><h3 id="bfQualityTitle">Melhorando qualidade…</h3><span id="bfQualityStatus" role="status">Melhoria de qualidade</span></div><small id="bfQualityTime">0,0 s</small></div>
 <div id="bfQualityTrack" role="progressbar" aria-label="Melhoria de qualidade em andamento"><i></i></div><button type="button" id="bfQualityClose" hidden>Fechar</button>
-</dialog>
+<div id="bfQualityInvite" hidden><p>Enquanto o BeFrame melhora as imagens, que tal adiantar a capa?</p><div class="bfq-actions"><button type="button" id="bfQualityMakeCover">Gerar capa</button><button type="button" id="bfQualityLater">Agora não</button></div></div>
+</aside>
+<dialog id="bfQualityChoice" aria-labelledby="bfQualityChoiceTitle"><h3 id="bfQualityChoiceTitle">Melhorar qualidade</h3><p>Quais imagens você quer melhorar?</p><button type="button" class="bfq-option" id="bfQualitySelected">Somente a imagem selecionada</button><button type="button" class="bfq-option" id="bfQualityWhole">Todo agrupamento</button><button type="button" class="bfq-dismiss" id="bfQualityCancelChoice">Cancelar</button></dialog>
 <script>
 (()=>{
  const $=id=>document.getElementById(id),d=$('bfQuality');
  const track=$('bfQualityTrack'),bar=track.querySelector('i'),close=$('bfQualityClose'),title=$('bfQualityTitle'),status=$('bfQualityStatus');
- let busy=false,batchUndo=null;
+ let busy=false,batchUndo=null,hideTimer=null;
+ const choice=$('bfQualityChoice'),invite=$('bfQualityInvite');
+ // Place the nonmodal status inside the active native dialog so it stays visible
+ // even in the cover studio, without adding a second modal or blocking clicks.
+ function mountPanel(){const active=[...document.querySelectorAll('dialog[open]')].filter(x=>x!==choice).at(-1)||document.body;if(d.parentElement!==active)active.appendChild(d);if(active.id==='bfCoverStudio')invite.hidden=true;}
+ new MutationObserver(mountPanel).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+ $('bfQualityMakeCover').onclick=()=>{invite.hidden=true;window.openBfCoverStudio?.();mountPanel();};
+ $('bfQualityLater').onclick=()=>{invite.hidden=true;};
+ window.bfQualityPending=()=>busy;
+ const brushStamp=b=>b?b.toDataURL('image/png'):null;
+ const copyBrush=b=>{if(!b)return null;const c=canvas(b.width,b.height);c.getContext('2d').drawImage(b,0,0);return c;};
  const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
  const image=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Imagem inválida.'));im.src=src;});
  const fromBlob=async blob=>{const url=URL.createObjectURL(blob);try{return await image(url);}finally{URL.revokeObjectURL(url);}};
@@ -10810,63 +10825,81 @@ render();
  }
  function idleBody(){return !busy&&!editingBusy&&!frameChangePending&&!isProcessingPdf&&!isDrawingBrush&&!isDragging&&!document.querySelector('dialog[open]');}
  const patchKeys=['images','slotStates','blob','dataUrl'];
+ const guardKeys=[...patchKeys,'portal','frameConfig'];
+ const baseResult=r=>Object.fromEntries(guardKeys.map(k=>[k,r[k]]));
+ const unchanged=(r,b)=>pdfResults.includes(r)&&guardKeys.every(k=>r[k]===b[k]);
+ const openResult=()=>editingPdfResultIndex===null?null:pdfResults[editingPdfResultIndex];
  const snapResult=r=>Object.fromEntries(patchKeys.map(k=>[k,r[k]]));
- function undoValid(){return batchUndo?.length&&batchUndo.every(({result,after})=>pdfResults.includes(result)&&patchKeys.every(k=>result[k]===after[k]));}
- window.bfQualitySync=()=>{const all=$('bfQualityAll'),group=$('bfQualityGroup'),undo=$('bfQualityUndoAll');if(all)all.hidden=!pdfResults.some(r=>r.images?.length);if(group)group.hidden=frames.slice(0,frameCount).filter(f=>f.uploadedImage).length<2;if(undo){if(batchUndo&&!undoValid())batchUndo=null;undo.hidden=!batchUndo;}};
+ function undoValid(){if(batchUndo)batchUndo=batchUndo.filter(({result,after})=>pdfResults.includes(result)&&patchKeys.every(k=>result[k]===after[k]));return !!batchUndo?.length;}
+ window.bfQualitySync=()=>{const all=$('bfQualityAll'),group=$('bfQualityGroup'),undo=$('bfQualityUndoAll');if(all)all.hidden=!pdfResults.some(r=>r.images?.length);if(group)group.hidden=true;if(all)all.disabled=busy;const single=$('ftQualityBtn');if(single)single.disabled=busy;if(undo){if(batchUndo&&!undoValid())batchUndo=null;undo.hidden=!batchUndo;}};
  window.bfQualityUndoBatch=()=>{if(!idleBody()||editingPdfResultIndex!==null||!undoValid())return;for(const {result,before} of batchUndo)Object.assign(result,before);batchUndo=null;renderPdfResultsGrid();showNotification('Melhoria em lote desfeita.','success',2200);};
  // Limited parallelism; each source is sent only once. No automatic retries.
  async function process(items,onProgress){let next=0,completed=0,ok=0,localCount=0;const errors=[];
-  async function lane(){while(next<items.length){const item=items[next++];try{const im=await item.load(),overlay=await item.overlay(),isPrivate=item.allowAi===false||marked(overlay);item.improved=await(isPrivate?local(im):ai(im));item.newBrush=overlay?resizeBrush(overlay,item.improved):null;if(isPrivate)localCount++;ok++;}catch(e){item.error=e?.message||'Falha no processamento.';errors.push(item.error);}finally{completed++;onProgress(completed,items.length);}}}
+  async function lane(){while(next<items.length){const item=items[next++];try{if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada ou removida antes do processamento.');const im=await item.load(),overlay=await item.overlay();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada antes do envio.');const isPrivate=item.allowAi===false||marked(overlay);item.improved=await(isPrivate?local(im):ai(im));item.newBrush=overlay?resizeBrush(overlay,item.improved):null;if(isPrivate)localCount++;ok++;}catch(e){item.error=e?.message||'Falha no processamento.';errors.push(item.error);}finally{completed++;onProgress(completed,items.length);}}}
   await Promise.all(Array.from({length:Math.min(3,items.length)},lane));return {ok,errors,localCount};
  }
- async function run(items,apply,{body=false,label='Nano Banana · resolução adaptativa'}={}){
-  if(busy||d.open||!items.length)return;busy=true;if(body)editingBusy=true;
+ async function run(items,apply,{body=false,offerCover=false,label='Nano Banana · melhoria de qualidade'}={}){
+  if(busy||!items.length){if(busy)showNotification('Já existe uma melhoria em andamento.','info',2200);return;}
+  clearTimeout(hideTimer);busy=true;window.bfQualitySync?.();mountPanel();d.hidden=false;
   const many=items.length>1;
   title.textContent='Melhorando qualidade…';status.textContent=many?`0 de ${items.length} imagens · até 3 em paralelo`:label;track.dataset.state=many?'batch':'busy';bar.style.width=many?'0%':'';track.setAttribute('aria-label','Melhoria em andamento');close.hidden=true;
+  invite.hidden=!offerCover;$('bfQualityMakeCover').textContent=coverImage?'Editar capa':'Gerar capa';
   const t=performance.now(),tick=()=>{const elapsed=((performance.now()-t)/1000).toFixed(1).replace('.',',')+' s';$('bfQualityTime').textContent=elapsed;return elapsed;};tick();const timer=setInterval(tick,100);
   try{
-   d.showModal();
    const report=await process(items,(done,total)=>{if(many){status.textContent=`${done} de ${total} imagens processadas`;bar.style.width=(done/total*100)+'%';}});
    const applied=report.ok?await apply(items):0;
-   const elapsed=tick();clearInterval(timer);bar.style.width='100%';
-   if(report.errors.length||applied!==items.length){title.textContent=applied?`${applied} de ${items.length} imagens melhoradas`:'Não foi possível melhorar';status.textContent=(report.errors[0]||'Algumas imagens não puderam ser aplicadas.')+' · Originais das demais mantidos.';track.dataset.state='error';close.hidden=false;}
-   else{title.textContent='Qualidade melhorada';status.textContent=(report.localCount?`${report.localCount} com melhoria local · `:'')+'Ctrl / Cmd + Z para desfazer';track.dataset.state='done';await new Promise(r=>setTimeout(r,500));d.close();if(body)showNotification(`${applied} ${applied===1?'imagem melhorada':'imagens melhoradas'} · ${elapsed} · Ctrl / Cmd + Z para desfazer.`, 'success',3000);}
-  }catch(e){title.textContent='Não foi possível melhorar';status.textContent=e?.message||'Falha no processamento.';track.dataset.state='error';bar.style.width='100%';close.hidden=false;}
-  finally{clearInterval(timer);busy=false;if(body)editingBusy=false;window.bfQualitySync?.();}
+   const elapsed=tick();clearInterval(timer);bar.style.width='100%';invite.hidden=true;
+   if(report.errors.length||applied!==items.length){title.textContent=applied?`${applied} de ${items.length} imagens melhoradas`:'Não foi possível aplicar a melhoria';status.textContent=(report.errors[0]||'Algumas imagens foram alteradas, removidas ou estavam em edição.')+' · Originais das demais mantidos.';track.dataset.state='error';close.hidden=false;}
+   else{title.textContent='Qualidade melhorada';status.textContent=(report.localCount?`${report.localCount} com melhoria local · `:'')+(body?'Resultado aplicado. Use desfazer no editor ou no lote.':'Ctrl / Cmd + Z para desfazer');track.dataset.state='done';close.hidden=false;hideTimer=setTimeout(()=>{d.hidden=true;},6500);}
+  }catch(e){title.textContent='Não foi possível melhorar';status.textContent=e?.message||'Falha no processamento.';track.dataset.state='error';bar.style.width='100%';close.hidden=false;invite.hidden=true;}
+  finally{clearInterval(timer);busy=false;window.bfQualitySync?.();}
  }
- close.onclick=()=>{if(!busy)d.close();};d.addEventListener('cancel',e=>{e.preventDefault();if(!busy)d.close();});d.addEventListener('keydown',e=>e.stopPropagation());
- // Cover: same single-click integration with the existing layer history.
+ close.onclick=()=>{if(!busy){clearTimeout(hideTimer);d.hidden=true;}};
+ $('bfQualitySelected').onclick=()=>{choice.close();startBody(false);};$('bfQualityWhole').onclick=()=>{choice.close();startBody(true);};$('bfQualityCancelChoice').onclick=()=>choice.close();
+ choice.addEventListener('keydown',e=>e.stopPropagation());
  window.bfOpenQuality=(im,apply,{allowAi=true}={})=>{if(!im)return;return run([{load:async()=>im,overlay:async()=>null,allowAi}],items=>{apply(items[0].improved);return 1;});};
- // Editor: improve selected slot or all slots of the current montage as one undo step.
- window.bfQualityBody=(group=false)=>{
-  if(!idleBody())return;const result=editingPdfResultIndex,targets=(group?frames.slice(0,frameCount).map((f,i)=>({f,i})):[{f:frames[activeFrameIndex],i:activeFrameIndex}]).filter(({f})=>f?.uploadedImage);
-  const items=targets.map(({f,i})=>({f,i,original:f.uploadedImage,oldBrush:f.brushCanvas,load:async()=>f.uploadedImage,overlay:async()=>f.brushCanvas}));
-  return run(items,items=>{if(editingPdfResultIndex!==result||items.some(x=>frames[x.i]!==x.f||x.f.uploadedImage!==x.original||x.f.brushCanvas!==x.oldBrush))throw Error('A edição mudou. Originais mantidos.');const done=items.filter(x=>x.improved);if(!done.length)return 0;
-   const snap=captureEditState(done.map(x=>x.i),false);editActionHistory.push(snap);if(editActionHistory.length>MAX_EDIT_HISTORY)editActionHistory.shift();redoActionHistory=[];updateUndoButtonState();
-   for(const x of done){x.f.uploadedImage=x.improved;x.f.brushCanvas=x.newBrush||resizeBrush(null,x.improved);x.f.brushHistory=[];x.f.dominantColor=measureDominantColor(x.improved);}
-   loadFrameSettings();renderFinalCanvas();renderEditSlotUploads();return done.length;},{body:true});
- };
- // Grid: update only body results, preserve grouping, all slot settings and the cover.
- window.bfQualityAllBody=()=>{
-  if(!idleBody()||editingPdfResultIndex!==null)return;
-  const results=[...pdfResults],items=[],base=new Map(results.map(r=>[r,snapResult(r)]));
-  for(const result of results)for(const [i,src] of (result.images||[]).entries())items.push({result,i,load:()=>image(src),overlay:()=>result.slotStates?.[i]?.brushDataUrl?image(result.slotStates[i].brushDataUrl):Promise.resolve(null)});
-  return run(items,async items=>{
-   if(editingPdfResultIndex!==null||results.length!==pdfResults.length||results.some((r,i)=>r!==pdfResults[i]||patchKeys.some(k=>r[k]!==base.get(r)[k])))throw Error('O artigo mudou. Originais mantidos.');
+ window.bfQualityBody=(group)=>{if(!idleBody())return;if(group===undefined&&frames.slice(0,frameCount).filter(f=>f.uploadedImage).length>1){choice.showModal();return;}return startBody(!!group);};
+ // Recompose saved groups with their current settings; verify each target again
+ // before committing, so unrelated edits, cover work and reordering are safe.
+ async function applyGrid(items,base){
    const loads=new Map(),areas=new Map(),patches=[];let applied=0;
    const loadArt=url=>{if(!loads.has(url))loads.set(url,defaultFrameCache[url]||new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Não foi possível carregar a moldura.'));im.src=url;}));return loads.get(url);};
-   for(const result of results){const group=items.filter(x=>x.result===result),done=group.filter(x=>x.improved);if(!done.length)continue;
-    try{const slots=[],images=[],states=[],links=PORTALS[result.portal]||PORTALS[activePortal]||PORTALS.manualweb;
-     for(const x of group){const prev=result.slotStates?.[x.i],original=await x.load(),uploadedImage=x.improved||original,art=result.frameConfig?.rawFrameImage||await loadArt(bfFrameUrl(original,prev?.orientationOverride,links));if(!areas.has(art))areas.set(art,getTransparentArea(art));const overlay=x.improved?x.newBrush:await x.overlay();
-      const f={...createEmptyFrame(),uploadedImage,rawFrameImage:art,frameOrientation:(art.naturalWidth||art.width)>(art.naturalHeight||art.height)?'horizontal':'vertical',transparentArea:areas.get(art),dominantColor:measureDominantColor(uploadedImage),...(prev?{imageOffset:{...prev.offset},imageScale:prev.scale,fitMode:prev.fitMode,bgMode:prev.bgMode,customColor:prev.customColor,orientationOverride:prev.orientationOverride||'auto'}:{}),brushCanvas:overlay};slots.push(f);images.push(uploadedImage.src);states.push({...captureResultSlot({...f,brushCanvas:null}),brushDataUrl:x.improved?(x.newBrush?x.newBrush.toDataURL('image/png'):null):(prev?.brushDataUrl||null)});
+   for(const [result,before] of base){const group=items.filter(x=>x.result===result),done=group.filter(x=>x.improved);if(!done.length||!unchanged(result,before)||openResult()===result||editingBusy||frameChangePending||isProcessingPdf)continue;
+    try{const slots=[],images=[],states=[],links=PORTALS[before.portal]||PORTALS[activePortal]||PORTALS.manualweb;
+     for(const [i,src] of before.images.entries()){const x=done.find(it=>it.i===i),prev=before.slotStates?.[i],original=await image(src),uploadedImage=x?.improved||original,art=before.frameConfig?.rawFrameImage||await loadArt(bfFrameUrl(original,prev?.orientationOverride,links));if(!areas.has(art))areas.set(art,getTransparentArea(art));const overlay=x?x.newBrush:(prev?.brushDataUrl?await image(prev.brushDataUrl):null);
+      const f={...createEmptyFrame(),uploadedImage,rawFrameImage:art,frameOrientation:(art.naturalWidth||art.width)>(art.naturalHeight||art.height)?'horizontal':'vertical',transparentArea:areas.get(art),dominantColor:measureDominantColor(uploadedImage),...(prev?{imageOffset:{...prev.offset},imageScale:prev.scale,fitMode:prev.fitMode,bgMode:prev.bgMode,customColor:prev.customColor,orientationOverride:prev.orientationOverride||'auto'}:{}),brushCanvas:overlay};slots.push(f);images.push(uploadedImage.src);states.push({...captureResultSlot({...f,brushCanvas:null}),brushDataUrl:x?(x.newBrush?x.newBrush.toDataURL('image/png'):null):(prev?.brushDataUrl||null)});
      }
      const composed=canvas(1,1);drawFrameComposition(composed,slots);const flat=canvas(composed.width,composed.height),ctx=flat.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,flat.width,flat.height);ctx.drawImage(composed,0,0);
-     patches.push({result,before:base.get(result),after:{images,slotStates:states,blob:await blobOf(flat,'image/jpeg'),dataUrl:flat.toDataURL('image/jpeg',1)}});applied+=done.length;
+     patches.push({result,guard:before,before:snapResult(result),after:{images,slotStates:states,blob:await blobOf(flat,'image/jpeg'),dataUrl:flat.toDataURL('image/jpeg',1)},count:done.length});
     }catch(e){console.warn('BeFrame: falha ao recompor montagem',e);}
    }
-   if(editingPdfResultIndex!==null||results.length!==pdfResults.length||results.some((r,i)=>r!==pdfResults[i]||patchKeys.some(k=>r[k]!==base.get(r)[k])))throw Error('O artigo mudou. Originais mantidos.');
-   if(patches.length){for(const p of patches)Object.assign(p.result,p.after);batchUndo=patches;renderPdfResultsGrid();}return applied;
+   const valid=patches.filter(p=>unchanged(p.result,p.guard)&&openResult()!==p.result&&!editingBusy&&!frameChangePending&&!isProcessingPdf);
+   if(valid.length){for(const p of valid){Object.assign(p.result,p.after);applied+=p.count;}batchUndo=valid;renderPdfResultsGrid();}return applied;
+ }
+ function startBody(group){
+  if(!idleBody())return;const result=openResult(),editorFrames=frames,editorIndex=editingPdfResultIndex;
+  const targets=(group?frames.slice(0,frameCount).map((f,i)=>({f,i})):[{f:frames[activeFrameIndex],i:activeFrameIndex}]).filter(({f})=>f?.uploadedImage);
+  const items=targets.map(({f,i})=>{const original=f.uploadedImage,oldBrush=copyBrush(f.brushCanvas),stamp=brushStamp(f.brushCanvas);return {f,i,result,original,oldBrush,stamp,load:async()=>original,overlay:async()=>oldBrush,stillEligible:()=>frames===editorFrames&&frames[i]===f&&f.uploadedImage===original&&brushStamp(f.brushCanvas)===stamp||!!result&&pdfResults.includes(result)&&openResult()!==result&&result.images?.[i]===original.src&&(result.slotStates?.[i]?.brushDataUrl===stamp||(!result.slotStates?.[i]?.brushDataUrl&&!marked(oldBrush)))};});
+  return run(items,async items=>{
+   const done=items.filter(x=>x.improved);
+   if(frames===editorFrames&&editingPdfResultIndex===editorIndex&&openResult()===result&&!editingBusy&&!frameChangePending&&!isProcessingPdf&&!isDrawingBrush&&!isDragging){
+    const valid=done.filter(x=>frames[x.i]===x.f&&x.f.uploadedImage===x.original&&brushStamp(x.f.brushCanvas)===x.stamp);if(!valid.length)return 0;
+    const snap=captureEditState(valid.map(x=>x.i),false);editActionHistory.push(snap);if(editActionHistory.length>MAX_EDIT_HISTORY)editActionHistory.shift();redoActionHistory=[];updateUndoButtonState();
+    for(const x of valid){x.f.uploadedImage=x.improved;x.f.brushCanvas=x.newBrush||resizeBrush(null,x.improved);x.f.brushHistory=[];x.f.dominantColor=measureDominantColor(x.improved);}
+    loadFrameSettings();renderFinalCanvas();renderEditSlotUploads();return valid.length;
+   }
+   // If the editor was saved/closed, apply only to matching saved sources and masks.
+   if(!result||!pdfResults.includes(result)||openResult()===result)return 0;
+   const before=baseResult(result),valid=[];
+   for(const x of done){if(before.images?.[x.i]!==x.original.src)continue;const saved=before.slotStates?.[x.i]?.brushDataUrl||null;if(saved===x.stamp||(!saved&&!marked(x.oldBrush)))valid.push(x);}
+   return applyGrid(valid,new Map([[result,before]]));
   },{body:true});
+ }
+ window.bfQualityAllBody=()=>{
+  if(!idleBody()||editingPdfResultIndex!==null)return;
+  const results=[...pdfResults],items=[],base=new Map(results.map(r=>[r,baseResult(r)]));
+  for(const result of results){const snapshot=base.get(result);for(const [i,src] of (snapshot.images||[]).entries()){const brush=snapshot.slotStates?.[i]?.brushDataUrl;items.push({result,i,load:()=>image(src),overlay:()=>brush?image(brush):Promise.resolve(null),stillEligible:()=>unchanged(result,snapshot)&&openResult()!==result});}}
+  return run(items,items=>applyGrid(items,base),{body:true,offerCover:true});
  };
  // Grid undo does not intercept the cover or body editor history, nor typing.
  document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.key.toLowerCase()!=='z'||editingPdfResultIndex!==null||!idleBody()||!undoValid()||e.target?.closest?.('input,textarea,[contenteditable=true]'))return;e.preventDefault();e.stopImmediatePropagation();window.bfQualityUndoBatch();},true);
