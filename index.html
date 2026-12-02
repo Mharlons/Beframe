@@ -10829,7 +10829,7 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
 <style>
 #bfQualityMode{margin:auto;width:min(400px,calc(100vw - 32px));padding:20px;border:1px solid #e7e8ed;border-radius:16px;color:#191e31;background:white;box-shadow:0 8px 35px #191e3124;font:inherit}#bfQualityMode::backdrop{background:#191e3140}#bfQualityMode h3{font-size:17px;margin:0 0 8px}#bfQualityMode p{font-size:12px;line-height:1.5;color:#646c83;margin:0 0 12px}#bfQualityMode button{font:inherit;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #e1e3e9;border-radius:10px;padding:12px;background:white;color:#191e31;display:block;width:100%;text-align:left;margin-top:8px}#bfQualityMode button:hover{border-color:#191e31}#bfQualityMode button small{display:block;font-weight:400;font-size:11px;line-height:1.45;margin-top:5px}#bfQualityMode #bfQualityFree{background:#e4e51b;border-color:#e4e51b}#bfQualityMode #bfQualityModeCancel{border:0;text-align:right;padding:7px;color:#646c83}
 </style>
-<dialog id="bfQualityMode" aria-labelledby="bfQualityModeTitle"><h3 id="bfQualityModeTitle">Melhorar qualidade</h3><p>Para prints, priorize a fidelidade do texto. Nenhuma imagem é enviada a uma API no modo gratuito.</p><button type="button" id="bfQualityFree" autofocus>Otimizar prints e textos · Grátis<small>Nitidez reforçada em duas etapas, com foco em letras e contornos. Não recria informações ausentes.</small></button><button type="button" id="bfQualityPaid">Melhoria avançada · Magnific<small>Para fotografias. Usa créditos da assinatura e pode alterar textos ou detalhes.</small></button><button type="button" id="bfQualityModeCancel">Cancelar</button></dialog>
+<dialog id="bfQualityMode" aria-labelledby="bfQualityModeTitle"><h3 id="bfQualityModeTitle">Melhorar qualidade</h3><p>Para prints, priorize a fidelidade do texto. Nenhuma imagem é enviada a uma API no modo gratuito.</p><button type="button" id="bfQualityFree" autofocus>Otimizar prints e textos · Grátis<small>Restauração de desfoque e nitidez de letras e contornos. Não recria informações ausentes.</small></button><button type="button" id="bfQualityPaid">Melhoria avançada · Magnific<small>Para fotografias. Usa créditos da assinatura e pode alterar textos ou detalhes.</small></button><button type="button" id="bfQualityModeCancel">Cancelar</button></dialog>
 <dialog id="bfQualityChoice" aria-labelledby="bfQualityChoiceTitle"><h3 id="bfQualityChoiceTitle">Melhorar qualidade</h3><p>Quais imagens você quer melhorar?</p><button type="button" class="bfq-option" id="bfQualitySelected">Somente a imagem selecionada</button><button type="button" class="bfq-option" id="bfQualityWhole">Todo agrupamento · Grátis</button><button type="button" class="bfq-dismiss" id="bfQualityCancelChoice">Cancelar</button></dialog>
 <script>
 (()=>{
@@ -10895,14 +10895,37 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
   }
   ctx.putImageData(pixels,0,0);
  }
+ // V58: regularized iterative deconvolution of luminance; no AI, no network.
+ // Model moderate Gaussian blur, limit the correction and damp residual noise.
+ async function restorePrint(c){
+  const w=c.width,h=c.height,n=w*h,ctx=c.getContext('2d',{willReadFrequently:true}),pixels=ctx.getImageData(0,0,w,h),a=pixels.data;
+  const source=new Float32Array(n),estimate=new Float32Array(n),tmp=new Float32Array(n),blurred=new Float32Array(n),residual=new Float32Array(n);
+  let transparent=false;
+  for(let i=0,j=0;i<n;i++,j+=4){const alpha=a[j+3]/255;source[i]=estimate[i]=(0.2126*a[j]+0.7152*a[j+1]+0.0722*a[j+2])*alpha+255*(1-alpha);if(alpha<1)transparent=true;}
+  const kernel=(sigma,r)=>{const k=Array.from({length:2*r+1},(_,i)=>Math.exp(-((i-r)**2)/(2*sigma*sigma)));const sum=k.reduce((x,y)=>x+y,0);return k.map(x=>x/sum);};
+  const k=kernel(Math.max(w,h)<=1200?1.4:1.1,4),smooth=kernel(.55,2);
+  async function blur(input,output,weights){const r=(weights.length-1)>>1;for(let y=0;y<h;y++){const row=y*w;for(let x=0;x<w;x++){let sum=0;for(let j=-r;j<=r;j++)sum+=input[row+Math.max(0,Math.min(w-1,x+j))]*weights[j+r];tmp[row+x]=sum;}if(y%96===95)await yieldUi();}for(let y=0;y<h;y++){const row=y*w;for(let x=0;x<w;x++){let sum=0;for(let j=-r;j<=r;j++)sum+=tmp[Math.max(0,Math.min(h-1,y+j))*w+x]*weights[j+r];output[row+x]=sum;}if(y%96===95)await yieldUi();}}
+  const iterations=n<=1000000?8:n<=3000000?5:3;
+  for(let t=0;t<iterations;t++){
+   await blur(estimate,blurred,k);
+   for(let i=0;i<n;i++)residual[i]=source[i]-blurred[i];
+   await blur(residual,blurred,smooth);
+   for(let i=0;i<n;i++){const r=blurred[i],step=Math.sign(r)*Math.max(0,Math.abs(r)-.65)*1.1;estimate[i]=Math.max(0,source[i]-95,Math.min(255,source[i]+95,estimate[i]+step));}
+   await yieldUi();
+  }
+  // Protect partially transparent edges from the restoration of the white composite.
+  if(transparent){for(let i=0;i<n;i++)residual[i]=a[i*4+3];await blur(residual,blurred,k);}
+  for(let i=0,j=0;i<n;i++,j+=4){if(a[j+3]!==255||(transparent&&blurred[i]<254.95))continue;let delta=estimate[i]-source[i];delta=Math.max(-Math.min(a[j],a[j+1],a[j+2]),Math.min(255-Math.max(a[j],a[j+1],a[j+2]),delta));a[j]+=delta;a[j+1]+=delta;a[j+2]+=delta;}
+  ctx.putImageData(pixels,0,0);
+ }
  async function local(im){
   const [w,h]=dims(im);if(!w||!h||w*h>8000000||Math.max(w,h)>4096)throw Error('Imagem acima do limite local de 4096 px por lado ou 8 MP. Original mantido.');
   const factor=Math.max(1,Math.min(2,Math.sqrt(8000000/(w*h)),4096/Math.max(w,h)));
   const native=canvas(w,h);let out=native;
   try{
    native.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0,w,h);
-   await sharpenPrint(native,2.8,48);
-   if(factor>1){out=canvas(Math.max(w,Math.floor(w*factor)),Math.max(h,Math.floor(h*factor)));const ctx=out.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(native,0,0,out.width,out.height);await sharpenPrint(out,1.65,32);}
+   await restorePrint(native);
+   if(factor>1){out=canvas(Math.max(w,Math.floor(w*factor)),Math.max(h,Math.floor(h*factor)));const ctx=out.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(native,0,0,out.width,out.height);await sharpenPrint(out,1.25,24);}
    return await decodedOutput(out);
   }finally{native.width=0;native.height=0;if(out!==native){out.width=0;out.height=0;}}
  }
