@@ -2855,6 +2855,7 @@
                 <span class="tooltip">Pincel</span>
             </button>
             <div class="floating-toolbar-divider"></div>
+            <button class="edit-btn" type="button" id="ftQualityBtn" onclick="bfQualityBody()" aria-label="Melhorar qualidade"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg><span class="tooltip">Melhorar qualidade</span></button>
             <button class="edit-btn" id="ftUndoBtn" onclick="undoLastEditAction()" disabled aria-label="Desfazer última ação (Ctrl+Z)">
                 <span data-icon="undo" data-icon-size="20"></span>
                 <span class="tooltip">Desfazer (Ctrl+Z)</span>
@@ -9241,6 +9242,7 @@
                         <div class="bfc-ai-progress-head"><span id="bfStudioAiProgressLabel" role="status">Removendo fundo…</span><span id="bfStudioAiElapsed" aria-label="Tempo decorrido">0,0 s</span></div>
                         <div class="bfc-ai-track" id="bfStudioAiTrack" role="progressbar" aria-label="Remoção de fundo em andamento"><i></i></div>
                     </div>
+                    <button type="button" class="bfc-btn" id="bfStudioQuality">✦ Melhorar qualidade</button>
                     <button type="button" class="bfc-btn" id="bfStudioRemove" style="color:#dc2626">Remover camada</button>
                 </div>
                 <button type="button" class="bfc-btn bfc-wide" id="bfStudioAiConfig" style="margin-top:9px;font-size:11px">Acesso da IA</button>
@@ -9311,6 +9313,7 @@
             if(!layers.length) { const p=document.createElement('p'); p.className='bfc-small'; p.textContent='Nenhum PNG adicionado.'; list.append(p); }
             for(const el of $('bfStudioControls').querySelectorAll('button,input')) el.disabled=!selected;
             $('bfStudioRemoveBg').disabled=!selected||aiBusy||saving;
+            $('bfStudioQuality').disabled=!selected||aiBusy||saving||pending>0;
             if(selected) { $('bfStudioScale').value=selected.scale; $('bfStudioRotation').value=selected.angle; $('bfStudioUp').disabled=layers.indexOf(selected)===layers.length-1; $('bfStudioDown').disabled=layers.indexOf(selected)===0; }
             $('bfStudioScaleLabel').textContent=selected?`${selected.scale}%`:''; $('bfStudioRotationLabel').textContent=selected?`${selected.angle}°`:'';
             draw();
@@ -9412,9 +9415,9 @@
         dialog.addEventListener('keydown',e=>e.stopPropagation());
         document.addEventListener('keydown',e=>{
             const historyKey=(e.ctrlKey||e.metaKey)&&!e.altKey&&['z','y'].includes(e.key.toLowerCase());
-            if(dialog.open&&!$('bfStock')?.open&&historyKey){const t=e.target;if(t?.isContentEditable||t?.closest('textarea,input:not([type=range]):not([type=file]):not([type=button])'))return;e.preventDefault();e.stopImmediatePropagation();if(e.key.toLowerCase()==='y'||e.shiftKey)restoreStudio(studioRedo,studioUndo);else restoreStudio(studioUndo,studioRedo);return;}
+            if(dialog.open&&!$('bfStock')?.open&&!$('bfQuality')?.open&&historyKey){const t=e.target;if(t?.isContentEditable||t?.closest('textarea,input:not([type=range]):not([type=file]):not([type=button])'))return;e.preventDefault();e.stopImmediatePropagation();if(e.key.toLowerCase()==='y'||e.shiftKey)restoreStudio(studioRedo,studioUndo);else restoreStudio(studioUndo,studioRedo);return;}
             const orderKey=!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='['||e.key===']');
-            if(!dialog.open||$('bfStock')?.open||(!orderKey&&!['Escape','Delete','Backspace'].includes(e.key)))return;
+            if(!dialog.open||$('bfStock')?.open||$('bfQuality')?.open||(!orderKey&&!['Escape','Delete','Backspace'].includes(e.key)))return;
             e.stopImmediatePropagation();
             if(e.key==='Escape'){e.preventDefault();if(!pickerProtected())saveOnExit();return;}
             const target=e.target;
@@ -9555,6 +9558,7 @@
             finally{clearTimeout(timer);if(t===session){finishAiProgress(progressOk,progressCached);aiAbort=null;aiBusy=false;pending--;$('bfStudioRemoveBg').textContent='✦ Remover fundo com IA';sync();}}
         }
         $('bfStudioRemoveBg').onclick=aiRemoveBackground;
+        $('bfStudioQuality').onclick=()=>{if(!selected||aiBusy||saving||pending)return;const l=selected,original=l.img,t=session;window.bfOpenQuality(original,im=>{if(t!==session||!dialog.open||!layers.includes(l)||l.img!==original)throw Error('Camada mudou. Reabra a ferramenta.');rememberStudio();l.img=im;sync();msg('Qualidade atualizada. Use desfazer para voltar ao original.');},{title:'Melhorar qualidade do PNG / camada'});};
         function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height];}
         // Hit-test em coordenadas locais, respeitando rotação e transparência do PNG.
         const hitCanvas=document.createElement('canvas'); hitCanvas.width=hitCanvas.height=1; const hitCtx=hitCanvas.getContext('2d',{willReadFrequently:true});
@@ -10737,5 +10741,43 @@ $('bfMondayClose').onclick=()=>dialog.close();dialog.addEventListener('keydown',
 render();
 })();
 </script>
+<style>
+#bfQuality{border:0;border-radius:18px;padding:20px;color:#191e31;width:min(680px,92vw);max-height:90vh;overflow:auto;box-shadow:0 12px 50px #0005;font:inherit;background:#fff}#bfQuality::backdrop{background:#191e3180}#bfQuality h3{margin:0 0 8px}#bfQuality p{font-size:12px;line-height:1.5;margin:7px 0;color:#51596b}#bfQuality .bfq-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:9px 0}#bfQuality button{border:1px solid #d9dce3;border-radius:8px;padding:9px 12px;font:inherit;font-size:12px;font-weight:700;background:white;color:#191e31;cursor:pointer}#bfQuality button:disabled{opacity:.5;cursor:not-allowed}#bfQuality .bfq-primary{background:#e4e51b;border-color:#e4e51b}#bfQuality .bfq-previews{display:grid;grid-template-columns:1fr 1fr;gap:10px}#bfQuality figure{margin:0;min-width:0}#bfQuality img{display:block;width:100%;height:200px;object-fit:contain;background:repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 0 0/16px 16px;border-radius:8px}#bfQuality figcaption{font-size:11px;margin:4px 0}#bfQuality input{min-width:0;flex:1;border:1px solid #d9dce3;padding:8px;border-radius:8px}#bfQualityTrack{height:4px;border-radius:5px;overflow:hidden;background:#e6e7eb;margin:5px 0}#bfQualityTrack i{display:block;background:#191e31;height:100%;width:35%;animation:bfqslide 1.2s ease-in-out infinite}#bfQualityTrack[data-state=done] i{width:100%;background:#198754;animation:none}#bfQualityTrack[data-state=error] i{width:100%;background:#bc3434;animation:none}@keyframes bfqslide{from{transform:translateX(-100%)}to{transform:translateX(300%)}}#bfQuality [hidden]{display:none!important}
+</style>
+<dialog id="bfQuality" aria-labelledby="bfQualityTitle">
+<h3 id="bfQualityTitle">Melhorar qualidade</h3><p id="bfQualityInfo"></p>
+<div class="bfq-previews"><figure><img id="bfQualityBefore" alt="Imagem original"><figcaption id="bfQualityBeforeSize">Original</figcaption></figure><figure><img id="bfQualityAfter" alt="Prévia da melhoria"><figcaption id="bfQualityAfterSize">Resultado</figcaption></figure></div>
+<div class="bfq-row"><button type="button" id="bfQualityLocal" class="bfq-primary">Melhoria local · grátis</button><button type="button" id="bfQualityAi">Magnific Precision · 2×</button></div>
+<div id="bfQualityAuth" hidden><p>O Magnific cobra créditos por imagem. Use apenas quando necessário. Nunca envie dados pessoais ou confidenciais. A IA pode alterar detalhes ou texto.</p><div class="bfq-row"><button type="button" id="bfQualityRun">Confirmar uso de créditos</button></div></div>
+<p id="bfQualityNote"></p><div class="bfq-row" style="justify-content:space-between;margin:4px 0"><span id="bfQualityStatus" role="status" style="font-size:12px"></span><small id="bfQualityTime"></small></div><div id="bfQualityTrack" role="progressbar" aria-label="Processamento" hidden><i></i></div>
+<div class="bfq-row" style="justify-content:flex-end"><button type="button" id="bfQualityClose">Cancelar</button><button type="button" id="bfQualityApply" class="bfq-primary" disabled>Aplicar resultado</button></div>
+</dialog>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id),d=$('bfQuality');let state=null,busy=false,result=null,timer=null;
+ const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+ const image=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Imagem inválida.'));im.src=src;});
+ const fromBlob=async blob=>{const url=URL.createObjectURL(blob);try{return await image(url);}finally{URL.revokeObjectURL(url);}};
+ const blobOf=c=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('Não foi possível preparar PNG.')),'image/png'));
+ const dims=im=>[im.naturalWidth||im.width,im.naturalHeight||im.height];
+ function controls(){for(const id of ['bfQualityLocal','bfQualityClose','bfQualityRun'])$(id).disabled=busy;$('bfQualityAi').disabled=busy||!state?.allowAi;$('bfQualityApply').disabled=busy||!result;}
+ function status(s){$('bfQualityStatus').textContent=s;}
+ function start(){busy=true;result=null;$('bfQualityAfter').removeAttribute('src');$('bfQualityAfterSize').textContent='Resultado';$('bfQualityTrack').hidden=false;$('bfQualityTrack').dataset.state='busy';const t=performance.now();const tick=()=>$('bfQualityTime').textContent=((performance.now()-t)/1000).toFixed(1).replace('.',',')+' s';tick();timer=setInterval(tick,100);controls();return tick;}
+ async function work(fn){if(busy||!state)return;const tick=start();status('Processando…');await new Promise(r=>setTimeout(r,30));try{result=await fn();const [w,h]=dims(result);let preview=result.src;if(state.overlay){const c=canvas(w,h),cx=c.getContext('2d');cx.drawImage(result,0,0);cx.imageSmoothingEnabled=false;cx.drawImage(state.overlay,0,0,w,h);preview=c.toDataURL('image/png');}$('bfQualityAfter').src=preview;$('bfQualityAfterSize').textContent=`Resultado · ${w} × ${h} px`;$('bfQualityTrack').dataset.state='done';status('Compare e aplique se estiver satisfeito.');}catch(e){$('bfQualityTrack').dataset.state='error';status(e.message||'Falha no processamento. Original mantido.');}finally{clearInterval(timer);tick();busy=false;controls();}}
+ // Local: conservative sharpening, premultiplied alpha-aware neighbors, capped output.
+ async function local(){const im=state.im,[w,h]=dims(im),factor=Math.max(1,Math.min(2,Math.sqrt(8000000/(w*h)),4096/Math.max(w,h)));if(w*h>8000000||Math.max(w,h)>4096)throw Error('Imagem grande demais para melhoria local.');const c=canvas(Math.round(w*factor),Math.round(h*factor)),ctx=c.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingQuality='high';ctx.drawImage(im,0,0,c.width,c.height);const pixels=ctx.getImageData(0,0,c.width,c.height),a=pixels.data,src=new Uint8ClampedArray(a),stride=c.width*4;for(let y=1;y<c.height-1;y++)for(let x=1;x<c.width-1;x++){const i=y*stride+x*4;if(!src[i+3])continue;const neighbors=[i-4,i+4,i-stride,i+stride];let weight=0;for(const n of neighbors)weight+=src[n+3];if(!weight)continue;for(let k=0;k<3;k++){let sum=0;for(const n of neighbors)sum+=src[n+k]*src[n+3];a[i+k]=src[i+k]+0.22*(src[i+k]-sum/weight);}}ctx.putImageData(pixels,0,0);return image(c.toDataURL('image/png'));}
+ async function ai(){const token=window.bfStudioStockToken?.()||'';if(token.length<32)throw Error('Acesso Magnific indisponível. Confira o Acesso da IA no editor de capas.');if(!state.allowAi)throw Error('Melhoria por IA indisponível para esta imagem.');const im=state.im,[w,h]=dims(im),c=canvas(w,h),ctx=c.getContext('2d',{willReadFrequently:true});if(w>2048||h>2048||w*h>2000000)throw Error('Imagem acima do limite de 2048 px por lado ou 2 MP. Use a melhoria local.');ctx.drawImage(im,0,0);const b=await blobOf(c);if(b.size>8*1024*1024)throw Error('PNG acima de 8 MB.');const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),125000);let output;try{const r=await fetch('https://beframe-magnific.mharlon-saramela.workers.dev/upscale-precision',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'image/png'},body:b,signal:controller.signal,redirect:'error'});if(!r.ok){let message;try{message=(await r.json()).error;}catch{}throw Error(message||`HTTP ${r.status}. Verifique o Worker e os créditos.`);}output=await fromBlob(await r.blob());}catch(e){if(e.name==='AbortError')throw Error('Tempo limite. A chamada pode ter consumido créditos; confira o painel antes de repetir.');throw e;}finally{clearTimeout(timeout);}
+ const [ow,oh]=dims(output);if(Math.abs(ow/(2*w)-1)>.02||Math.abs(oh/(2*h)-1)>.02)throw Error('Dimensões inesperadas. Original mantido; confira o painel antes de repetir.');const out=canvas(w*2,h*2),oc=out.getContext('2d',{willReadFrequently:true});oc.drawImage(output,0,0,out.width,out.height);const mask=canvas(out.width,out.height),mc=mask.getContext('2d',{willReadFrequently:true});mc.imageSmoothingQuality='high';mc.drawImage(c,0,0,out.width,out.height);const alpha=mc.getImageData(0,0,out.width,out.height).data,p=oc.getImageData(0,0,out.width,out.height);for(let i=3;i<p.data.length;i+=4)p.data[i]=alpha[i];oc.putImageData(p,0,0);return image(out.toDataURL('image/png'));}
+ window.bfOpenQuality=(im,apply,{allowAi=true,note='',title='Melhorar qualidade',overlay=null}={})=>{if(d.open||busy||!im)return;state={im,apply,allowAi,overlay};result=null;const [w,h]=dims(im);$('bfQualityTitle').textContent=title;$('bfQualityInfo').textContent='Melhora apenas a imagem selecionada, mantendo a composição.';let preview=im.src;if(overlay){const c=canvas(w,h),cx=c.getContext('2d');cx.drawImage(im,0,0);cx.drawImage(overlay,0,0,w,h);preview=c.toDataURL('image/png');}$('bfQualityBefore').src=preview;$('bfQualityBeforeSize').textContent=`Original · ${w} × ${h} px`;$('bfQualityAfter').removeAttribute('src');$('bfQualityAfterSize').textContent='Resultado';$('bfQualityAuth').hidden=true;$('bfQualityNote').textContent=note||'Para prints, prefira a melhoria local. A ampliação não recupera detalhes que não existem no original.';$('bfQualityTrack').hidden=true;$('bfQualityTime').textContent='';status('');controls();d.showModal();};
+ $('bfQualityLocal').onclick=()=>{ $('bfQualityAuth').hidden=true;void work(local);};$('bfQualityAi').onclick=()=>{$('bfQualityAuth').hidden=false;$('bfQualityRun').focus();};$('bfQualityRun').onclick=()=>void work(ai);
+ $('bfQualityApply').onclick=()=>{if(busy||!result||!state)return;try{state.apply(result);d.close();}catch(e){status(e.message);}};
+ $('bfQualityClose').onclick=()=>{if(!busy)d.close();};d.addEventListener('cancel',e=>{e.preventDefault();if(!busy)d.close();});d.addEventListener('keydown',e=>e.stopPropagation());d.addEventListener('close',()=>{state=null;result=null;$('bfQualityBefore').removeAttribute('src');$('bfQualityAfter').removeAttribute('src');});
+ // Preview annotations too, never send them or underlying source to the AI if any marks exist.
+ 
+ window.bfQualityBody=()=>{if(editingBusy||frameChangePending||isDrawingBrush||isDragging)return;const idx=activeFrameIndex,f=frames[idx],im=f?.uploadedImage;if(!im)return;const overlay=f.brushCanvas;let marked=false;if(overlay){const data=overlay.getContext('2d').getImageData(0,0,overlay.width,overlay.height).data;for(let i=3;i<data.length;i+=4){if(data[i]){marked=true;break;}}}const originalResult=editingPdfResultIndex;
+ window.bfOpenQuality(im,improved=>{if(frames[idx]!==f||f.uploadedImage!==im||activeFrameIndex!==idx||editingPdfResultIndex!==originalResult)throw Error('A imagem ativa mudou. Reabra a ferramenta.');const brush=canvas(improved.naturalWidth,improved.naturalHeight),bc=brush.getContext('2d');bc.imageSmoothingEnabled=false;if(overlay)bc.drawImage(overlay,0,0,brush.width,brush.height);pushEditHistory();f.uploadedImage=improved;f.brushCanvas=brush;f.brushHistory=[];loadFrameSettings();renderFinalCanvas();renderEditSlotUploads();showNotification('Qualidade atualizada. Ctrl+Z para desfazer.','success');},{allowAi:!marked,overlay:marked?overlay:null,note:marked?'Há pintura ou ocultação: somente melhoria local, sem envio externo. A camada de edição será preservada.':'Para prints, prefira a melhoria local. Revise textos após qualquer melhoria por IA.'});};
+})();
+</script>
+
 </body>
 </html>
