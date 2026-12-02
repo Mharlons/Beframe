@@ -5585,8 +5585,7 @@
             pageCanvas.width = Math.ceil(viewport.width);
             pageCanvas.height = Math.ceil(viewport.height);
             const pageCtx = pageCanvas.getContext('2d');
-            await page.render({ canvasContext: pageCtx, viewport }).promise;
-
+            // V54: só renderiza páginas que realmente têm imagens.
             const opList = await page.getOperatorList();
             const OPS = pdfjsLib.OPS;
             let ctm = [1, 0, 0, 1, 0, 0];
@@ -5595,7 +5594,7 @@
 
             // PDF.js pode compactar várias ocorrências em um único operador.
             // Cada transformação representa uma imagem distinta na página.
-            function addImageBlock(matrix) {
+            function addImageBlock(matrix, nativeRef = null) {
                 if (!matrix || matrix.length !== 6 || !Array.from(matrix).every(Number.isFinite)) return;
                 const corners = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => applyMatPoint(matrix, x, y));
                 const vpCorners = corners.map(([x, y]) => viewport.convertToViewportPoint(x, y));
@@ -5603,7 +5602,12 @@
                 const x0 = Math.max(0, Math.min(...xs)), x1 = Math.min(pageCanvas.width, Math.max(...xs));
                 const y0 = Math.max(0, Math.min(...ys)), y1 = Math.min(pageCanvas.height, Math.max(...ys));
                 const w = x1 - x0, h = y1 - y0;
-                if (w >= 90 && h >= 90) imageBlocks.push({ type: 'image', x0, x1, y0, y1, w, h, vertical: h > w });
+                // Só extrair pixels nativos quando a foto inteira estiver orientada
+                // como no arquivo. Rotações, espelhamentos e recortes usam a página.
+                const [bl,br,tr,tl] = vpCorners, near=(a,b)=>Math.abs(a-b)<.05;
+                const full=near(Math.min(...xs),x0)&&near(Math.max(...xs),x1)&&near(Math.min(...ys),y0)&&near(Math.max(...ys),y1);
+                const upright=near(bl[0],tl[0])&&near(br[0],tr[0])&&near(bl[1],br[1])&&near(tl[1],tr[1])&&br[0]>bl[0]&&bl[1]>tl[1];
+                if (w >= 90 && h >= 90) imageBlocks.push({ type: 'image', x0, x1, y0, y1, w, h, vertical: h > w, nativeRef:full&&upright?nativeRef:null });
             }
             for (let i = 0; i < opList.fnArray.length; i++) {
                 const fn = opList.fnArray[i], args = opList.argsArray[i] || [];
@@ -5617,14 +5621,14 @@
                 } else if (fn === OPS.paintImageXObjectRepeat) {
                     const [, sx, sy, positions] = args;
                     for (let k = 0; positions && k + 1 < positions.length; k += 2) {
-                        addImageBlock(matMultiply([sx, 0, 0, sy, positions[k], positions[k + 1]], ctm));
+                        addImageBlock(matMultiply([sx, 0, 0, sy, positions[k], positions[k + 1]], ctm), args[0]);
                     }
                 } else if (fn === OPS.paintInlineImageXObjectGroup) {
                     for (const entry of args[1] || []) {
                         if (entry.transform?.length === 6) addImageBlock(matMultiply(entry.transform, ctm));
                     }
                 } else if (fn === OPS.paintImageXObject || fn === OPS.paintJpegXObject || fn === OPS.paintInlineImageXObject) {
-                    addImageBlock(ctm);
+                    addImageBlock(ctm, args[0]);
                 }
             }
 
@@ -5635,6 +5639,14 @@
                 textBlocks.push({ type: 'text', text: item.str, ...pdfTextRect(viewport, item) });
             }
 
+            // Evita substituir uma imagem por pixels isolados quando há texto ou
+            // outra imagem sobre a área. O teste visual abaixo protege também
+            // contra máscaras, recortes e elementos vetoriais visíveis.
+            const intersects=(a,b)=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>.5&&Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>.5;
+            for(const block of imageBlocks){
+                if(block.nativeRef&&(textBlocks.some(t=>intersects(t,block))||imageBlocks.some(b=>b!==block&&intersects(b,block))))block.nativeRef=null;
+            }
+            if(imageBlocks.length)await page.render({ canvasContext: pageCtx, viewport }).promise;
             let linkOnly = [];
             if(preferStock){
                 let annotations=[];
@@ -5704,14 +5716,82 @@
             return groups;
         }
 
-        function cropBlockFromCanvas(pageCanvas, block) {
-            const w = Math.max(1, Math.round(block.w));
-            const h = Math.max(1, Math.round(block.h));
-            const c = document.createElement('canvas');
-            c.width = w;
-            c.height = h;
-            c.getContext('2d').drawImage(pageCanvas, block.x0, block.y0, w, h, 0, 0, w, h);
-            return c.toDataURL('image/png');
+        // V54: pixels decodificados do objeto de imagem, sem rasterizar novamente.
+        // PDF.js 3.11: RGB_24BPP=2, RGBA_32BPP=3, GRAYSCALE_1BPP=1.
+        // Formatos desconhecidos, transparências e objetos indisponíveis usam o fallback.
+        function bfPdfNativeCanvas(page, ref) {
+            try {
+                if(!ref)return null;
+                const source=typeof ref==='string'?(ref.startsWith('g_')?page.commonObjs:page.objs).get(ref):ref;
+                const w=source?.width,h=source?.height;
+                if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>8192||h>8192||w*h>16000000)return null;
+                const c=document.createElement('canvas');c.width=w;c.height=h;
+                const ctx=c.getContext('2d',{willReadFrequently:true});
+                if(source.bitmap){
+                    if(source.bitmap.width!==w||source.bitmap.height!==h)return null;
+                    ctx.drawImage(source.bitmap,0,0);
+                    const data=ctx.getImageData(0,0,w,h).data;
+                    for(let i=3;i<data.length;i+=4)if(data[i]!==255)return null;
+                    return c;
+                }
+                const data=source.data,n=w*h;
+                if(!ArrayBuffer.isView(data))return null;
+                const id=ctx.createImageData(w,h),rgba=id.data;
+                if(source.kind===2&&data.length===n*3){
+                    for(let i=0,j=0;i<data.length;i+=3,j+=4){rgba[j]=data[i];rgba[j+1]=data[i+1];rgba[j+2]=data[i+2];rgba[j+3]=255;}
+                }else if(source.kind===3&&data.length===n*4){
+                    for(let i=3;i<data.length;i+=4)if(data[i]!==255)return null;
+                    rgba.set(data);
+                }else if(source.kind===1&&data.length===Math.ceil(w/8)*h){
+                    const stride=Math.ceil(w/8);
+                    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+                        const v=(data[y*stride+(x>>3)]&(128>>(x&7)))?255:0,j=(y*w+x)*4;
+                        rgba[j]=rgba[j+1]=rgba[j+2]=v;rgba[j+3]=255;
+                    }
+                }else return null;
+                ctx.putImageData(id,0,0);return c;
+            }catch(e){return null;}
+        }
+        // Verificação conservadora do aspecto visual da página. Se a imagem
+        // isolada não corresponder ao que está impresso, conserva-se o recorte.
+        function bfPdfNativeMatches(native,pageCanvas,block){
+            const ratio=(native.width/native.height)/(block.w/block.h);
+            if(Math.abs(ratio-1)>.01)return false;
+            const f=Math.min(1,256/Math.max(native.width,native.height));
+            const w=Math.max(1,Math.round(native.width*f)),h=Math.max(1,Math.round(native.height*f));
+            const c=document.createElement('canvas');c.width=w;c.height=h;
+            const ctx=c.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+            ctx.drawImage(native,0,0,w,h);const a=ctx.getImageData(0,0,w,h).data;
+            ctx.clearRect(0,0,w,h);ctx.drawImage(pageCanvas,block.x0,block.y0,block.w,block.h,0,0,w,h);
+            const b=ctx.getImageData(0,0,w,h).data;
+            let total=0,large=0;
+            for(let i=0;i<a.length;i+=4){
+                const r=Math.abs(a[i]-b[i]),g=Math.abs(a[i+1]-b[i+1]),bl=Math.abs(a[i+2]-b[i+2]);
+                total+=r+g+bl;if(Math.max(r,g,bl)>25)large++;
+            }
+            return total/(w*h*3)<=2.5&&large/(w*h)<=.008;
+        }
+        function cropBlockFromCanvas(pageCanvas, block, page) {
+            if(page&&block.nativeRef){
+                let native;
+                try{
+                    native=bfPdfNativeCanvas(page,block.nativeRef);
+                    if(native&&bfPdfNativeMatches(native,pageCanvas,block)){
+                        const url=native.toDataURL('image/png');
+                        if(url.startsWith('data:image/png;'))return url;
+                    }
+                }catch(e){/* PDF incomum: preserva a aparência renderizada. */}
+                finally{if(native){native.width=0;native.height=0;}}
+            }
+            // Sem deslocamento fracionário extra: o recorte usa a grade de pixels
+            // já renderizada, sem passar por JPEG ou uma segunda interpolação.
+            const x=Math.max(0,Math.round(block.x0)),y=Math.max(0,Math.round(block.y0));
+            const w=Math.max(1,Math.min(pageCanvas.width-x,Math.round(block.x1)-x));
+            const h=Math.max(1,Math.min(pageCanvas.height-y,Math.round(block.y1)-y));
+            const c=document.createElement('canvas');c.width=w;c.height=h;
+            const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;
+            ctx.drawImage(pageCanvas,x,y,w,h,0,0,w,h);
+            const url=c.toDataURL('image/png');c.width=0;c.height=0;return url;
         }
 
         // Cache das molduras padrão já carregadas (evita recarregar da rede a cada moldura do PDF)
@@ -5952,7 +6032,7 @@
                     groups.forEach(group => {
                         group.forEach((block, gi) => {
                             blockIndexes.set(block,pdfFlatImages.length);
-                            pdfFlatImages.push({ dataUrl: block.linkOnly ? null : cropBlockFromCanvas(pageCanvas, block), pageNum: p, stockId: block.stockId || null, linkOnly: !!block.linkOnly, stockSource: 'pdf' });
+                            pdfFlatImages.push({ dataUrl: block.linkOnly ? null : cropBlockFromCanvas(pageCanvas, block, page), pageNum: p, stockId: block.stockId || null, linkOnly: !!block.linkOnly, stockSource: 'pdf' });
                             pdfJoinWithNext.push(gi < group.length - 1);
                         });
                     });
@@ -5960,6 +6040,9 @@
                         if(b.type==='text')montageEvents.push({type:'text',text:b.text});
                         else if(blockIndexes.has(b))montageEvents.push({type:'image',index:blockIndexes.get(b),linkOnly:b.linkOnly});
                     }
+                    // O PNG já foi gravado; libera a rasterização e objetos da página.
+                    pageCanvas.width=0;pageCanvas.height=0;
+                    page.cleanup();
                 }
                 if(!direct)bfPdfApplyMontageMarkers(montageEvents,pdfJoinWithNext);
                 bfSetPdfPortal(docsOptions?.portal || bfInferPortal(portalText.join('\n')), !!docsOptions?.portal);
@@ -10830,12 +10913,29 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
  function resizeBrush(overlay,im){const [w,h]=dims(im),c=canvas(w,h),ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;if(overlay)ctx.drawImage(overlay,0,0,w,h);return c;}
  async function local(im){const [w,h]=dims(im),factor=Math.max(1,Math.min(2,Math.sqrt(8000000/(w*h)),4096/Math.max(w,h)));if(w*h>8000000||Math.max(w,h)>4096)throw Error('Imagem grande demais para melhoria local.');const c=canvas(Math.round(w*factor),Math.round(h*factor)),ctx=c.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingQuality='high';ctx.drawImage(im,0,0,c.width,c.height);const pixels=ctx.getImageData(0,0,c.width,c.height),a=pixels.data,src=new Uint8ClampedArray(a),stride=c.width*4;for(let y=1;y<c.height-1;y++)for(let x=1;x<c.width-1;x++){const i=y*stride+x*4;if(!src[i+3])continue;const neighbors=[i-4,i+4,i-stride,i+stride];let weight=0;for(const n of neighbors)weight+=src[n+3];if(!weight)continue;for(let k=0;k<3;k++){let sum=0;for(const n of neighbors)sum+=src[n+k]*src[n+3];a[i+k]=src[i+k]+0.22*(src[i+k]-sum/weight);}}ctx.putImageData(pixels,0,0);return decodedOutput(c);}
 
+ // V55: keep the original source intact; constrain only the AI reference.
+ function bfQualityInputSize(w,h,extra=1){
+  const f=Math.min(1,2048/Math.max(w,h),Math.sqrt(2000000/(w*h)))*extra;
+  return [Math.max(1,Math.floor(w*f)),Math.max(1,Math.floor(h*f))];
+ }
  async function ai(im){
   const token=window.bfStudioStockToken?.()||'';if(token.length<32)throw Error('Acesso Magnific indisponível. Confira o Acesso da IA no editor de capas.');
-  const [w,h]=dims(im);if(!w||!h||w>2048||h>2048||w*h>2000000)throw Error('Imagem acima do limite de 2048 px por lado ou 2 MP.');
-  const c=canvas(w,h),ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0);
-  const rgba=ctx.getImageData(0,0,w,h).data;let transparent=false;for(let i=3;i<rgba.length;i+=4)if(rgba[i]<255){transparent=true;break;}
-  const b=await blobOf(c);if(b.size>8*1024*1024)throw Error('PNG acima de 8 MB.');
+  const [w,h]=dims(im);if(!w||!h||Math.max(w,h)>8192||w*h>16000000)throw Error('Imagem acima do limite seguro de 8192 px por lado ou 16 MP.');
+  let c,ctx,b,iw,ih,transparent=false;
+  // One upload only. If PNG compression exceeds 8 MB, resize the temporary
+  // reference locally before submitting, never the original or a paid task.
+  for(const factor of [1,.85,.7,.55]){
+   [iw,ih]=bfQualityInputSize(w,h,factor);
+   c=canvas(iw,ih);ctx=c.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(im,0,0,iw,ih);
+   b=await blobOf(c);if(b.size<=8*1024*1024)break;
+   c.width=0;c.height=0;await yieldUi();
+  }
+  if(!b||b.size>8*1024*1024)throw Error('Não foi possível preparar a referência dentro de 8 MB.');
+  // Scan the original at native size in bounded strips, so transparency is
+  // not missed by the temporary reference's resampling.
+  const alphaScan=canvas(w,Math.min(h,128)),ac=alphaScan.getContext('2d',{willReadFrequently:true});
+  for(let y=0;y<h&&!transparent;y+=128){const rows=Math.min(128,h-y);ac.clearRect(0,0,w,rows);ac.drawImage(im,0,y,w,rows,0,0,w,rows);const rgba=ac.getImageData(0,0,w,rows).data;for(let i=3;i<rgba.length;i+=4)if(rgba[i]<255){transparent=true;break;}if(y%512===0)await yieldUi();}
+  alphaScan.width=0;alphaScan.height=0;c.width=0;c.height=0;
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),125000);let output;
   try{
    const r=await fetch('https://beframe-magnific.mharlon-saramela.workers.dev/upscale-precision?mode=photo',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'image/png'},body:b,signal:controller.signal,redirect:'error'});
@@ -10843,10 +10943,12 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
    output=await fromBlob(await r.blob());
   }catch(e){if(e.name==='AbortError')throw Error('Tempo limite. A chamada pode ter consumido créditos; confira o painel antes de repetir.');throw e;}finally{clearTimeout(timeout);}
   const [ow,oh]=dims(output);
-  if(Math.abs((ow/oh)/(w/h)-1)>.035||ow*oh>16000000||Math.max(ow,oh)>4096||ow<w*.98||oh<h*.98)throw Error('Proporção ou resolução inesperada. Original mantido; confira o painel antes de repetir.');
-  const f=Math.min(ow/w,oh/h),out=canvas(Math.round(w*f),Math.round(h*f)),oc=out.getContext('2d',{willReadFrequently:transparent});oc.imageSmoothingQuality='high';oc.drawImage(output,0,0,out.width,out.height);
-  if(transparent){const mask=canvas(out.width,out.height),mc=mask.getContext('2d',{willReadFrequently:true});mc.imageSmoothingQuality='high';mc.drawImage(c,0,0,out.width,out.height);const alpha=mc.getImageData(0,0,out.width,out.height).data,p=oc.getImageData(0,0,out.width,out.height);for(let i=3;i<p.data.length;i+=4)p.data[i]=alpha[i];oc.putImageData(p,0,0);}
-  return decodedOutput(out);
+  // Compare against the original aspect ratio, and the uploaded reference's
+  // minimum dimensions. Wide/tall 2K outputs can exceed 4096 on one axis.
+  if(!ow||!oh||Math.abs((ow/oh)/(w/h)-1)>.035||ow*oh>16000000||Math.max(ow,oh)>8192||ow<iw*.98||oh<ih*.98)throw Error('Proporção ou resolução inesperada. Original mantido; confira o painel antes de repetir.');
+  const f=Math.min(ow/w,oh/h),out=canvas(Math.max(1,Math.round(w*f)),Math.max(1,Math.round(h*f))),oc=out.getContext('2d',{willReadFrequently:transparent});oc.imageSmoothingQuality='high';oc.drawImage(output,0,0,out.width,out.height);
+  if(transparent){const mask=canvas(out.width,out.height),mc=mask.getContext('2d',{willReadFrequently:true});mc.imageSmoothingQuality='high';mc.drawImage(im,0,0,out.width,out.height);const alpha=mc.getImageData(0,0,out.width,out.height).data,p=oc.getImageData(0,0,out.width,out.height);for(let i=3;i<p.data.length;i+=4)p.data[i]=alpha[i];oc.putImageData(p,0,0);mask.width=0;mask.height=0;}
+  const result=await decodedOutput(out);out.width=0;out.height=0;return result;
  }
  function idleBody(){return !busy&&!editingBusy&&!frameChangePending&&!isProcessingPdf&&!isDrawingBrush&&!isDragging&&!document.querySelector('dialog[open]');}
  const patchKeys=['images','slotStates','blob','dataUrl'];
@@ -10859,10 +10961,10 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
  window.bfQualitySync=()=>{const all=$('bfQualityAll'),group=$('bfQualityGroup'),undo=$('bfQualityUndoAll');if(all)all.hidden=!pdfResults.some(r=>r.images?.length);if(group)group.hidden=true;if(all)all.disabled=busy;const selected=$('bfQualitySelectedResults');if(selected){const count=pdfResults.filter(r=>selectedResults.has(r)&&r.images?.length).length;selected.hidden=!selectingResults;selected.disabled=busy||!count;selected.textContent=count?`✦ Melhorar selecionadas (${count})`:'✦ Melhorar selecionadas';}const single=$('ftQualityBtn');if(single)single.disabled=busy;if(undo){if(batchUndo&&!undoValid())batchUndo=null;undo.hidden=!batchUndo;}};
  window.bfQualityUndoBatch=()=>{if(!idleBody()||editingPdfResultIndex!==null||!undoValid())return;for(const {result,before} of batchUndo)Object.assign(result,before);batchUndo=null;renderPdfResultsGrid();showNotification('Melhoria em lote desfeita.','success',2200);};
  // Limited parallelism; each source is sent only once. No automatic retries.
- async function process(items,onProgress){let next=0,completed=0,ok=0,localCount=0,active=0;const errors=[];
+ async function process(items,onProgress){let next=0,completed=0,ok=0,localCount=0,smallerCount=0,active=0;const errors=[];
   const limit=()=>bgPriority||editingBusy?0:$('bfCoverStudio')?.open?2:3;
-  async function lane(){while(next<items.length){while(next<items.length&&active>=limit())await new Promise(r=>setTimeout(r,100));if(next>=items.length)return;const item=items[next++];active++;try{await yieldUi();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada ou removida antes do processamento.');const im=await item.load(),overlay=await item.overlay();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada antes do envio.');const isPrivate=item.allowAi===false||marked(overlay);item.improved=await(isPrivate?local(im):ai(im));item.newBrush=overlay?resizeBrush(overlay,item.improved):null;if(isPrivate)localCount++;ok++;}catch(e){item.error=e?.message||'Falha no processamento.';errors.push(item.error);}finally{active--;completed++;onProgress(completed,items.length);}}}
-  await Promise.all(Array.from({length:Math.min(3,items.length)},lane));return {ok,errors,localCount};
+  async function lane(){while(next<items.length){while(next<items.length&&active>=limit())await new Promise(r=>setTimeout(r,100));if(next>=items.length)return;const item=items[next++];active++;try{await yieldUi();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada ou removida antes do processamento.');const im=await item.load(),overlay=await item.overlay();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada antes do envio.');const isPrivate=item.allowAi===false||marked(overlay);item.improved=await(isPrivate?local(im):ai(im));item.newBrush=overlay?resizeBrush(overlay,item.improved):null;if(isPrivate)localCount++;const [sw,sh]=dims(im),[rw,rh]=dims(item.improved);if(rw<sw*.98||rh<sh*.98)smallerCount++;ok++;}catch(e){item.error=e?.message||'Falha no processamento.';errors.push(item.error);}finally{active--;completed++;onProgress(completed,items.length);}}}
+  await Promise.all(Array.from({length:Math.min(3,items.length)},lane));return {ok,errors,localCount,smallerCount};
  }
  async function run(items,apply,{body=false,offerCover=false,label='Nano Banana · melhoria de qualidade'}={}){
   if(busy||!items.length){if(busy)showNotification('Já existe uma melhoria em andamento.','info',2200);return;}
@@ -10876,7 +10978,7 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
    const applied=report.ok?await apply(items):0;
    const elapsed=tick();clearInterval(timer);bar.style.width='100%';invite.hidden=true;
    if(report.errors.length||applied!==items.length){title.textContent=applied?`${applied} de ${items.length} imagens melhoradas`:'Não foi possível aplicar a melhoria';status.textContent=(report.errors[0]||'Algumas imagens foram alteradas, removidas ou estavam em edição.')+' · Originais das demais mantidos.';track.dataset.state='error';close.hidden=false;}
-   else{title.textContent='Qualidade melhorada';status.textContent=(report.localCount?`${report.localCount} com melhoria local · `:'')+(body?'Resultado aplicado. Use desfazer no editor ou no lote.':'Ctrl / Cmd + Z para desfazer');track.dataset.state='done';close.hidden=false;hideTimer=setTimeout(()=>{d.hidden=true;},6500);}
+   else{title.textContent='Qualidade melhorada';status.textContent=(report.localCount?`${report.localCount} com melhoria local · `:'')+(report.smallerCount?`${report.smallerCount} com resolução de saída menor que a original · Use desfazer para recuperar a original.`:(body?'Resultado aplicado. Use desfazer no editor ou no lote.':'Ctrl / Cmd + Z para desfazer'));track.dataset.state='done';close.hidden=false;if(!report.smallerCount)hideTimer=setTimeout(()=>{d.hidden=true;},6500);}
   }catch(e){title.textContent='Não foi possível melhorar';status.textContent=e?.message||'Falha no processamento.';track.dataset.state='error';bar.style.width='100%';close.hidden=false;invite.hidden=true;}
   finally{clearInterval(timer);busy=false;window.bfQualitySync?.();}
  }
