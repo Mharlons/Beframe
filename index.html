@@ -2663,7 +2663,7 @@
         </div>
 
         <div style="margin-top:auto; text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V59
+            Beframe by Beside Media © 2026 · V60
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -10827,9 +10827,9 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
 <div id="bfQualityInvite" hidden><p>Enquanto o BeFrame melhora as imagens, que tal adiantar a capa?</p><div class="bfq-actions"><button type="button" id="bfQualityMakeCover">Gerar capa</button><button type="button" id="bfQualityLater">Agora não</button></div></div>
 </aside>
 <style>
-#bfQualityMode{margin:auto;width:min(400px,calc(100vw - 32px));padding:20px;border:1px solid #e7e8ed;border-radius:16px;color:#191e31;background:white;box-shadow:0 8px 35px #191e3124;font:inherit}#bfQualityMode::backdrop{background:#191e3140}#bfQualityMode h3{font-size:17px;margin:0 0 8px}#bfQualityMode p{font-size:12px;line-height:1.5;color:#646c83;margin:0 0 12px}#bfQualityMode button{font:inherit;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #e1e3e9;border-radius:10px;padding:12px;background:white;color:#191e31;display:block;width:100%;text-align:left;margin-top:8px}#bfQualityMode button:hover{border-color:#191e31}#bfQualityMode button small{display:block;font-weight:400;font-size:11px;line-height:1.45;margin-top:5px}#bfQualityMode #bfQualityFree{background:#e4e51b;border-color:#e4e51b}#bfQualityMode #bfQualityModeCancel{border:0;text-align:right;padding:7px;color:#646c83}
+#bfQualityMode{margin:auto;width:min(400px,calc(100vw - 32px));padding:20px;border:1px solid #e7e8ed;border-radius:16px;color:#191e31;background:white;box-shadow:0 8px 35px #191e3124;font:inherit}#bfQualityMode::backdrop{background:#191e3140}#bfQualityMode h3{font-size:17px;margin:0 0 8px}#bfQualityMode p{font-size:12px;line-height:1.5;color:#646c83;margin:0 0 12px}#bfQualityMode button{font:inherit;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #e1e3e9;border-radius:10px;padding:12px;background:white;color:#191e31;display:block;width:100%;text-align:left;margin-top:8px}#bfQualityMode button:hover{border-color:#191e31}#bfQualityMode button small{display:block;font-weight:400;font-size:11px;line-height:1.45;margin-top:5px}#bfQualityMode #bfQualityNeural{background:#e4e51b;border-color:#e4e51b}#bfQualityMode button[hidden]{display:none!important}#bfQualityMode #bfQualityModeCancel{border:0;text-align:right;padding:7px;color:#646c83}
 </style>
-<dialog id="bfQualityMode" aria-labelledby="bfQualityModeTitle"><h3 id="bfQualityModeTitle">Melhorar qualidade</h3><p>Para prints, priorize a fidelidade do texto. Nenhuma imagem é enviada a uma API no modo gratuito.</p><button type="button" id="bfQualityFree" autofocus>Otimizar prints e textos · Grátis<small>Restauração de desfoque e nitidez de letras e contornos. Não recria informações ausentes.</small></button><button type="button" id="bfQualityPaid">Melhoria avançada · Magnific<small>Para fotografias. Usa créditos da assinatura e pode alterar textos ou detalhes.</small></button><button type="button" id="bfQualityModeCancel">Cancelar</button></dialog>
+<dialog id="bfQualityMode" aria-labelledby="bfQualityModeTitle"><h3 id="bfQualityModeTitle">Melhorar qualidade</h3><p id="bfQualityModeInfo">As opções gratuitas processam a imagem no dispositivo. A IA local baixa o modelo na primeira utilização e pode levar mais tempo.</p><button type="button" id="bfQualityNeural" autofocus>IA local · Super-resolução 2x · Grátis<small>Restauração de desfoque + ESRGAN Medium. Para prints de até 2048 px por lado e 2 MP. Confira textos e números após o processamento.</small></button><button type="button" id="bfQualityFree">Restauração convencional · Grátis<small>Tratamento da V59: deconvolução e nitidez, sem baixar modelos. Ideal para imagens grandes ou dispositivos mais lentos.</small></button><button type="button" id="bfQualityPaid">Melhoria avançada · Magnific<small>Para fotografias. Usa créditos da assinatura e pode alterar textos ou detalhes.</small></button><button type="button" id="bfQualityModeCancel">Cancelar</button></dialog>
 <dialog id="bfQualityChoice" aria-labelledby="bfQualityChoiceTitle"><h3 id="bfQualityChoiceTitle">Melhorar qualidade</h3><p>Quais imagens você quer melhorar?</p><button type="button" class="bfq-option" id="bfQualitySelected">Somente a imagem selecionada</button><button type="button" class="bfq-option" id="bfQualityWhole">Todo agrupamento · Grátis</button><button type="button" class="bfq-dismiss" id="bfQualityCancelChoice">Cancelar</button></dialog>
 <script>
 (()=>{
@@ -10841,14 +10841,15 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
  const choice=$('bfQualityChoice'),invite=$('bfQualityInvite'),modeDialog=$('bfQualityMode');
  let modePending=false;
  function chooseMode(allowPaid){
-  if(!allowPaid)return Promise.resolve('local');
   if(modePending||busy)return Promise.resolve(null);
   modePending=true;
   return new Promise(resolve=>{
    modeDialog.returnValue='';
    const finish=value=>modeDialog.close(value);
+   $('bfQualityNeural').onclick=()=>finish('neural');
    $('bfQualityFree').onclick=()=>finish('local');
-   $('bfQualityPaid').onclick=()=>{if(window.confirm('Esta melhoria usa créditos da Magnific e pode modificar textos e detalhes. Continuar?'))finish('paid');};
+   $('bfQualityPaid').hidden=!allowPaid;
+   $('bfQualityPaid').onclick=()=>{if(allowPaid&&window.confirm('Esta melhoria usa créditos da Magnific e pode modificar textos e detalhes. Continuar?'))finish('paid');};
    $('bfQualityModeCancel').onclick=()=>finish('');
    modeDialog.addEventListener('close',()=>{modePending=false;resolve(modeDialog.returnValue||null);},{once:true});
    try{modeDialog.showModal();}catch{modePending=false;resolve(null);}
@@ -10929,6 +10930,67 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
    return await decodedOutput(out);
   }finally{native.width=0;native.height=0;if(out!==native){out.width=0;out.height=0;}}
  }
+ // V60: ESRGAN Medium 2x, via UpscalerJS and TensorFlow.js. Public CDN downloads
+ // code/model weights only. Source pixels never leave the device in this mode.
+ // Pin dependency versions. Load on demand; no network calls in conventional mode.
+ const srScripts=new Map();let srInstance=null,srLoading=null;
+ function srScript(url,ready){
+  if(ready())return Promise.resolve();
+  if(srScripts.has(url))return srScripts.get(url);
+  const task=new Promise((resolve,reject)=>{
+   const tag=document.createElement('script');tag.src=url;tag.async=true;tag.crossOrigin='anonymous';tag.referrerPolicy='no-referrer';
+   let finished=false;const done=(err)=>{if(finished)return;finished=true;clearTimeout(timer);tag.onload=tag.onerror=null;if(err){tag.remove();reject(err);}else resolve();};
+   const timer=setTimeout(()=>done(Error('Tempo limite ao baixar a IA local.')),35000);
+   tag.onload=()=>done(ready()?null:Error('Biblioteca de IA incompatível.'));
+   tag.onerror=()=>done(Error('Não foi possível carregar a biblioteca de IA local.'));
+   document.head.appendChild(tag);
+  });
+  srScripts.set(url,task);task.catch(()=>{if(srScripts.get(url)===task)srScripts.delete(url);});return task;
+ }
+ async function srGet(){
+  if(srInstance)return srInstance;
+  if(srLoading)return srLoading;
+  srLoading=(async()=>{
+   await srScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',()=>!!window.tf?.ready);
+   await srScript('https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-medium@1.0.0/dist/umd/2x.min.js',()=>!!window.ESRGANMedium2x);
+   await srScript('https://cdn.jsdelivr.net/npm/upscaler@1.0.0/dist/browser/umd/upscaler.min.js',()=>typeof window.Upscaler==='function');
+   await window.tf.ready();
+   srInstance=new window.Upscaler({model:window.ESRGANMedium2x});return srInstance;
+  })();
+  try{return await srLoading;}finally{srLoading=null;}
+ }
+ async function neural(im){
+  const [w,h]=dims(im);
+  if(!w||!h||Math.max(w,h)>2048||w*h>2000000)throw Error('IA local: limite de 2048 px por lado e 2 MP. Use a restauração convencional para esta imagem.');
+  const native=canvas(w,h),out=canvas(w*2,h*2);let mask=null;
+  const controller=new AbortController();let timer;
+  try{
+   status.textContent='IA local · carregando modelo e preparando imagem…';
+   const up=await srGet();
+   const nc=native.getContext('2d',{willReadFrequently:true});nc.drawImage(im,0,0,w,h);
+   // Restore existing blur at native resolution before learned super-resolution.
+   await restorePrint(native);
+   const pixels=nc.getImageData(0,0,w,h).data;
+   let alpha=false;for(let i=3;i<pixels.length;i+=4){if(pixels[i]!==255){alpha=true;break;}}
+   // Model expects RGB. Preserve the original alpha and edge colors separately.
+   if(alpha){mask=canvas(w*2,h*2);const mc=mask.getContext('2d',{willReadFrequently:true});mc.imageSmoothingQuality='high';mc.drawImage(im,0,0,mask.width,mask.height);nc.globalCompositeOperation='destination-over';nc.fillStyle='#fff';nc.fillRect(0,0,w,h);nc.globalCompositeOperation='source-over';}
+   status.textContent='IA local · super-resolução 2x…';
+   timer=setTimeout(()=>controller.abort(),240000);
+   const input=await image(native.toDataURL('image/png'));
+   const src=await up.upscale(input,{output:'base64',patchSize:64,padding:8,awaitNextFrame:true,signal:controller.signal,progress:(value)=>{if(Number.isFinite(value))status.textContent=`IA local · ${Math.min(100,Math.max(0,Math.round(value*100)))}% desta imagem · 0 créditos`;}});
+   if(controller.signal.aborted)throw Error('Tempo limite da IA local.');
+   if(typeof src!=='string'||!src.startsWith('data:image/'))throw Error('Resultado da IA local inválido.');
+   const enhanced=await image(src),[ew,eh]=dims(enhanced);
+   if(ew!==w*2||eh!==h*2)throw Error('A IA local retornou dimensões inesperadas.');
+   const oc=out.getContext('2d',{willReadFrequently:!!mask});oc.drawImage(enhanced,0,0);
+   if(mask){const original=mask.getContext('2d').getImageData(0,0,out.width,out.height).data,p=oc.getImageData(0,0,out.width,out.height);for(let i=0;i<p.data.length;i+=4){const a=original[i+3];if(a<255){p.data[i]=original[i];p.data[i+1]=original[i+1];p.data[i+2]=original[i+2];}p.data[i+3]=a;}oc.putImageData(p,0,0);}
+   return await decodedOutput(out);
+  }catch(e){
+   // A failed model is discarded so the next deliberate request can reload it.
+   const old=srInstance;srInstance=null;if(old)try{Promise.resolve(old.dispose?.()).catch(()=>{});}catch{}
+   throw Error((e?.name==='AbortError'?'Tempo limite da IA local.':e?.message||'Falha na IA local.')+' Original mantido. Tente a restauração convencional.');
+  }finally{clearTimeout(timer);native.width=0;out.width=0;if(mask)mask.width=0;}
+ }
  // Session-only bounded cache, including pending requests, separated by mode.
  // Exact data URLs are used only for images already present in the browser.
  const qualityCache=new Map(), objectCache=new WeakMap();let cachePixels=0;
@@ -10938,7 +11000,7 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
   if(key&&qualityCache.has(key)){const entry=qualityCache.get(key);qualityCache.delete(key);qualityCache.set(key,entry);return {promise:entry.promise,cached:true};}
   if(!key&&byObject.has(mode))return {promise:byObject.get(mode),cached:true};
   const entry={promise:null,pixels:0,done:false};
-  const promise=Promise.resolve().then(()=>mode==='local'?local(im):ai(im));entry.promise=promise;
+  const promise=Promise.resolve().then(()=>mode==='neural'?neural(im):mode==='local'?local(im):ai(im));entry.promise=promise;
   if(key)qualityCache.set(key,entry);else byObject.set(mode,promise);
   promise.then(out=>{
    if(!key)return;
@@ -10998,16 +11060,16 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
  window.bfQualityUndoBatch=()=>{if(!idleBody()||editingPdfResultIndex!==null||!undoValid())return;for(const {result,before} of batchUndo)Object.assign(result,before);batchUndo=null;renderPdfResultsGrid();showNotification('Melhoria em lote desfeita.','success',2200);};
  // Limited parallelism; each source is sent only once. No automatic retries.
  async function process(items,onProgress,mode){let next=0,completed=0,ok=0,localCount=0,cacheCount=0,smallerCount=0,active=0;const errors=[];
-  const limit=()=>bgPriority||editingBusy?0:mode==='local'?1:$('bfCoverStudio')?.open?2:3;
-  async function lane(){while(next<items.length){while(next<items.length&&active>=limit())await new Promise(r=>setTimeout(r,100));if(next>=items.length)return;const item=items[next++];active++;try{await yieldUi();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada ou removida antes do processamento.');const im=await item.load(),overlay=await item.overlay();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada antes do envio.');const isLocal=mode==='local'||item.allowAi===false||marked(overlay);const job=cachedQuality(im,isLocal?'local':'paid');item.improved=await job.promise;if(job.cached)cacheCount++;item.newBrush=overlay?resizeBrush(overlay,item.improved):null;if(isLocal)localCount++;const [sw,sh]=dims(im),[rw,rh]=dims(item.improved);if(rw<sw*.98||rh<sh*.98)smallerCount++;ok++;}catch(e){item.error=e?.message||'Falha no processamento.';errors.push(item.error);}finally{active--;completed++;onProgress(completed,items.length);}}}
+  const limit=()=>bgPriority||editingBusy?0:mode!=='paid'?1:$('bfCoverStudio')?.open?2:3;
+  async function lane(){while(next<items.length){while(next<items.length&&active>=limit())await new Promise(r=>setTimeout(r,100));if(next>=items.length)return;const item=items[next++];active++;try{await yieldUi();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada ou removida antes do processamento.');const im=await item.load(),overlay=await item.overlay();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada antes do envio.');const effective=mode==='paid'&&(item.allowAi===false||marked(overlay))?'local':mode;const isLocal=effective!=='paid';const job=cachedQuality(im,effective);item.improved=await job.promise;if(job.cached)cacheCount++;item.newBrush=overlay?resizeBrush(overlay,item.improved):null;if(isLocal)localCount++;const [sw,sh]=dims(im),[rw,rh]=dims(item.improved);if(rw<sw*.98||rh<sh*.98)smallerCount++;ok++;}catch(e){item.error=e?.message||'Falha no processamento.';errors.push(item.error);}finally{active--;completed++;onProgress(completed,items.length);}}}
   await Promise.all(Array.from({length:Math.min(3,items.length)},lane));return {ok,errors,localCount,cacheCount,smallerCount};
  }
  async function run(items,apply,{body=false,offerCover=false,forceLocal=false}={}){
   if(busy||modePending||!items.length){if(busy)showNotification('Já existe uma melhoria em andamento.','info',2200);return;}
-  // Only a single image can opt into paid processing. Batches never call the API.
+  // Single images can opt into paid processing; batches choose between free modes only.
   const mode=await chooseMode(!forceLocal&&items.length===1&&items[0].allowAi!==false);
   if(!mode||busy)return;
-  const label=mode==='local'?'Processamento local · 0 créditos':'Magnific · melhoria avançada';
+  const label=mode==='neural'?'IA local ESRGAN · 0 créditos':mode==='local'?'Processamento local · 0 créditos':'Magnific · melhoria avançada';
   clearTimeout(hideTimer);busy=true;window.bfQualitySync?.();mountPanel();d.hidden=false;
   const many=items.length>1;
   title.textContent='Melhorando qualidade…';status.textContent=many?`0 de ${items.length} imagens · gratuito`:label;track.dataset.state=many?'batch':'busy';bar.style.width=many?'0%':'';track.setAttribute('aria-label','Melhoria em andamento');close.hidden=true;
