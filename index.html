@@ -10817,12 +10817,12 @@ render();
  // Limited parallelism; each source is sent only once. No automatic retries.
  async function process(items,onProgress){let next=0,completed=0,ok=0,localCount=0;const errors=[];
   async function lane(){while(next<items.length){const item=items[next++];try{const im=await item.load(),overlay=await item.overlay(),isPrivate=item.allowAi===false||marked(overlay);item.improved=await(isPrivate?local(im):ai(im));item.newBrush=overlay?resizeBrush(overlay,item.improved):null;if(isPrivate)localCount++;ok++;}catch(e){item.error=e?.message||'Falha no processamento.';errors.push(item.error);}finally{completed++;onProgress(completed,items.length);}}}
-  await Promise.all(Array.from({length:Math.min(2,items.length)},lane));return {ok,errors,localCount};
+  await Promise.all(Array.from({length:Math.min(3,items.length)},lane));return {ok,errors,localCount};
  }
- async function run(items,apply,{body=false,label='Nano Banana · 2K'}={}){
+ async function run(items,apply,{body=false,label='Nano Banana · resolução adaptativa'}={}){
   if(busy||d.open||!items.length)return;busy=true;if(body)editingBusy=true;
   const many=items.length>1;
-  title.textContent='Melhorando qualidade…';status.textContent=many?`0 de ${items.length} imagens · até 2 em paralelo`:label;track.dataset.state=many?'batch':'busy';bar.style.width=many?'0%':'';track.setAttribute('aria-label','Melhoria em andamento');close.hidden=true;
+  title.textContent='Melhorando qualidade…';status.textContent=many?`0 de ${items.length} imagens · até 3 em paralelo`:label;track.dataset.state=many?'batch':'busy';bar.style.width=many?'0%':'';track.setAttribute('aria-label','Melhoria em andamento');close.hidden=true;
   const t=performance.now(),tick=()=>{const elapsed=((performance.now()-t)/1000).toFixed(1).replace('.',',')+' s';$('bfQualityTime').textContent=elapsed;return elapsed;};tick();const timer=setInterval(tick,100);
   try{
    d.showModal();
