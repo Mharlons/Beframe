@@ -2632,6 +2632,7 @@
                 <button type="button" class="batch-action-btn" id="bfQualityUndoAll" onclick="bfQualityUndoBatch()" hidden title="Desfazer a última melhoria em lote">↶ Desfazer melhoria</button>
                 <button type="button" class="batch-action-btn" id="toggleResultSelection" onclick="toggleBulkResultSelection()">Selecionar várias</button>
                 <button type="button" class="batch-action-btn" id="selectAllResults" hidden onclick="toggleSelectAllResults()">Selecionar todas</button>
+                <button type="button" class="batch-action-btn bf-quality-all" id="bfQualitySelectedResults" hidden onclick="bfQualitySelectedBody()" title="Melhorar as imagens de corpo selecionadas, incluindo todas as fotos das montagens. A capa não será alterada.">✦ Melhorar selecionadas</button>
                 <button type="button" class="batch-action-btn" id="deleteSelectedResults" hidden onclick="bulkDeleteResults(false)" style="color:#b91c1c;">Excluir selecionadas</button>
                 <button type="button" class="batch-action-btn" id="driveSelectedResults" hidden onclick="openBfDriveSelection()" style="color:#343a50;">Salvar selecionadas no Drive</button>
                 <button type="button" class="batch-action-btn" onclick="bulkDeleteResults(true)" style="color:#b91c1c;border-color:#fecaca;">Apagar todas</button>
@@ -3667,7 +3668,7 @@
             checkAllImagesReady();
         }
 
-        function loadImageIntoFrameSlot(index, img) {
+        function loadImageIntoFrameSlot(index, img, {deferReady=false}={}) {
             const originalImg = new Image();
             originalImg.src = img.src;
 
@@ -3691,11 +3692,11 @@
 
             if (customFrameStash) {
                 assignFrameArt(index, customFrameStash.rawFrameImage);
-                checkAllImagesReady();
+                if(!deferReady)checkAllImagesReady();
                 return Promise.resolve();
             } else if (!isCustomFrame) {
                 const url = bfFrameUrl(img, frames[index].orientationOverride, PORTALS[activePortal] || PORTALS.manualweb);
-                return loadDefaultFrameForSlotCached(index, url).then(() => checkAllImagesReady());
+                return loadDefaultFrameForSlotCached(index, url).then(() => {if(!deferReady)checkAllImagesReady();});
             }
             return Promise.resolve();
         }
@@ -3744,11 +3745,13 @@
         }
 
         function detectTransparentArea(index) {
-            frames[index].transparentArea = getTransparentArea(frames[index].frameImage);
+            frames[index].transparentArea = getTransparentArea(frames[index].rawFrameImage || frames[index].frameImage);
         }
 
+        const bfTransparentAreaCache = new WeakMap();
         function getTransparentArea(frameImage) {
             if (!frameImage) return;
+            const cached=bfTransparentAreaCache.get(frameImage);if(cached)return {...cached};
             
             const tempCanvas = document.createElement('canvas');
             const tempCtx = tempCanvas.getContext('2d');
@@ -3773,12 +3776,13 @@
             }
             
             const margin = 3;
-            return {
+            const area = {
                 x: Math.max(0, minX - margin),
                 y: Math.max(0, minY - margin),
                 width: Math.min(tempCanvas.width, maxX - minX + margin * 2),
                 height: Math.min(tempCanvas.height, maxY - minY + margin * 2)
             };
+            bfTransparentAreaCache.set(frameImage,area);return {...area};
         }
 
         function extractDominantColor(img, index) {
@@ -3853,8 +3857,11 @@
         //   dark    (R,G,B<80)            → borda preta do celular — não tocar
         // Ao recolorir: mantemos a luminosidade do pixel roxo original (para preservar
         // sombras/degradê dentro da forma) e apenas substituímos a matiz+saturação.
+        const bfColoredFrameCache = new WeakMap();
         function getColoredFrame(rawImg) {
             if (!rawImg || !frameColor) return rawImg;
+            const cached=bfColoredFrameCache.get(rawImg);
+            if(cached?.color===frameColor)return cached.canvas;
 
             const w = rawImg.naturalWidth || rawImg.width;
             const h = rawImg.naturalHeight || rawImg.height;
@@ -3889,12 +3896,12 @@
             }
 
             ctx.putImageData(id, 0, 0);
+            bfColoredFrameCache.set(rawImg,{color:frameColor,canvas:c});
             return c;
         }
 
         function applyFrameColorToAll() {
-            // Invalida cache de molduras padrão para forçar reapliação da cor
-            Object.keys(defaultFrameCache).forEach(k => delete defaultFrameCache[k]);
+            // A cor não altera a moldura original. O cache de cor é identificado pela cor atual.
             for (let i = 0; i < frames.length; i++) {
                 if (frames[i]?.rawFrameImage) {
                     frames[i].frameImage = getColoredFrame(frames[i].rawFrameImage);
@@ -5382,7 +5389,19 @@
         let isProcessingPdf = false;
         let customFrameStash = null;
 
+        const bfDecodedImages = new Map();
+        let bfDecodedBytes=0;
+        function bfRememberDecoded(im){
+            const src=im.src;if(!src?.startsWith('data:'))return im;
+            const size=(im.naturalWidth||im.width)*(im.naturalHeight||im.height)*4+src.length*2;
+            const cap=48*1024*1024;if(!size||size>cap)return im;
+            const old=bfDecodedImages.get(src);if(old){bfDecodedBytes-=old.size;bfDecodedImages.delete(src);}
+            bfDecodedImages.set(src,{im,size});bfDecodedBytes+=size;
+            while(bfDecodedBytes>cap||bfDecodedImages.size>12){const key=bfDecodedImages.keys().next().value;bfDecodedBytes-=bfDecodedImages.get(key).size;bfDecodedImages.delete(key);}
+            return im;
+        }
         function loadImageFromDataUrl(dataUrl) {
+            const cached=bfDecodedImages.get(dataUrl);if(cached){bfDecodedImages.delete(dataUrl);bfDecodedImages.set(dataUrl,cached);return Promise.resolve(cached.im);}
             return new Promise((resolve, reject) => {
                 const img = new Image();
                 img.onload = () => resolve(img);
@@ -6706,7 +6725,7 @@
                 card.className = 'results-card card-enter';
                 card.dataset.uid = r._uid;
                 card.draggable = !selectingResults;
-                card.title = selectingResults ? 'Marque para excluir ou salvar no Drive' : 'Arraste para reordenar';
+                card.title = selectingResults ? 'Marque para melhorar, excluir ou salvar no Drive' : 'Arraste para reordenar';
                 card.addEventListener('animationend', () => card.classList.remove('card-enter'), { once: true });
 
                 card.addEventListener('dragstart', (e) => {
@@ -6805,7 +6824,7 @@
                 editBtn.type = 'button'; editBtn.className = 'image-slot-btn results-btn';
                 editBtn.title = 'Ajustar';
                 editBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span>Ajuste</span>';
-                editBtn.onclick = () => editPdfResult(pdfResults.findIndex(x => x._uid === r._uid));
+                editBtn.onclick = async () => {if(editingBusy||frameChangePending)return;editBtn.disabled=true;editBtn.setAttribute('aria-busy','true');editBtn.querySelector('span').textContent='Abrindo…';try{await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));await editPdfResult(pdfResults.indexOf(r));}finally{editBtn.disabled=false;editBtn.removeAttribute('aria-busy');editBtn.querySelector('span').textContent='Ajuste';}};
                 actions.appendChild(editBtn);
 
                 const dlBtn = document.createElement('button');
@@ -6877,10 +6896,11 @@
             resetEditHistory();
 
             await setFrameCountForBatch(result.images.length);
+            const decoded=await Promise.all(result.images.map(loadImageFromDataUrl));
             for (let i = 0; i < result.images.length; i++) {
-                const img = await loadImageFromDataUrl(result.images[i]);
+                const img = decoded[i];
                 frames[i].orientationOverride = result.slotStates?.[i]?.orientationOverride || 'auto';
-                await loadImageIntoFrameSlot(i, img);
+                await loadImageIntoFrameSlot(i, img,{deferReady:true});
 
                 // Restaura posição/zoom/ajuste/pincel salvos no ajuste anterior — sem isso,
                 // reabrir uma moldura já ajustada voltava tudo ao estado original (o
@@ -9538,6 +9558,7 @@
             const l=selected,t=session,original=l.img,controller=new AbortController();aiAbort=controller;
             aiBusy=true;pending++;$('bfStudioRemoveBg').textContent='Removendo fundo…';startAiProgress();sync();msg('Enviando imagem selecionada para a Magnific…');
             let progressOk=false,progressCached=false;
+            const releasePriority=window.bfQualityBackgroundStart?.();
             const timer=setTimeout(()=>controller.abort(),120000);
             try{
                 // Limita resolução de envio à necessidade da capa; preserva imagens menores.
@@ -9579,7 +9600,7 @@
                 if(drag?.l===l){drag=null;canvas.style.cursor='grab';}
                 rememberStudio();l.img=finalImg;sync();progressOk=true;progressCached=!!cached;msg(cached?'Recorte recuperado sem nova chamada à API.':'Fundo removido com IA. A camada foi atualizada.');
             }catch(e){if(t===session&&dialog.open)msg(e.name==='AbortError'?'Processamento interrompido. A imagem original foi mantida.':`${e.message||'Falha na remoção.'} A imagem original foi mantida.`);}
-            finally{clearTimeout(timer);if(t===session){finishAiProgress(progressOk,progressCached);aiAbort=null;aiBusy=false;pending--;$('bfStudioRemoveBg').textContent='✦ Remover fundo com IA';sync();}}
+            finally{releasePriority?.();clearTimeout(timer);if(t===session){finishAiProgress(progressOk,progressCached);aiAbort=null;aiBusy=false;pending--;$('bfStudioRemoveBg').textContent='✦ Remover fundo com IA';sync();}}
         }
         $('bfStudioRemoveBg').onclick=aiRemoveBackground;
         $('bfStudioQuality').onclick=()=>{if(!selected||aiBusy||saving||pending)return;const l=selected,original=l.img,t=session;window.bfOpenQuality(original,im=>{if(t!==session||!dialog.open||!layers.includes(l)||l.img!==original)throw Error('Camada mudou. Reabra a ferramenta.');rememberStudio();l.img=im;sync();msg('Qualidade atualizada. Use desfazer para voltar ao original.');},{title:'Melhorar qualidade do PNG / camada'});};
@@ -10767,7 +10788,7 @@ render();
 </script>
 <style>
 #bfQuality{position:fixed;right:18px;bottom:18px;z-index:2147483000;box-sizing:border-box;width:min(330px,calc(100vw - 36px));max-width:none;max-height:calc(100vh - 36px);overflow:auto;border:1px solid #e7e8ed;border-radius:14px;padding:13px 15px;background:#fff;color:#191e31;box-shadow:0 6px 28px #191e3130;font:inherit;text-align:left}
-#bfQuality[hidden],#bfQuality [hidden],#bfQualityAll[hidden],#bfQualityGroup[hidden],#bfQualityUndoAll[hidden]{display:none!important}
+#bfQuality[hidden],#bfQuality [hidden],#bfQualityAll[hidden],#bfQualityGroup[hidden],#bfQualityUndoAll[hidden],#bfQualitySelectedResults[hidden]{display:none!important}
 dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
 .bf-quality-all{background:#191e31!important;color:#fff!important;border-color:#191e31!important}.bf-quality-all:hover{background:#343a50!important}
 #bfQualityChoice{margin:auto;width:min(350px,calc(100vw - 32px));padding:19px;border:1px solid #e7e8ed;border-radius:16px;color:#191e31;background:#fff;box-shadow:0 8px 35px #191e3124;font:inherit}#bfQualityChoice::backdrop{background:#191e3124}#bfQualityChoice h3{font-size:15px;margin:0 0 5px}#bfQualityChoice p{font-size:12px;color:#646c83;margin:0 0 12px}#bfQualityChoice button,#bfQualityInvite button{font:inherit;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #e1e3e9;border-radius:8px;padding:9px 11px;background:white;color:#191e31}#bfQualityChoice .bfq-option{display:block;width:100%;text-align:left;margin-top:7px}#bfQualityChoice .bfq-option:hover{border-color:#191e31;background:#f6f6f8}#bfQualityChoice .bfq-dismiss{display:block;margin:10px 0 0 auto;border:0;padding:4px;color:#646c83}#bfQualityInvite{border-top:1px solid #ededf0;margin-top:12px;padding-top:10px;font-size:12px;line-height:1.45}#bfQualityInvite p{margin:0 0 9px}#bfQualityInvite .bfq-actions{display:flex;gap:6px;align-items:center}#bfQualityInvite #bfQualityMakeCover{background:#e4e51b;border-color:#e4e51b;color:#191e31}#bfQualityInvite #bfQualityLater{border:0;color:#646c83}
@@ -10785,7 +10806,9 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
 (()=>{
  const $=id=>document.getElementById(id),d=$('bfQuality');
  const track=$('bfQualityTrack'),bar=track.querySelector('i'),close=$('bfQualityClose'),title=$('bfQualityTitle'),status=$('bfQualityStatus');
- let busy=false,batchUndo=null,hideTimer=null;
+ let busy=false,batchUndo=null,hideTimer=null,bgPriority=0;
+ window.bfQualityBackgroundStart=()=>{bgPriority++;let released=false;return()=>{if(!released){released=true;bgPriority=Math.max(0,bgPriority-1);}};};
+ const yieldUi=()=>new Promise(r=>setTimeout(r,0));
  const choice=$('bfQualityChoice'),invite=$('bfQualityInvite');
  // Place the nonmodal status inside the active native dialog so it stays visible
  // even in the cover studio, without adding a second modal or blocking clicks.
@@ -10797,13 +10820,15 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
  const brushStamp=b=>b?b.toDataURL('image/png'):null;
  const copyBrush=b=>{if(!b)return null;const c=canvas(b.width,b.height);c.getContext('2d').drawImage(b,0,0);return c;};
  const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
- const image=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Imagem inválida.'));im.src=src;});
+ const image=src=>loadImageFromDataUrl(src);
  const fromBlob=async blob=>{const url=URL.createObjectURL(blob);try{return await image(url);}finally{URL.revokeObjectURL(url);}};
  const blobOf=(c,type='image/png')=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('Não foi possível preparar imagem.')),type,1));
+ const dataOf=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>j(Error('Não foi possível ler imagem.'));f.readAsDataURL(b);});
+ const decodedOutput=async c=>{const im=await image(await dataOf(await blobOf(c)));return typeof bfRememberDecoded==='function'?bfRememberDecoded(im):im;};
  const dims=im=>[im.naturalWidth||im.width,im.naturalHeight||im.height];
  function marked(overlay){if(!overlay)return false;const [w,h]=dims(overlay);if(!w||!h)return false;const c=canvas(w,h),ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(overlay,0,0);const a=ctx.getImageData(0,0,w,h).data;for(let i=3;i<a.length;i+=4)if(a[i])return true;return false;}
  function resizeBrush(overlay,im){const [w,h]=dims(im),c=canvas(w,h),ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;if(overlay)ctx.drawImage(overlay,0,0,w,h);return c;}
- async function local(im){const [w,h]=dims(im),factor=Math.max(1,Math.min(2,Math.sqrt(8000000/(w*h)),4096/Math.max(w,h)));if(w*h>8000000||Math.max(w,h)>4096)throw Error('Imagem grande demais para melhoria local.');const c=canvas(Math.round(w*factor),Math.round(h*factor)),ctx=c.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingQuality='high';ctx.drawImage(im,0,0,c.width,c.height);const pixels=ctx.getImageData(0,0,c.width,c.height),a=pixels.data,src=new Uint8ClampedArray(a),stride=c.width*4;for(let y=1;y<c.height-1;y++)for(let x=1;x<c.width-1;x++){const i=y*stride+x*4;if(!src[i+3])continue;const neighbors=[i-4,i+4,i-stride,i+stride];let weight=0;for(const n of neighbors)weight+=src[n+3];if(!weight)continue;for(let k=0;k<3;k++){let sum=0;for(const n of neighbors)sum+=src[n+k]*src[n+3];a[i+k]=src[i+k]+0.22*(src[i+k]-sum/weight);}}ctx.putImageData(pixels,0,0);return image(c.toDataURL('image/png'));}
+ async function local(im){const [w,h]=dims(im),factor=Math.max(1,Math.min(2,Math.sqrt(8000000/(w*h)),4096/Math.max(w,h)));if(w*h>8000000||Math.max(w,h)>4096)throw Error('Imagem grande demais para melhoria local.');const c=canvas(Math.round(w*factor),Math.round(h*factor)),ctx=c.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingQuality='high';ctx.drawImage(im,0,0,c.width,c.height);const pixels=ctx.getImageData(0,0,c.width,c.height),a=pixels.data,src=new Uint8ClampedArray(a),stride=c.width*4;for(let y=1;y<c.height-1;y++)for(let x=1;x<c.width-1;x++){const i=y*stride+x*4;if(!src[i+3])continue;const neighbors=[i-4,i+4,i-stride,i+stride];let weight=0;for(const n of neighbors)weight+=src[n+3];if(!weight)continue;for(let k=0;k<3;k++){let sum=0;for(const n of neighbors)sum+=src[n+k]*src[n+3];a[i+k]=src[i+k]+0.22*(src[i+k]-sum/weight);}}ctx.putImageData(pixels,0,0);return decodedOutput(c);}
 
  async function ai(im){
   const token=window.bfStudioStockToken?.()||'';if(token.length<32)throw Error('Acesso Magnific indisponível. Confira o Acesso da IA no editor de capas.');
@@ -10821,7 +10846,7 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
   if(Math.abs((ow/oh)/(w/h)-1)>.035||ow*oh>16000000||Math.max(ow,oh)>4096||ow<w*.98||oh<h*.98)throw Error('Proporção ou resolução inesperada. Original mantido; confira o painel antes de repetir.');
   const f=Math.min(ow/w,oh/h),out=canvas(Math.round(w*f),Math.round(h*f)),oc=out.getContext('2d',{willReadFrequently:transparent});oc.imageSmoothingQuality='high';oc.drawImage(output,0,0,out.width,out.height);
   if(transparent){const mask=canvas(out.width,out.height),mc=mask.getContext('2d',{willReadFrequently:true});mc.imageSmoothingQuality='high';mc.drawImage(c,0,0,out.width,out.height);const alpha=mc.getImageData(0,0,out.width,out.height).data,p=oc.getImageData(0,0,out.width,out.height);for(let i=3;i<p.data.length;i+=4)p.data[i]=alpha[i];oc.putImageData(p,0,0);}
-  return image(out.toDataURL('image/png'));
+  return decodedOutput(out);
  }
  function idleBody(){return !busy&&!editingBusy&&!frameChangePending&&!isProcessingPdf&&!isDrawingBrush&&!isDragging&&!document.querySelector('dialog[open]');}
  const patchKeys=['images','slotStates','blob','dataUrl'];
@@ -10831,11 +10856,12 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
  const openResult=()=>editingPdfResultIndex===null?null:pdfResults[editingPdfResultIndex];
  const snapResult=r=>Object.fromEntries(patchKeys.map(k=>[k,r[k]]));
  function undoValid(){if(batchUndo)batchUndo=batchUndo.filter(({result,after})=>pdfResults.includes(result)&&patchKeys.every(k=>result[k]===after[k]));return !!batchUndo?.length;}
- window.bfQualitySync=()=>{const all=$('bfQualityAll'),group=$('bfQualityGroup'),undo=$('bfQualityUndoAll');if(all)all.hidden=!pdfResults.some(r=>r.images?.length);if(group)group.hidden=true;if(all)all.disabled=busy;const single=$('ftQualityBtn');if(single)single.disabled=busy;if(undo){if(batchUndo&&!undoValid())batchUndo=null;undo.hidden=!batchUndo;}};
+ window.bfQualitySync=()=>{const all=$('bfQualityAll'),group=$('bfQualityGroup'),undo=$('bfQualityUndoAll');if(all)all.hidden=!pdfResults.some(r=>r.images?.length);if(group)group.hidden=true;if(all)all.disabled=busy;const selected=$('bfQualitySelectedResults');if(selected){const count=pdfResults.filter(r=>selectedResults.has(r)&&r.images?.length).length;selected.hidden=!selectingResults;selected.disabled=busy||!count;selected.textContent=count?`✦ Melhorar selecionadas (${count})`:'✦ Melhorar selecionadas';}const single=$('ftQualityBtn');if(single)single.disabled=busy;if(undo){if(batchUndo&&!undoValid())batchUndo=null;undo.hidden=!batchUndo;}};
  window.bfQualityUndoBatch=()=>{if(!idleBody()||editingPdfResultIndex!==null||!undoValid())return;for(const {result,before} of batchUndo)Object.assign(result,before);batchUndo=null;renderPdfResultsGrid();showNotification('Melhoria em lote desfeita.','success',2200);};
  // Limited parallelism; each source is sent only once. No automatic retries.
- async function process(items,onProgress){let next=0,completed=0,ok=0,localCount=0;const errors=[];
-  async function lane(){while(next<items.length){const item=items[next++];try{if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada ou removida antes do processamento.');const im=await item.load(),overlay=await item.overlay();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada antes do envio.');const isPrivate=item.allowAi===false||marked(overlay);item.improved=await(isPrivate?local(im):ai(im));item.newBrush=overlay?resizeBrush(overlay,item.improved):null;if(isPrivate)localCount++;ok++;}catch(e){item.error=e?.message||'Falha no processamento.';errors.push(item.error);}finally{completed++;onProgress(completed,items.length);}}}
+ async function process(items,onProgress){let next=0,completed=0,ok=0,localCount=0,active=0;const errors=[];
+  const limit=()=>bgPriority||editingBusy?0:$('bfCoverStudio')?.open?2:3;
+  async function lane(){while(next<items.length){while(next<items.length&&active>=limit())await new Promise(r=>setTimeout(r,100));if(next>=items.length)return;const item=items[next++];active++;try{await yieldUi();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada ou removida antes do processamento.');const im=await item.load(),overlay=await item.overlay();if(item.stillEligible&&!item.stillEligible())throw Error('Imagem alterada antes do envio.');const isPrivate=item.allowAi===false||marked(overlay);item.improved=await(isPrivate?local(im):ai(im));item.newBrush=overlay?resizeBrush(overlay,item.improved):null;if(isPrivate)localCount++;ok++;}catch(e){item.error=e?.message||'Falha no processamento.';errors.push(item.error);}finally{active--;completed++;onProgress(completed,items.length);}}}
   await Promise.all(Array.from({length:Math.min(3,items.length)},lane));return {ok,errors,localCount};
  }
  async function run(items,apply,{body=false,offerCover=false,label='Nano Banana · melhoria de qualidade'}={}){
@@ -10863,14 +10889,14 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
  // before committing, so unrelated edits, cover work and reordering are safe.
  async function applyGrid(items,base){
    const loads=new Map(),areas=new Map(),patches=[];let applied=0;
-   const loadArt=url=>{if(!loads.has(url))loads.set(url,defaultFrameCache[url]||new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Não foi possível carregar a moldura.'));im.src=url;}));return loads.get(url);};
-   for(const [result,before] of base){const group=items.filter(x=>x.result===result),done=group.filter(x=>x.improved);if(!done.length||!unchanged(result,before)||openResult()===result||editingBusy||frameChangePending||isProcessingPdf)continue;
+   const loadArt=url=>{if(!loads.has(url))loads.set(url,defaultFrameCache[url]||new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{defaultFrameCache[url]=im;resolve(im);};im.onerror=()=>reject(Error('Não foi possível carregar a moldura.'));im.src=url;}));return loads.get(url);};
+   for(const [result,before] of base){await yieldUi();const group=items.filter(x=>x.result===result),done=group.filter(x=>x.improved);if(!done.length||!unchanged(result,before)||openResult()===result||editingBusy||frameChangePending||isProcessingPdf)continue;
     try{const slots=[],images=[],states=[],links=PORTALS[before.portal]||PORTALS[activePortal]||PORTALS.manualweb;
-     for(const [i,src] of before.images.entries()){const x=done.find(it=>it.i===i),prev=before.slotStates?.[i],original=await image(src),uploadedImage=x?.improved||original,art=before.frameConfig?.rawFrameImage||await loadArt(bfFrameUrl(original,prev?.orientationOverride,links));if(!areas.has(art))areas.set(art,getTransparentArea(art));const overlay=x?x.newBrush:(prev?.brushDataUrl?await image(prev.brushDataUrl):null);
+     for(const [i,src] of before.images.entries()){const x=done.find(it=>it.i===i),prev=before.slotStates?.[i],uploadedImage=x?.improved||await image(src),art=before.frameConfig?.rawFrameImage||await loadArt(bfFrameUrl(uploadedImage,prev?.orientationOverride,links));if(!areas.has(art))areas.set(art,getTransparentArea(art));const overlay=x?x.newBrush:(prev?.brushDataUrl?await image(prev.brushDataUrl):null);
       const f={...createEmptyFrame(),uploadedImage,rawFrameImage:art,frameOrientation:(art.naturalWidth||art.width)>(art.naturalHeight||art.height)?'horizontal':'vertical',transparentArea:areas.get(art),dominantColor:measureDominantColor(uploadedImage),...(prev?{imageOffset:{...prev.offset},imageScale:prev.scale,fitMode:prev.fitMode,bgMode:prev.bgMode,customColor:prev.customColor,orientationOverride:prev.orientationOverride||'auto'}:{}),brushCanvas:overlay};slots.push(f);images.push(uploadedImage.src);states.push({...captureResultSlot({...f,brushCanvas:null}),brushDataUrl:x?(x.newBrush?x.newBrush.toDataURL('image/png'):null):(prev?.brushDataUrl||null)});
      }
      const composed=canvas(1,1);drawFrameComposition(composed,slots);const flat=canvas(composed.width,composed.height),ctx=flat.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,flat.width,flat.height);ctx.drawImage(composed,0,0);
-     patches.push({result,guard:before,before:snapResult(result),after:{images,slotStates:states,blob:await blobOf(flat,'image/jpeg'),dataUrl:flat.toDataURL('image/jpeg',1)},count:done.length});
+     const blob=await blobOf(flat,'image/jpeg');patches.push({result,guard:before,before:snapResult(result),after:{images,slotStates:states,blob,dataUrl:await dataOf(blob)},count:done.length});
     }catch(e){console.warn('BeFrame: falha ao recompor montagem',e);}
    }
    const valid=patches.filter(p=>unchanged(p.result,p.guard)&&openResult()!==p.result&&!editingBusy&&!frameChangePending&&!isProcessingPdf);
@@ -10895,12 +10921,14 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
    return applyGrid(valid,new Map([[result,before]]));
   },{body:true});
  }
- window.bfQualityAllBody=()=>{
+ function startGridQuality(results){
   if(!idleBody()||editingPdfResultIndex!==null)return;
-  const results=[...pdfResults],items=[],base=new Map(results.map(r=>[r,baseResult(r)]));
+  const items=[],base=new Map(results.map(r=>[r,baseResult(r)]));
   for(const result of results){const snapshot=base.get(result);for(const [i,src] of (snapshot.images||[]).entries()){const brush=snapshot.slotStates?.[i]?.brushDataUrl;items.push({result,i,load:()=>image(src),overlay:()=>brush?image(brush):Promise.resolve(null),stillEligible:()=>unchanged(result,snapshot)&&openResult()!==result});}}
   return run(items,items=>applyGrid(items,base),{body:true,offerCover:true});
- };
+ }
+ window.bfQualityAllBody=()=>startGridQuality([...pdfResults]);
+ window.bfQualitySelectedBody=()=>startGridQuality(pdfResults.filter(r=>selectedResults.has(r)));
  // Grid undo does not intercept the cover or body editor history, nor typing.
  document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.key.toLowerCase()!=='z'||editingPdfResultIndex!==null||!idleBody()||!undoValid()||e.target?.closest?.('input,textarea,[contenteditable=true]'))return;e.preventDefault();e.stopImmediatePropagation();window.bfQualityUndoBatch();},true);
  window.bfQualitySync();
