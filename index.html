@@ -2666,7 +2666,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V65
+            Beframe by Beside Media © 2026 · V66
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -9609,7 +9609,6 @@
                     if(!blob||blob.size>20*1024*1024)throw new Error('A imagem excede 20 MB após conversão. Use uma imagem menor.');
                     if(t!==session||!layers.includes(l))return;
                     msg('Magnific: enviando e removendo fundo…');
-                    if(!window.confirm('Remover fundo com Magnific: 3 créditos estimados. Limite mensal de 41.000 créditos compartilhado por 5 designers. Continuar?'))return;
                     const response=await window.bfCreditFetch('background',3,aiUrl,{method:'POST',headers:{Authorization:'Bearer '+aiToken,'Content-Type':blob.type},body:blob,signal:controller.signal,redirect:'error'});
                     if(!response.ok){let error;try{error=(await response.json()).error;}catch{}if(response.status===401){aiToken='';writeStore('localStorage',tokenKey,'');if(t===session)showAiSettings();}throw new Error(error||`Falha no serviço (HTTP ${response.status}).`);}
                     msg('Aplicando recorte à capa…');
