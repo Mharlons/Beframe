@@ -2623,7 +2623,7 @@
         <div class="section" id="pdfResultsSection" style="display:none;">
             <h3 class="section-title" style="justify-content:space-between; text-align:left;">
                 <span style="display:flex; align-items:center; gap:12px;"><span data-icon="frame"></span> Molduras Geradas</span>
-                <span class="bf-results-head-actions"><button type="button" class="action-btn bf-results-cover" onclick="openBfCoverStudio()"><span data-icon="frame"></span> Gerar capa</button><button type="button" class="action-btn" onclick="openFilenameModal()"><span data-icon="edit"></span> Nomenclatura</button></span>
+                <span class="bf-results-head-actions"><button type="button" class="action-btn bf-results-cover" onclick="openBfCoverStudio()"><span data-icon="frame"></span> Gerar capa</button><button type="button" class="action-btn" onclick="openGallery()"><span data-icon="folderOpen"></span> Galeria</button><button type="button" class="action-btn" onclick="openFilenameModal()"><span data-icon="edit"></span> Nomenclatura</button></span>
             </h3>
 
             <div id="bulkResultsActions" role="group" aria-label="Gerenciar imagens de corpo" style="display:none;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:10px;background:#fff;border:1px solid #e1e3e9;border-radius:12px;">
@@ -2666,7 +2666,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V66
+            Beframe by Beside Media © 2026 · V67
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -9247,6 +9247,12 @@
         #bfCoverStudio .bfc-layer[aria-pressed=true] { background:#e1e3e9; border-color:#191e31; }
         #bfCoverStudio .bfc-controls { display:grid; gap:9px; }
         #bfCoverStudio .bfc-controls label { display:grid; gap:5px; font-size:12px; font-weight:700; }
+        #bfCoverStudio .bfc-shadow { display:grid; gap:9px; padding:10px 0; border-top:1px solid #e1e3e9; border-bottom:1px solid #e1e3e9; }
+        #bfCoverStudio .bfc-shadow h3 { margin:0; }
+        #bfCoverStudio .bfc-shadow .bfc-shadow-toggle, #bfCoverStudio .bfc-shadow .bfc-shadow-color { display:flex; align-items:center; justify-content:space-between; }
+        #bfCoverStudio .bfc-shadow input[type=checkbox] { accent-color:#191e31; }
+        #bfCoverStudio .bfc-shadow input[type=color] { width:36px; height:28px; padding:2px; border:1px solid #d3d5dd; border-radius:6px; background:white; cursor:pointer; }
+        #bfCoverStudio .bfc-shadow input:disabled { opacity:.55; cursor:not-allowed; }
         #bfCoverStudio input[type=range] { width:100%; accent-color:#191e31; }
         #bfCoverStudio .bfc-actions { display:flex; flex-wrap:wrap; gap:6px; }
         #bfCoverStudio .bfc-ai-progress { display:grid; gap:5px; padding:1px 1px 3px; color:#646c83; font-size:11px; }
@@ -9302,6 +9308,17 @@
                     <label>Rotação <span id="bfStudioRotationLabel"></span><input id="bfStudioRotation" type="range" min="-180" max="180" step="1" value="0"></label>
                     <div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioUp">À frente</button><button type="button" class="bfc-btn" id="bfStudioDown">Atrás</button></div>
                     <button type="button" class="bfc-btn" id="bfStudioMirror">Espelhar</button>
+                    <section class="bfc-shadow" aria-labelledby="bfStudioShadowTitle">
+                        <h3 id="bfStudioShadowTitle">Sombra</h3>
+                        <label class="bfc-shadow-toggle">Ativar sombra <input id="bfStudioShadowEnabled" type="checkbox" disabled></label>
+                        <label>Opacidade <span id="bfStudioShadowOpacityLabel"></span><input id="bfStudioShadowOpacity" type="range" min="0" max="100" step="1" value="45" disabled></label>
+                        <label>Desfoque <span id="bfStudioShadowBlurLabel"></span><input id="bfStudioShadowBlur" type="range" min="0" max="150" step="1" value="24" disabled></label>
+                        <label>Distância <span id="bfStudioShadowDistanceLabel"></span><input id="bfStudioShadowDistance" type="range" min="0" max="150" step="1" value="16" disabled></label>
+                        <label>Ângulo <span id="bfStudioShadowAngleLabel"></span><input id="bfStudioShadowAngle" type="range" min="0" max="359" step="1" value="45" disabled></label>
+                        <p class="bfc-small" style="margin:0">0° à direita · 90° para baixo</p>
+                        <label class="bfc-shadow-color">Cor da sombra <input id="bfStudioShadowColor" type="color" value="#000000" disabled></label>
+                        <button type="button" class="bfc-btn bfc-wide" id="bfStudioShadowReset" disabled>Restaurar padrão da sombra</button>
+                    </section>
                     <button type="button" class="bfc-btn bfc-primary" id="bfStudioRemoveBg" disabled>✦ Remover fundo com IA</button>
                     <div class="bfc-ai-progress" id="bfStudioAiProgress" hidden>
                         <div class="bfc-ai-progress-head"><span id="bfStudioAiProgressLabel" role="status">Removendo fundo…</span><span id="bfStudioAiElapsed" aria-label="Tempo decorrido">0,0 s</span></div>
@@ -9334,6 +9351,35 @@
         let bg = null, layers = [], selected = null, drag = null, session = 0, bgRequest = 0, saving = false, pending = 0, libraryRequest = 0, pastedCount = 0, aiBusy = false, aiAbort = null;
         const msg = value => { $('bfStudioMessage').textContent = value; };
         let studioUndo=[],studioRedo=[],studioPreviousPortal='';
+        // V67: valores primitivos por camada, incluídos nos snapshots existentes.
+        const shadowDefaults=Object.freeze({shadowEnabled:false,shadowOpacity:45,shadowBlur:24,shadowDistance:16,shadowAngle:45,shadowColor:'#000000'});
+        const shadowFields=[['bfStudioShadowOpacity','shadowOpacity','%'],['bfStudioShadowBlur','shadowBlur',' px'],['bfStudioShadowDistance','shadowDistance',' px'],['bfStudioShadowAngle','shadowAngle','°'],['bfStudioShadowColor','shadowColor','']];
+        function shadowValue(l,prop){return l?.[prop]??shadowDefaults[prop];}
+        function syncShadowControls(){
+            const enabled=!!shadowValue(selected,'shadowEnabled'),blocked=!selected||saving||pending>0||!!drag;
+            $('bfStudioShadowEnabled').checked=enabled;
+            $('bfStudioShadowEnabled').disabled=blocked;
+            $('bfStudioShadowReset').disabled=blocked;
+            for(const [id,prop,unit] of shadowFields){
+                const el=$(id),value=shadowValue(selected,prop);
+                if(el.value!==String(value))el.value=value;
+                el.disabled=blocked||!enabled;
+                if(unit)$(id+'Label').textContent=selected?`${value}${unit}`:'';
+            }
+        }
+        function applyLayerShadow(context,l){
+            if(!shadowValue(l,'shadowEnabled'))return;
+            const opacity=shadowValue(l,'shadowOpacity')/100;
+            if(opacity<=0)return;
+            const rgb=parseInt(shadowValue(l,'shadowColor').slice(1),16);
+            const angle=shadowValue(l,'shadowAngle')*Math.PI/180,distance=shadowValue(l,'shadowDistance');
+            // A sombra do drawImage deriva do canal alfa da imagem. Os offsets e o
+            // desfoque do Canvas são em pixels da capa, independentes da rotação/espelho.
+            context.shadowColor=`rgba(${(rgb>>16)&255},${(rgb>>8)&255},${rgb&255},${opacity})`;
+            context.shadowBlur=shadowValue(l,'shadowBlur');
+            context.shadowOffsetX=Math.cos(angle)*distance;
+            context.shadowOffsetY=Math.sin(angle)*distance;
+        }
         let aiProgressTimer=null, aiProgressStarted=0;
         function resetAiProgress(){clearInterval(aiProgressTimer);aiProgressTimer=null;aiProgressStarted=0;$('bfStudioAiProgress').hidden=true;$('bfStudioAiProgress').dataset.state='';}
         function tickAiProgress(){const seconds=Math.max(0,(performance.now()-aiProgressStarted)/1000);$('bfStudioAiElapsed').textContent=seconds.toFixed(1).replace('.',',')+' s';}
@@ -9360,7 +9406,7 @@
             context.clearRect(0,0,c.width,c.height); context.fillStyle='#fff'; context.fillRect(0,0,c.width,c.height);
             if(bg) context.drawImage(bg,0,0,c.width,c.height);
             else if(outline) { context.fillStyle='#f5f6fb'; context.fillRect(0,0,c.width,c.height); context.fillStyle='#77809b'; context.font=`${Math.max(14,Math.round(c.width/45))}px sans-serif`; context.textAlign='center'; context.fillText('Selecione um fundo',c.width/2,c.height/2); }
-            for(const l of layers) { const [w,h]=layerSize(l,c); context.save(); context.translate(l.x*c.width,l.y*c.height); context.rotate(l.angle*Math.PI/180); context.scale(l.flip?-1:1,1); context.drawImage(l.img,-w/2,-h/2,w,h); context.restore(); }
+            for(const l of layers) { const [w,h]=layerSize(l,c); context.save(); context.translate(l.x*c.width,l.y*c.height); context.rotate(l.angle*Math.PI/180); context.scale(l.flip?-1:1,1); applyLayerShadow(context,l); context.drawImage(l.img,-w/2,-h/2,w,h); context.restore(); }
             if(outline && selected) {
                 const l=selected, [w,h]=layerSize(l,c), unit=handleUnit();
                 context.save(); context.translate(l.x*c.width,l.y*c.height); context.rotate(l.angle*Math.PI/180);
@@ -9371,7 +9417,7 @@
             }
         }
         function handleUnit(){const rect=canvas.getBoundingClientRect();return canvas.width/(rect.width||canvas.width);}
-        function draw() { paint(canvas,ctx,true); $('bfStudioSize').textContent = bg ? `${canvas.width} × ${canvas.height} px` : 'Selecione um fundo para definir o tamanho da capa.'; $('bfStudioSave').disabled=!bg||saving||pending>0; $('bfStudioQuality').disabled=!selected||aiBusy||saving||pending>0; studioHistoryButtons(); }
+        function draw() { paint(canvas,ctx,true); $('bfStudioSize').textContent = bg ? `${canvas.width} × ${canvas.height} px` : 'Selecione um fundo para definir o tamanho da capa.'; $('bfStudioSave').disabled=!bg||saving||pending>0; $('bfStudioQuality').disabled=!selected||aiBusy||saving||pending>0; syncShadowControls(); studioHistoryButtons(); }
         function sync() {
             const list=$('bfStudioLayers'); list.replaceChildren();
             for(const l of [...layers].reverse()) { const b=document.createElement('button'); b.type='button'; b.className='bfc-btn bfc-layer'; b.textContent=l.name; b.title=l.name; b.setAttribute('aria-pressed',String(l===selected)); b.onclick=()=>{ selected=l; sync(); }; list.append(b); }
@@ -9384,7 +9430,7 @@
             draw();
         }
         function setBackground(img, button) { rememberStudio(); bg=img; canvas.width=img.naturalWidth; canvas.height=img.naturalHeight; for(const b of $('bfStudioBackgrounds').querySelectorAll('button')) b.setAttribute('aria-pressed',String(b===button)); draw(); msg('Fundo selecionado. Adicione ou ajuste os PNGs.'); }
-        function addLayer(img,name) { rememberStudio(); const l={img,name,x:.5,y:.5,scale:layers.length?45:85,angle:0,flip:false}; layers.push(l); selected=l; sync(); msg('PNG adicionado. Arraste para posicionar.'); }
+        function addLayer(img,name) { rememberStudio(); const l={img,name,x:.5,y:.5,scale:layers.length?45:85,angle:0,flip:false,...shadowDefaults}; layers.push(l); selected=l; sync(); msg('PNG adicionado. Arraste para posicionar.'); }
         function populate(container, status, paths, isBackground, ticket) {
             container.replaceChildren(); status.textContent='Carregando…'; let found=0, remaining=paths.length;
             const current=()=>dialog.open&&(isBackground?ticket===libraryRequest:ticket===session);
@@ -9487,7 +9533,7 @@
         dialog.addEventListener('keydown',e=>e.stopPropagation());
         document.addEventListener('keydown',e=>{
             const historyKey=(e.ctrlKey||e.metaKey)&&!e.altKey&&['z','y'].includes(e.key.toLowerCase());
-            if(dialog.open&&!$('bfStock')?.open&&!$('bfQualityMode')?.open&&!$('bfQuality')?.open&&historyKey){const t=e.target;if(t?.isContentEditable||t?.closest('textarea,input:not([type=range]):not([type=file]):not([type=button])'))return;e.preventDefault();e.stopImmediatePropagation();if(e.key.toLowerCase()==='y'||e.shiftKey)restoreStudio(studioRedo,studioUndo);else restoreStudio(studioUndo,studioRedo);return;}
+            if(dialog.open&&!$('bfStock')?.open&&!$('bfQualityMode')?.open&&!$('bfQuality')?.open&&historyKey){const t=e.target;if(t?.isContentEditable||(t?.closest('textarea,input:not([type=range]):not([type=file]):not([type=button])')&&!t?.closest('.bfc-shadow')))return;e.preventDefault();e.stopImmediatePropagation();if(e.key.toLowerCase()==='y'||e.shiftKey)restoreStudio(studioRedo,studioUndo);else restoreStudio(studioUndo,studioRedo);return;}
             const orderKey=!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='['||e.key===']');
             if(!dialog.open||$('bfStock')?.open||$('bfQualityMode')?.open||$('bfQuality')?.open||(!orderKey&&!['Escape','Delete','Backspace'].includes(e.key)))return;
             e.stopImmediatePropagation();
@@ -9553,6 +9599,29 @@
             el.oninput=e=>{if(selected){if(!recorded){rememberStudio();recorded=true;}selected[prop]=+e.target.value;sync();}};
             el.onchange=()=>{recorded=false;};el.onblur=()=>{recorded=false;};
         }
+        // Um gesto de slider/cor corresponde a uma entrada de histórico, como tamanho/rotação.
+        for(const [id,prop] of shadowFields){
+            const el=$(id);let recordedLayer=null;
+            el.onpointerdown=()=>{recordedLayer=null;};
+            el.oninput=()=>{
+                if(!selected||el.disabled||saving||pending||drag)return;
+                const value=el.type==='color'?el.value:Number(el.value);
+                if(value===shadowValue(selected,prop))return;
+                if(recordedLayer!==selected){rememberStudio();recordedLayer=selected;}
+                selected[prop]=value;draw();
+            };
+            el.onchange=()=>{el.oninput();recordedLayer=null;};
+            el.onblur=()=>{recordedLayer=null;};
+        }
+        $('bfStudioShadowEnabled').onchange=e=>{
+            if(!selected||e.target.disabled||saving||pending||drag)return;
+            rememberStudio();selected.shadowEnabled=e.target.checked;draw();
+        };
+        $('bfStudioShadowReset').onclick=()=>{
+            if(!selected||saving||pending||drag)return;
+            if(Object.keys(shadowDefaults).every(prop=>shadowValue(selected,prop)===shadowDefaults[prop]))return;
+            rememberStudio();Object.assign(selected,shadowDefaults);draw();
+        };
         $('bfStudioMirror').onclick=()=>{if(selected){rememberStudio();selected.flip=!selected.flip;draw();}};
         function reorder(delta){if(!selected)return;const i=layers.indexOf(selected),j=i+delta;if(j<0||j>=layers.length)return;rememberStudio();[layers[i],layers[j]]=[layers[j],layers[i]];sync();}
         $('bfStudioUp').onclick=()=>reorder(1); $('bfStudioDown').onclick=()=>reorder(-1);
