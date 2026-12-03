@@ -2660,9 +2660,16 @@
             <div id="frameSelector" style="text-align:center; font-weight:700; color:#191e31; margin-bottom:16px; font-size:15px;"></div>
 
             <div id="canvasModeIndicator" role="status" hidden></div>
+            <div id="bf79ViewControls" aria-label="Ampliação da prévia">
+                <span id="bf79ViewLabel" aria-live="polite">Prévia</span><button type="button" id="bf79PrevSlot" onclick="bf79SelectRelative(-1)" title="Foto anterior" aria-label="Foto anterior">‹</button><button type="button" id="bf79NextSlot" onclick="bf79SelectRelative(1)" title="Próxima foto" aria-label="Próxima foto">›</button>
+                <button type="button" onclick="bf79Zoom(-1)" title="Reduzir zoom" aria-label="Reduzir zoom">−</button>
+                <button type="button" id="bf79Fit" onclick="bf79FitAll()" title="Ver montagem inteira">Encaixar</button>
+                <button type="button" onclick="bf79Zoom(1)" title="Ampliar zoom" aria-label="Ampliar zoom">+</button>
+                <button type="button" id="bf79Focus" onclick="bf79FocusSlot()" title="Ampliar foto selecionada">Focar foto</button><button type="button" id="bf79Pan" onclick="bf79TogglePan()" aria-pressed="false" title="Navegar pela prévia sem mover a foto">Navegar</button>
+            </div>
             <div class="canvas-container">
             <div class="canvas-wrapper">
-                    <canvas id="canvas"></canvas>
+                    <canvas id="canvas"></canvas><div id="bf79Selection" aria-hidden="true" hidden></div>
                     <div class="crop-overlay" id="cropOverlay"></div>
                     <div class="shape-preview-overlay" id="shapePreviewOverlay"></div>
                 </div>
@@ -2673,7 +2680,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V78
+            Beframe by Beside Media © 2026 · V79
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -2791,7 +2798,8 @@
                 <p style="font-size:12px; color:#555; line-height:1.5;">Clique e arraste a imagem para ajustar sua posição dentro da moldura.</p>
             </div>
             <!-- Modo de ajuste e cor de fundo -->
-            <div style="border-top:2px solid #e1e3e9; padding-top:12px; margin-top:4px;">
+            <div class="bf79-body-settings">
+                <div class="bf79-settings-heading">Ajustes <span id="bf79ActiveSlot"></span></div>
                 <label for="bfOrientation" style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Orientação da moldura</label>
                 <select id="bfOrientation" class="control-select" onchange="bfChangeOrientation(this.value)" style="width:100%;padding:8px 10px;font-size:13px;margin-bottom:4px;">
                     <option value="auto">Automática</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option>
@@ -2804,7 +2812,7 @@
                     <option value="fill">Esticar</option>
                 </select>
                 <button type="button" id="applyFitToAll" class="batch-action-btn" onclick="applyAppearanceToBatch('fit')" style="display:flex;width:100%;margin-top:8px;padding:10px;background:#f5f5e5;border-color:#c6c9d2;color:#191e31;">Aplicar a todas as imagens</button>
-                <div style="margin-top:10px"><p style="font-size:12px;font-weight:700;margin-bottom:5px;color:#191e31">Posição na moldura</p><div id="bfBodyPosition" class="bf-position-controls" role="group" aria-label="Alinhamento da imagem"><button type="button" class="bf-position-btn" data-align="left" title="Alinhar à esquerda" aria-label="Alinhar à esquerda" onclick="bfAlignBody('left')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v18 M7 6h12v5H7z M7 14h8v4H7z"/></svg></button><button type="button" class="bf-position-btn" data-align="hcenter" title="Centralizar horizontalmente" aria-label="Centralizar horizontalmente" onclick="bfAlignBody('hcenter')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18 M5 6h14v5H5z M8 14h8v4H8z"/></svg></button><button type="button" class="bf-position-btn" data-align="right" title="Alinhar à direita" aria-label="Alinhar à direita" onclick="bfAlignBody('right')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3v18 M5 6h12v5H5z M9 14h8v4H9z"/></svg></button><button type="button" class="bf-position-btn" data-align="top" title="Alinhar ao topo" aria-label="Alinhar ao topo" onclick="bfAlignBody('top')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18 M6 7h5v12H6z M14 7h4v8h-4z"/></svg></button><button type="button" class="bf-position-btn" data-align="vcenter" title="Centralizar verticalmente" aria-label="Centralizar verticalmente" onclick="bfAlignBody('vcenter')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18 M6 5h5v14H6z M14 8h4v8h-4z"/></svg></button><button type="button" class="bf-position-btn" data-align="bottom" title="Alinhar à base" aria-label="Alinhar à base" onclick="bfAlignBody('bottom')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18 M6 5h5v12H6z M14 9h4v8h-4z"/></svg></button><button type="button" class="bf-position-btn" data-align="center" title="Centralizar na horizontal e na vertical" aria-label="Centralizar na horizontal e na vertical" onclick="bfAlignBody('center')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v5 M12 17v5 M2 12h5 M17 12h5 M8 8h8v8H8z"/></svg>Centralizar</button></div></div>
+                <div class="bf79-position-row"><p style="font-size:12px;font-weight:700;margin-bottom:5px;color:#191e31">Posição na moldura</p><div id="bfBodyPosition" class="bf-position-controls" role="group" aria-label="Alinhamento da imagem"><button type="button" class="bf-position-btn" data-align="left" title="Alinhar à esquerda" aria-label="Alinhar à esquerda" onclick="bfAlignBody('left')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v18 M7 6h12v5H7z M7 14h8v4H7z"/></svg></button><button type="button" class="bf-position-btn" data-align="hcenter" title="Centralizar horizontalmente" aria-label="Centralizar horizontalmente" onclick="bfAlignBody('hcenter')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18 M5 6h14v5H5z M8 14h8v4H8z"/></svg></button><button type="button" class="bf-position-btn" data-align="right" title="Alinhar à direita" aria-label="Alinhar à direita" onclick="bfAlignBody('right')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3v18 M5 6h12v5H5z M9 14h8v4H9z"/></svg></button><button type="button" class="bf-position-btn" data-align="top" title="Alinhar ao topo" aria-label="Alinhar ao topo" onclick="bfAlignBody('top')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18 M6 7h5v12H6z M14 7h4v8h-4z"/></svg></button><button type="button" class="bf-position-btn" data-align="vcenter" title="Centralizar verticalmente" aria-label="Centralizar verticalmente" onclick="bfAlignBody('vcenter')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18 M6 5h5v14H6z M14 8h4v8h-4z"/></svg></button><button type="button" class="bf-position-btn" data-align="bottom" title="Alinhar à base" aria-label="Alinhar à base" onclick="bfAlignBody('bottom')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18 M6 5h5v12H6z M14 9h4v8h-4z"/></svg></button><button type="button" class="bf-position-btn" data-align="center" title="Centralizar na horizontal e na vertical" aria-label="Centralizar na horizontal e na vertical" onclick="bfAlignBody('center')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v5 M12 17v5 M2 12h5 M17 12h5 M8 8h8v8H8z"/></svg></button></div><label class="bf79-scope"><input type="checkbox" id="bfAlignAll"> Todas as imagens do artigo</label></div>
                 <label for="bgMode" style="font-size:12px; font-weight:700; color:#191e31; display:block; margin:10px 0 6px;">Cor de fundo</label>
                 <select id="bgMode" class="control-select" onchange="updateFrameSettings()" style="width:100%; padding:8px 10px; font-size:13px;">
                     <option value="dominant">Automático</option>
@@ -2825,7 +2833,7 @@
                 <button type="button" id="applyBackgroundToAll" class="batch-action-btn" title="Aplicar o fundo selecionado a todas as imagens de corpo" onclick="applyAppearanceToBatch('background')" style="display:flex;width:100%;margin-top:8px;padding:10px;background:#f5f5e5;border-color:#c6c9d2;color:#191e31;">Aplicar a todas as imagens</button>
             </div>
             <!-- Slot de troca de imagem (edit banner) -->
-            <div id="subSlotUploads" style="border-top:2px solid #e1e3e9; padding-top:12px; margin-top:4px;"></div>
+            <details id="bf79Photos"><summary>Fotos e ordem</summary><div id="subSlotUploads"></div></details>
             <div class="editor-panel-actions">
                 <button class="action-btn download-btn" onclick="closeEditMode()" style="margin:0;">
                     <span data-icon="check"></span> Salvar
@@ -2853,7 +2861,7 @@
                 <span id="resultPosition" aria-live="polite"></span>
                 <button id="nextResult" class="edit-btn" type="button" onclick="navigateResults(1)" aria-label="Próxima imagem" title="Próxima imagem">→</button>
             </div>
-            <button class="edit-btn" id="ftMoveBtn" onclick="activateMoveMode()" aria-label="Mover imagem">
+            <button hidden class="edit-btn" id="ftMoveBtn" onclick="activateMoveMode()" aria-label="Mover imagem">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M12 12h.01M3 12h18M12 3v18"/></svg>
                 <span class="tooltip">Mover</span>
             </button>
@@ -3925,6 +3933,7 @@
         // para garantir que a cor atual sempre seja aplicada — sem depender de cache
         function renderFinalCanvas() {
             drawFrameComposition(document.getElementById('canvas'), frames.slice(0, frameCount));
+            bf79RefreshView();
         }
 
         function drawFrameComposition(canvas, frames) {
@@ -4138,6 +4147,7 @@
 
         // ===== FUNÇÕES DE EDIÇÃO =====
         function updateFrameSelector() {
+            bf79RefreshView();
             const selector = document.getElementById('frameSelector');
             if (!selector) return;
             selector.style.display = 'block';
@@ -4167,7 +4177,6 @@
                         updateFrameSelector();
                         renderEditSlotUploads();
                         syncFloatingToolbar();
-                        deactivateAllModes();
                         showNotification(`Editando Imagem ${i + 1}`, 'info', 1500);
                     };
                     btnRow.appendChild(btn);
@@ -4225,6 +4234,7 @@
             pushEditHistory();customColor=c;f.customColor=c;f.bgMode='custom';bfRememberBg(c);loadFrameSettings();renderFinalCanvas();
         }
         function loadFrameSettings() {
+            bf79RefreshView();
             const frame = frames[activeFrameIndex];
             if (!frame) return;
             
@@ -4315,20 +4325,27 @@
         }
 
         // V78: alinhamento relativo à janela útil de cada moldura.
-        function bfAlignBody(mode) {
-            const frame=frames[activeFrameIndex];
-            if(!frame?.uploadedImage||!frame.transparentArea||editingBusy||frameChangePending||isDragging||isDrawingBrush)return;
+        function bfAlignedOffset(frame, mode) {
+            if(!frame?.uploadedImage||!frame.transparentArea)return null;
             const a=frame.transparentArea, info=calculateImageDrawInfo(frame,0,0);
-            const old=frame.imageOffset, next={...old};
-            const dx=(a.width-info.width)/2, dy=(a.height-info.height)/2;
+            const next={...frame.imageOffset};
+            const dx=(a.width-info.width)/2,dy=(a.height-info.height)/2;
             if(mode==='left')next.x=-dx;
             if(mode==='right')next.x=dx;
             if(mode==='top')next.y=-dy;
             if(mode==='bottom')next.y=dy;
             if(mode==='hcenter'||mode==='center')next.x=0;
             if(mode==='vcenter'||mode==='center')next.y=0;
-            if(!Number.isFinite(next.x)||!Number.isFinite(next.y)||(Math.abs(next.x-old.x)<1e-7&&Math.abs(next.y-old.y)<1e-7))return;
-            pushEditHistory();frame.imageOffset=next;renderFinalCanvas();updateUndoButtonState();
+            return Number.isFinite(next.x)&&Number.isFinite(next.y)?next:null;
+        }
+        function bfAlignBody(mode) {
+            if(editingBusy||frameChangePending||isDragging||isDrawingBrush||isProcessingPdf)return;
+            const all=document.getElementById('bfAlignAll').checked;
+            if(all&&editingPdfResultIndex!==null&&pdfResults.length){return applyAppearanceToBatch('position',mode);}
+            const targets=all?frames.slice(0,frameCount):[frames[activeFrameIndex]];
+            const changes=targets.map(f=>({f,next:bfAlignedOffset(f,mode)})).filter(({f,next})=>next&&(Math.abs(next.x-f.imageOffset.x)>1e-7||Math.abs(next.y-f.imageOffset.y)>1e-7));
+            if(!changes.length)return;
+            pushEditHistory(all);changes.forEach(({f,next})=>f.imageOffset=next);renderFinalCanvas();updateUndoButtonState();
         }
 
         function getFrameOffset(frameIndex) {
@@ -4358,73 +4375,22 @@
 
         // ===== MODO MOVER =====
         function activateMoveMode() {
-            if (!frames[activeFrameIndex]?.uploadedImage) {
-                showNotification('Primeiro carregue uma imagem.', 'warning');
-                return;
-            }
+            if(!frames[activeFrameIndex]?.uploadedImage)return;
+            bf79PanMode=false;
             deactivateAllModes();
-            isMoveModeActive = true;
-            document.getElementById('canvas').classList.add('move-mode');
-            showFloatingToolbar(); syncFloatingToolbar(); syncSubpanel('subMovePanel');
-            
-            const canvas = document.getElementById('canvas');
-            canvas.addEventListener('mousedown', startMove);
-            canvas.addEventListener('mousemove', doMove);
-            canvas.addEventListener('mouseup', endMove);
-            canvas.addEventListener('mouseleave', endMove);
-            
-            setCanvasModeIndicator(`${ICON('move')} Mover — arraste para reposicionar`);
-            document.getElementById('canvas').classList.add('move-mode');
+            showFloatingToolbar();syncFloatingToolbar();syncSubpanel(null);
+            bf79RefreshView();
         }
-
         function deactivateMoveMode() {
-            isMoveModeActive = false;
-            isDragging = false;
-            document.getElementById('canvas').classList.remove('move-mode');
-            
-            const canvas = document.getElementById('canvas');
-            canvas.removeEventListener('mousedown', startMove);
-            canvas.removeEventListener('mousemove', doMove);
-            canvas.removeEventListener('mouseup', endMove);
-            canvas.removeEventListener('mouseleave', endMove);
-        }
-
-        function startMove(e) {
-            if (!isMoveModeActive) return;
-            document.getElementById('canvas').classList.add('dragging');
-            e.preventDefault();
-            pushEditHistory();
-            isDragging = true;
-            const canvas = document.getElementById('canvas');
-            const rect = canvas.getBoundingClientRect();
-            dragStart.x = e.clientX - rect.left;
-            dragStart.y = e.clientY - rect.top;
-            currentDragOffset = { ...frames[activeFrameIndex].imageOffset };
-        }
-
-        function doMove(e) {
-            if (!isMoveModeActive || !isDragging) return;
-            e.preventDefault();
-            const canvas = document.getElementById('canvas');
-            const rect = canvas.getBoundingClientRect();
-            const scaleX = canvas.width / rect.width;
-            const scaleY = canvas.height / rect.height;
-            
-            const currentX = e.clientX - rect.left;
-            const currentY = e.clientY - rect.top;
-            
-            frames[activeFrameIndex].imageOffset.x = currentDragOffset.x + (currentX - dragStart.x) * scaleX;
-            frames[activeFrameIndex].imageOffset.y = currentDragOffset.y + (currentY - dragStart.y) * scaleY;
-            
-            renderFinalCanvas();
-        }
-
-        function endMove() {
-            isDragging = false;
+            isMoveModeActive=false;
+            bf79EndDrag();
+            document.getElementById('canvas').classList.remove('move-mode','dragging');
         }
 
         // ===== MODO CORTE =====
         function activateCropMode() {
+            if(isCropModeActive){activateMoveMode();return;}
+            bf79PanMode=false;
             if (!frames[activeFrameIndex]?.uploadedImage) {
                 showNotification('Primeiro carregue uma imagem.', 'warning');
                 return;
@@ -4661,6 +4627,8 @@
 
         // ===== MODO REDIMENSIONAMENTO =====
         function activateResizeMode() {
+            if(isResizeModeActive){activateMoveMode();return;}
+            bf79PanMode=false;
             if (!frames[activeFrameIndex]?.uploadedImage) {
                 showNotification('Primeiro carregue uma imagem.', 'warning');
                 return;
@@ -4734,6 +4702,8 @@
 
         // ===== MODO PINCEL/FORMAS =====
         function activateBrushMode() {
+            if(isBrushModeActive){activateMoveMode();return;}
+            bf79PanMode=false;
             if (!frames[activeFrameIndex]?.uploadedImage) {
                 showNotification('Primeiro carregue uma imagem.', 'warning');
                 return;
@@ -5299,6 +5269,7 @@
             const el = document.getElementById('canvasModeIndicator');
             el.hidden = !text;
             el.innerHTML = text || '';
+            bf79RefreshView();
         }
 
         function deactivateAllModes() {
@@ -6489,16 +6460,17 @@
             };
         }
 
-        async function applyAppearanceToBatch(kind) {
+        async function applyAppearanceToBatch(kind, alignMode) {
             if (editingBusy || frameChangePending || isProcessingPdf || !frames.length) return;
-            const useFrame = kind === 'frame', useFit=kind==='fit';
+            const useFrame = kind === 'frame', useFit=kind==='fit', usePosition=kind==='position';
             const fit=frames[activeFrameIndex]?.fitMode || 'contain';
             const config = customFrameStash;
             const color = frames[activeFrameIndex]?.customColor;
             const bgMode = frames[activeFrameIndex]?.bgMode || 'dominant';
-            if (useFrame ? !config : !useFit && (!['dominant','white','black','custom'].includes(bgMode) || (bgMode === 'custom' && !/^#[0-9a-f]{6}$/i.test(color || '')))) return;
+            if (useFrame ? !config : !useFit && !usePosition && (!['dominant','white','black','custom'].includes(bgMode) || (bgMode === 'custom' && !/^#[0-9a-f]{6}$/i.test(color || '')))) return;
             const backgroundPatch = bgMode === 'custom' ? {bgMode, customColor:color} : {bgMode};
-            const backgroundButton = useFrame ? null : document.getElementById(useFit?'applyFitToAll':'applyBackgroundToAll');
+            const backgroundButton = useFrame||usePosition ? null : document.getElementById(useFit?'applyFitToAll':'applyBackgroundToAll');
+            if(usePosition){document.getElementById('bfAlignAll').disabled=true;document.getElementById('bfBodyPosition').setAttribute('aria-busy','true');}
             if (backgroundButton) {
                 backgroundButton.disabled = true;
                 backgroundButton.textContent = useFit?'Aplicando ajuste…':'Aplicando cor…';
@@ -6520,8 +6492,10 @@
             }
             function withAppearance(f, art) {
                 if (!areas.has(art)) areas.set(art, getTransparentArea(art));
-                return { ...f, rawFrameImage: art, frameOrientation: art.width > art.height ? 'horizontal' : 'vertical',
-                    transparentArea: areas.get(art), ...(useFit ? {fitMode:fit} : !useFrame ? backgroundPatch : {}) };
+                const out={ ...f, rawFrameImage: art, frameOrientation: art.width > art.height ? 'horizontal' : 'vertical',
+                    transparentArea: areas.get(art), ...(useFit ? {fitMode:fit} : !useFrame&&!usePosition ? backgroundPatch : {}) };
+                if(usePosition)out.imageOffset=bfAlignedOffset(out,alignMode)||out.imageOffset;
+                return out;
             }
             try {
                 const patches = [];
@@ -6564,17 +6538,18 @@
                 if (editingPdfResultIndex !== currentIndex || batch.length !== pdfResults.length || batch.some((r, i) => r !== pdfResults[i])) return;
                 if (!useFrame) {
                     pushEditHistory(true);
-                    frames.forEach(f => { if(useFit)f.fitMode=fit;else Object.assign(f,backgroundPatch); });
+                    frames.forEach(f => { if(useFit)f.fitMode=fit;else if(usePosition){const next=bfAlignedOffset(f,alignMode);if(next)f.imageOffset=next;}else Object.assign(f,backgroundPatch); });
                     loadFrameSettings();
                 }
                 for (const { result, update } of patches) Object.assign(result, update);
                 renderFinalCanvas();
                 if (currentIndex === null) renderPdfResultsGrid();
-                showNotification(useFrame ? 'Moldura aplicada a todas as imagens de corpo.' : useFit?'Ajuste aplicado a todas as imagens de corpo.':'Fundo aplicado a todas as imagens de corpo.', 'success');
+                showNotification(usePosition?'Posição aplicada a todas as imagens de corpo.':useFrame ? 'Moldura aplicada a todas as imagens de corpo.' : useFit?'Ajuste aplicado a todas as imagens de corpo.':'Fundo aplicado a todas as imagens de corpo.', 'success');
             } catch (err) {
                 showNotification(err?.message || 'Não foi possível atualizar o lote.', 'error');
             } finally {
                 editingBusy = false;
+                if(usePosition){document.getElementById('bfAlignAll').disabled=false;document.getElementById('bfBodyPosition').removeAttribute('aria-busy');}
                 if (backgroundButton) {
                     backgroundButton.disabled = false;
                     backgroundButton.textContent = 'Aplicar a todas as imagens';
@@ -7009,6 +6984,7 @@
             editingPdfResultIndex = idx;
             try {
             activeFrameIndex = 0; // começa editando a primeira imagem
+            bf79ZoomFactor=1;bf79PanMode=false;document.getElementById('bfAlignAll').checked=false;document.getElementById('bf79Photos').open=false;
             resetEditHistory();
 
             await setFrameCountForBatch(result.images.length);
@@ -7298,6 +7274,80 @@
             }
         }
 
+        // V79 — seleção por área, arraste por ponteiro e zoom somente da prévia.
+        var bf79ZoomFactor=1,bf79Drag=null,bf79PanMode=false;
+        function bf79FrameRect(index){
+            const canvas=document.getElementById('canvas'),f=frames[index];
+            const art=f?.rawFrameImage||f?.frameImage;if(!art)return null;
+            const vertical=(frames[0]?.frameOrientation||'vertical')==='vertical';let pos=0;
+            for(let i=0;i<index;i++){const im=frames[i]?.rawFrameImage||frames[i]?.frameImage;if(im)pos+=vertical?(im.naturalWidth||im.width):(im.naturalHeight||im.height);}
+            const w=art.naturalWidth||art.width,h=art.naturalHeight||art.height;
+            return {x:vertical?pos:(canvas.width-w)/2,y:vertical?0:pos,w,h};
+        }
+        function bf79RefreshView(){
+            const canvas=document.getElementById('canvas'),preview=document.getElementById('previewSection'),outline=document.getElementById('bf79Selection');
+            if(!preview?.classList.contains('active')||!canvas||!outline||!canvas.width||!canvas.height)return;
+            const area=canvas.closest('.canvas-container'),wrapper=canvas.parentElement,cs=getComputedStyle(area);
+            const available=Math.max(1,area.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0));
+            const zoom=bf79ZoomFactor||1, width=Math.max(1,Math.round(available*zoom));
+            if(wrapper.style.width!==width+'px')wrapper.style.width=width+'px';
+            const r=bf79FrameRect(activeFrameIndex);
+            outline.hidden=!(r&&frameCount>1);
+            if(r){Object.assign(outline.style,{left:100*r.x/canvas.width+'%',top:100*r.y/canvas.height+'%',width:100*r.w/canvas.width+'%',height:100*r.h/canvas.height+'%'});}
+            document.getElementById('bf79ActiveSlot').textContent=frameCount>1?`Foto ${activeFrameIndex+1}/${frameCount}`:'';
+            document.getElementById('bf79ViewLabel').textContent=`Prévia · ${Math.round(zoom*100)}%`;
+            document.getElementById('bf79Focus').disabled=!r;
+            const prev=document.getElementById('bf79PrevSlot'),next=document.getElementById('bf79NextSlot');prev.hidden=next.hidden=frameCount<=1;prev.disabled=activeFrameIndex<=0;next.disabled=activeFrameIndex>=frameCount-1;
+            const pan=document.getElementById('bf79Pan');pan.setAttribute('aria-pressed',String(bf79PanMode));canvas.classList.toggle('bf79-pan',bf79PanMode);
+        }
+        function bf79SetZoom(z,focus=false){
+            bf79ZoomFactor=Math.max(.1,Math.min(6,z));bf79RefreshView();
+            const canvas=document.getElementById('canvas'),area=canvas.closest('.canvas-container');
+            if(focus){const r=bf79FrameRect(activeFrameIndex);if(r){const scale=canvas.clientWidth/canvas.width;area.scrollLeft=Math.max(0,(r.x+r.w/2)*scale-area.clientWidth/2);area.scrollTop=Math.max(0,r.y*scale-8);}}
+            else {area.scrollLeft=0;area.scrollTop=0;}
+        }
+        function bf79Zoom(delta){bf79SetZoom((bf79ZoomFactor||1)*Math.pow(1.5,delta),true);}
+        function bf79FitAll(){const canvas=document.getElementById('canvas'),area=canvas.closest('.canvas-container'),cs=getComputedStyle(area);const w=Math.max(1,area.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight));const h=Math.max(1,innerHeight*(innerWidth<=1080?.65:.76)-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom));bf79SetZoom(Math.min(1,h*canvas.width/(w*canvas.height)));}
+        function bf79TogglePan(){const next=!bf79PanMode;activateMoveMode();bf79PanMode=next;bf79RefreshView();}
+        function bf79SelectRelative(delta){if(editingBusy||frameChangePending||isDragging||isDrawingBrush||isDrawingCrop)return;const i=activeFrameIndex+delta;if(i<0||i>=frameCount)return;activeFrameIndex=i;loadFrameSettings();updateFrameSelector();renderEditSlotUploads();syncFloatingToolbar();if(bf79ZoomFactor>1)bf79FocusSlot();else {const c=document.getElementById('canvas'),a=c.closest('.canvas-container'),r=bf79FrameRect(i);if(r){a.scrollTop=Math.max(0,r.y*c.clientWidth/c.width-8);}}}
+
+        function bf79FocusSlot(){const r=bf79FrameRect(activeFrameIndex),canvas=document.getElementById('canvas');if(r)bf79SetZoom(Math.max(1,canvas.width/r.w),true);}
+        function bf79EndDrag(e){
+            if(!bf79Drag||e&&e.pointerId!==bf79Drag.id)return;
+            const d=bf79Drag;bf79Drag=null;isDragging=false;
+            const canvas=document.getElementById('canvas');canvas.classList.remove('dragging');
+            try{if(canvas.hasPointerCapture(d.id))canvas.releasePointerCapture(d.id);}catch{}
+        }
+        function bf79StartDrag(e){
+            if(e.button!==0||!e.isPrimary||editingBusy||frameChangePending||isProcessingPdf||isDrawingBrush||bf79Drag||!document.getElementById('previewSection').classList.contains('active'))return;
+            const canvas=e.currentTarget,rect=canvas.getBoundingClientRect();
+            const x=(e.clientX-rect.left)*canvas.width/rect.width,y=(e.clientY-rect.top)*canvas.height/rect.height;
+            let i=-1;for(let j=0;j<frameCount;j++){const r=bf79FrameRect(j);if(r&&x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h){i=j;break;}}
+            if(bf79PanMode){e.preventDefault();const area=canvas.closest('.canvas-container');bf79Drag={id:e.pointerId,pan:true,x:e.clientX,y:e.clientY,left:area.scrollLeft,top:area.scrollTop};canvas.setPointerCapture(e.pointerId);return;}
+            if(i<0||!frames[i]?.uploadedImage)return;
+            if(i!==activeFrameIndex){activeFrameIndex=i;loadFrameSettings();updateFrameSelector();renderEditSlotUploads();syncFloatingToolbar();}
+            // As ferramentas de corte/pincel/conta-gotas recebem seus próprios eventos.
+            if(isCropModeActive||isBrushModeActive||isEyedropperActive||isBrushEyedropperActive)return;
+            e.preventDefault();bf79Drag={id:e.pointerId,index:i,x:e.clientX,y:e.clientY,sx:canvas.width/rect.width,sy:canvas.height/rect.height,old:{...frames[i].imageOffset},moved:false};
+            canvas.setPointerCapture(e.pointerId);
+        }
+        function bf79DragMove(e){
+            const d=bf79Drag;if(!d||d.id!==e.pointerId)return;
+            const dx=e.clientX-d.x,dy=e.clientY-d.y;
+            if(d.pan){const a=e.currentTarget.closest('.canvas-container');a.scrollLeft=d.left-dx;a.scrollTop=d.top-dy;return;}
+            if(!d.moved&&Math.hypot(dx,dy)<3)return;
+            if(!d.moved){pushEditHistory();d.moved=true;isDragging=true;e.currentTarget.classList.add('dragging');}
+            const f=frames[d.index];if(!f){bf79EndDrag(e);return;}
+            f.imageOffset={x:d.old.x+dx*d.sx,y:d.old.y+dy*d.sy};renderFinalCanvas();
+        }
+        const bf79Canvas=document.getElementById('canvas');
+        bf79Canvas.addEventListener('pointerdown',bf79StartDrag);
+        bf79Canvas.addEventListener('pointermove',bf79DragMove);
+        for(const type of ['pointerup','pointercancel','lostpointercapture'])bf79Canvas.addEventListener(type,bf79EndDrag);
+        window.addEventListener('resize',bf79RefreshView);
+        if(typeof ResizeObserver==='function'){new ResizeObserver(bf79RefreshView).observe(bf79Canvas.closest('.canvas-container'));}
+        for(const id of ['ftCropBtn','ftResizeBtn','ftBrushBtn','ftUndoBtn','ftRedoBtn']){const b=document.getElementById(id);if(b&&!b.title)b.title=b.getAttribute('aria-label')||b.textContent.trim();}
+
         // Mantém os mesmos controles e estados ao mudar de tamanho de tela.
         const compactEditorLayout = window.matchMedia('(max-width: 1080px)');
         function positionEditorControls() {
@@ -7330,18 +7380,9 @@
             });
         }
         function syncSubpanel(activeId) {
-            ['subBrushPanel','subResizePanel','subCropPanel','subMovePanel'].forEach(id => {
-                const el = document.getElementById(id);
-                if (!el) return;
-                if (id === activeId) {
-                    el.style.display = 'block';
-                    el.style.animation = 'subpanelIn 0.25s cubic-bezier(0.34,1.56,0.64,1) both';
-                } else {
-                    if (el.style.display !== 'none') {
-                        el.style.animation = 'subpanelOut 0.18s ease both';
-                        setTimeout(() => { el.style.display = 'none'; el.style.animation = ''; }, 180);
-                    }
-                }
+            ['subBrushPanel','subResizePanel','subCropPanel','subMovePanel'].forEach(id=>{
+                const el=document.getElementById(id);if(!el)return;
+                el.style.animation='';el.style.display=id===activeId?'block':'none';
             });
         }
         function syncFloatingToolbar() {
@@ -7383,7 +7424,7 @@
             deactivateAllModes();
             if (await saveEditedPdfResult()) await editPdfResult(next);
         }
-        const editorSafeTargets = '#previewSection, .side-tools-column, #customFramePanel, #portalContextMenu, [id$="Overlay"], #galleryModal, #galleryPreview, button, a, label, input, select, textarea, [role="button"]';
+        const editorSafeTargets = '#bf-contextual-feature-tip, #previewSection, .side-tools-column, #customFramePanel, #portalContextMenu, [id$="Overlay"], #galleryModal, #galleryPreview, button, a, label, input, select, textarea, [role="button"]';
         let startedOutsideEditor = false;
         document.addEventListener('pointerdown', event => {
             startedOutsideEditor = !event.target.closest(editorSafeTargets);
@@ -11707,6 +11748,8 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     'use strict';
     // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
+        {id:'v79-body-direct',version:'V79',scope:'previewSection',target:'bf79ViewControls',title:'Prévia ampliada e edição direta',copy:'Clique em uma foto para selecioná-la. Arraste para mover, ou use Focar foto e o zoom para editar com mais precisão. A exportação não muda.'},
+        {id:'v79-align-all',version:'V79',scope:'floatingSubpanel',target:'bfAlignAll',title:'Posição em todas as imagens',copy:'Marque esta opção antes de clicar em um alinhamento para aplicá-lo a todas as fotos de corpo do artigo.'},
         {id:'v78-cover-position',version:'V78',scope:'bfCoverStudio',target:'bfStudioTabPosition',title:'Posição com um clique',copy:'Centralize a camada ou alinhe às bordas da capa. O tamanho e a rotação permanecem iguais.',action:'Ver posição'},
         {id:'v78-body-position',version:'V78',scope:'floatingSubpanel',target:'bfBodyPosition',title:'Alinhamento na moldura',copy:'Centralize a imagem de corpo ou alinhe às bordas da área útil da moldura, sem alterar a escala.'},
         {id:'v67-gallery-shortcut',version:'V67',scope:'pdfResultsSection',target:'bfResultsGalleryShortcut',title:'Galeria a um clique',copy:'Abra a galeria de capas do portal selecionado diretamente em Molduras Geradas, sem voltar para outra seção.',action:'Ver galeria'},
@@ -11757,7 +11800,7 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
         const width=Math.min(300,right-l);tip.style.width=Math.max(0,width)+'px';
         const w=tip.offsetWidth,h=tip.offsetHeight;
         const blockers=[a];
-        if(scope.tagName!=='DIALOG')for(const id of ['bfLastExport','bfLastExportImport','bfDriveTransfer','bfQuality','bfArticleActions','floatingToolbar','floatingSubpanel','portalContextMenu']){const el=document.getElementById(id),rect=visibleRect(el);if(rect&&!el.contains(target))blockers.push(rect);}
+        if(scope.tagName!=='DIALOG')for(const id of ['bfLastExport','bfLastExportImport','bfDriveTransfer','bfQuality','bfArticleActions','floatingToolbar','floatingSubpanel','portalContextMenu','bfCreditSummary','bf79ViewControls']){const el=document.getElementById(id),rect=visibleRect(el);if(rect&&!el.contains(target))blockers.push(rect);}
         const padded=blockers.map(b=>({left:b.left-8,right:b.right+8,top:b.top-8,bottom:b.bottom+8}));
         const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
         const cx=a.left+a.width/2,cy=a.top+a.height/2;
@@ -11793,5 +11836,77 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     syncDialogs();schedule();
 })();
 </script>
+<style id="bf-v79-editing">
+/* V79: painel leve, prévia prioritária e seleção visível somente na tela. */
+#ftMoveBtn[hidden],#subMovePanel,#previewSection.active #frameSelector{display:none!important;}
+#previewSection.active #canvas{width:100%;max-width:none;height:auto;max-height:none;cursor:grab;touch-action:none;}
+#previewSection.active #canvas.dragging{cursor:grabbing;}
+#previewSection.active #canvas.crop-mode,#previewSection.active #canvas.eyedropper-mode,#previewSection.active #canvas.brush-mode{cursor:crosshair;}
+#previewSection.active .canvas-wrapper{display:block;max-width:none;margin:0 auto;}
+#previewSection.active .canvas-container{padding:8px;max-height:76dvh;text-align:left;overflow:auto;overscroll-behavior:contain;}
+#bf79Selection{position:absolute;pointer-events:none;box-shadow:inset 0 0 0 3px #aaa900;border-radius:7px;z-index:2;}
+#bf79Selection[hidden]{display:none;}
+#bf79ViewControls{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 6px;color:#191e31;font-size:12px;}
+#bf79ViewLabel{margin-right:auto;font-weight:700;}
+#bf79ViewControls button[hidden]{display:none;}
+#bf79ViewControls button{font:inherit;font-weight:700;color:#191e31;background:white;border:1px solid #d3d5dd;border-radius:7px;padding:5px 9px;min-height:32px;cursor:pointer;}
+#bf79ViewControls button:disabled{opacity:.4;cursor:default;}
+#bf79ViewControls button[aria-pressed=true]{background:#191e31;color:white;}
+#previewSection.active #canvas.bf79-pan{cursor:all-scroll;}
+#floatingSubpanel.visible{padding:12px!important;gap:8px!important;border-radius:14px!important;}
+#floatingSubpanel .bf79-body-settings{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.bf79-settings-heading{font-size:13px;font-weight:800;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+#bf79ActiveSlot{font-size:11px;color:#626776;}
+#floatingSubpanel .bf79-body-settings label:not(.bf79-scope){margin:3px 0 0!important;font-size:11px!important;}
+#floatingSubpanel .bf79-body-settings select{margin:0!important;min-height:32px;padding-top:5px!important;padding-bottom:5px!important;font-size:12px!important;border-radius:8px!important;}
+#floatingSubpanel #bfOrientationHint{margin:0 0 2px!important;font-size:10px!important;}
+#floatingSubpanel :is(#applyFitToAll,#applyBackgroundToAll){min-height:30px;padding:4px!important;margin:0!important;font-size:11px;border-radius:8px;}
+#floatingSubpanel .bf79-position-row{margin:3px 0;}
+#floatingSubpanel .bf79-position-row p{margin-bottom:4px!important;font-size:11px!important;}
+#bfBodyPosition{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;}
+#bfBodyPosition .bf-position-btn{min-height:30px;padding:2px;gap:0;font-size:0;}
+#bfBodyPosition .bf-position-btn svg{width:15px;height:15px;flex:none;}
+#bfBodyPosition .bf-position-btn[data-align=center]{grid-column:auto;background:#f5f5e5;}
+#bfBodyPosition[aria-busy=true]{opacity:.5;pointer-events:none;}
+.bf79-scope{display:flex;gap:5px;align-items:center;margin-top:5px;font-size:11px;font-weight:600;cursor:pointer;}
+.bf79-scope input{accent-color:#191e31;}
+#floatingSubpanel #customColorGroup{gap:4px!important;margin-top:2px!important;flex-wrap:nowrap!important;}
+#floatingSubpanel #colorDisplay{width:26px!important;height:26px!important;border-width:2px!important;border-radius:7px!important;}
+#floatingSubpanel #colorInput{min-width:0!important;width:0;padding:5px!important;font-size:12px!important;border-radius:7px!important;}
+#floatingSubpanel #eyedropperBtn{font-size:11px!important;padding:6px!important;border-radius:7px!important;}
+#floatingSubpanel #bfRecentBg{margin-top:2px!important;}
+#floatingSubpanel .bf-recent-bg{width:24px!important;height:24px!important;}
+#bf79Photos{border-top:1px solid #e1e3e9;padding-top:6px;font-size:12px;}
+#bf79Photos summary{font-weight:700;cursor:pointer;padding:4px 0;}
+#subSlotUploads>p{display:none;}
+#subSlotUploads .slot-order-row{margin-bottom:3px;padding:3px;}
+#subSlotUploads .slot-order-thumb{width:30px;height:30px;}
+#floatingSubpanel .editor-panel-actions{margin:0 -12px -12px!important;bottom:-12px!important;padding:7px!important;}
+#floatingSubpanel .editor-panel-actions .action-btn{min-height:36px;font-size:12px;}
+.page-layout:has(#previewSection.active) .fab-add::after,.page-layout:has(#previewSection.active) .floating-toolbar .tooltip{display:none!important;}
+@media(min-width:1081px){
+.page-layout:has(#previewSection.active){max-width:1700px;grid-template-columns:minmax(0,1fr) 310px;gap:10px;}
+.page-layout:has(#previewSection.active)>.container{max-width:none;padding:18px;}
+.page-layout:has(#previewSection.active) .side-tools-column{gap:6px;}
+.page-layout:has(#previewSection.active) #floatingSubpanel.visible{width:calc(100% - 58px)!important;}
+.page-layout:has(#previewSection.active) .narrow-tools-column{gap:6px;}
+.page-layout:has(#previewSection.active) .floating-toolbar{padding:7px 5px;gap:5px;border-radius:12px;}
+.page-layout:has(#previewSection.active) .floating-toolbar .edit-btn{width:36px;height:36px;padding:7px;}
+.page-layout:has(#previewSection.active) .narrow-tools-column .fab-add{width:40px!important;height:40px!important;}
+.page-layout:has(#previewSection.active) #bfArticleActions{display:none!important;}
+}
+@media(max-width:1080px){
+.page-layout:has(#previewSection.active) .side-tools-column{position:static!important;z-index:auto;}
+.page-layout:has(#previewSection.active)>.container{padding:8px!important;}
+#previewSection.active .canvas-container{max-height:65dvh;padding:4px;}
+#previewSection #floatingSubpanel.visible{max-height:none;overflow:visible;}
+#previewSection .floating-toolbar.visible{padding:4px;gap:4px;margin-bottom:5px;}
+#previewSection .floating-toolbar .edit-btn{width:36px;height:36px;padding:6px;}
+#previewSection #floatingToolbar{position:sticky;top:0;z-index:8;}
+#floatingSubpanel .editor-panel-actions{position:static;}
+}
+/* O aviso fica acima dos indicadores fixos, sem competir com o painel. */
+.bf-feature-tip{z-index:2147483646!important;max-height:calc(100dvh - 24px);}
+</style>
 </body>
 </html>
