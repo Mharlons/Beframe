@@ -2680,7 +2680,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V79
+            Beframe by Beside Media © 2026 · V80
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -3187,7 +3187,7 @@
                             transparentArea: areas.get(art), dominantColor: measureDominantColor(uploadedImage),
                             ...(state ? { imageOffset: { ...state.offset }, imageScale: state.scale,
                                 fitMode: state.fitMode, bgMode: state.bgMode, customColor: state.customColor,
-                                brushCanvas: state.brushDataUrl ? await loadImageFromDataUrl(state.brushDataUrl) : null } : {}) });
+                                brushCanvas: state.brushDataUrl ? await loadImageFromDataUrl(state.brushDataUrl) : null, frameBrushCanvas: state.frameBrushDataUrl ? await loadImageFromDataUrl(state.frameBrushDataUrl) : null } : {}) });
                     }
                     const composed = document.createElement('canvas');
                     drawFrameComposition(composed, rebuilt);
@@ -3482,6 +3482,7 @@
                 imageOffset: { x: 0, y: 0 },
                 imageScale: 1.0,
                 brushCanvas: null,
+                frameBrushCanvas: null,
                 brushHistory: [],
                 isVertical: false,
                 fitMode: 'contain',
@@ -3700,6 +3701,7 @@
             brushCanvas.width = img.naturalWidth || img.width;
             brushCanvas.height = img.naturalHeight || img.height;
             frames[index].brushCanvas = brushCanvas;
+            frames[index].frameBrushCanvas = null;
             frames[index].brushHistory = [];
 
             extractDominantColor(img, index);
@@ -4010,6 +4012,12 @@
                     if (frame.brushCanvas) {
                         ctx.drawImage(frame.brushCanvas, drawInfo.x, drawInfo.y, drawInfo.width, drawInfo.height);
                     }
+                }
+
+                // Anotações na abertura da moldura, inclusive no fundo não ocupado pela foto.
+                if (frame.frameBrushCanvas && frame.transparentArea) {
+                    const a=frame.transparentArea;
+                    ctx.drawImage(frame.frameBrushCanvas,frameX+a.x,frameY+a.y,a.width,a.height);
                 }
 
                 // Moldura: aplica a cor atual diretamente (sem cache) para garantir consistência
@@ -4612,6 +4620,7 @@
                 newBrushCanvas.width = restoredImage.naturalWidth;
                 newBrushCanvas.height = restoredImage.naturalHeight;
                 frame.brushCanvas = newBrushCanvas;
+                frame.frameBrushCanvas = null;
                 frame.brushHistory = [];
 
                 document.getElementById('resizeSlider').value = 100;
@@ -4779,7 +4788,7 @@
             }
             return {frameIndex:index, uploadedImage:f.uploadedImage, originalImage:f.originalImage,
                 dominantColor:f.dominantColor, offset:{...f.imageOffset}, scale:f.imageScale,
-                fitMode:f.fitMode,bgMode:f.bgMode,customColor:f.customColor,brush,
+                fitMode:f.fitMode,bgMode:f.bgMode,customColor:f.customColor,brush,frameBrush:bf80CopyLayer(f.frameBrushCanvas),
                 orientationOverride:f.orientationOverride,frameOrientation:f.frameOrientation,rawFrameImage:f.rawFrameImage,frameImage:f.frameImage,transparentArea:f.transparentArea};
         }
         function captureEditState(indices=[activeFrameIndex], batch=false) {
@@ -4795,7 +4804,7 @@
         function restoreFrameSnapshot(snap) {
             const f=frames[snap.frameIndex]; if(!f)return;
             Object.assign(f,{uploadedImage:snap.uploadedImage,originalImage:snap.originalImage,dominantColor:snap.dominantColor,
-                imageOffset:{...snap.offset},imageScale:snap.scale,fitMode:snap.fitMode,bgMode:snap.bgMode,customColor:snap.customColor,brushCanvas:snap.brush,orientationOverride:snap.orientationOverride,frameOrientation:snap.frameOrientation,rawFrameImage:snap.rawFrameImage,frameImage:snap.frameImage,transparentArea:snap.transparentArea});
+                imageOffset:{...snap.offset},imageScale:snap.scale,fitMode:snap.fitMode,bgMode:snap.bgMode,customColor:snap.customColor,brushCanvas:snap.brush,frameBrushCanvas:snap.frameBrush||null,orientationOverride:snap.orientationOverride,frameOrientation:snap.frameOrientation,rawFrameImage:snap.rawFrameImage,frameImage:snap.frameImage,transparentArea:snap.transparentArea});
         }
         function transferEditHistory(from,to, message) {
             if(!from.length||editingBusy||frameChangePending||isDrawingBrush||isDragging)return;
@@ -4813,33 +4822,69 @@
             }
         }
 
-        function getBrushCoordinates(e) {
-            const canvas = document.getElementById('canvas');
-            const rect = canvas.getBoundingClientRect();
-            const scaleX = canvas.width / rect.width;
-            const scaleY = canvas.height / rect.height;
-            
-            const canvasX = (e.clientX - rect.left) * scaleX;
-            const canvasY = (e.clientY - rect.top) * scaleY;
-            
-            const frame = frames[activeFrameIndex];
-            if (!frame.uploadedImage || !frame.transparentArea) return null;
-            
-            const frameOffset = getFrameOffset(activeFrameIndex);
-            const drawInfo = calculateImageDrawInfo(frame, frameOffset.x, frameOffset.y);
-            
-            if (canvasX < drawInfo.x || canvasX > drawInfo.x + drawInfo.width ||
-                canvasY < drawInfo.y || canvasY > drawInfo.y + drawInfo.height) {
-                return null;
+        // V80: a área de desenho é a abertura do PNG da moldura, não a foto.
+        const bf80AlphaCache = new WeakMap();
+        function bf80CopyLayer(layer) {
+            if (!layer) return null;
+            const c=document.createElement('canvas');c.width=layer.naturalWidth||layer.width;c.height=layer.naturalHeight||layer.height;
+            c.getContext('2d').drawImage(layer,0,0);return c;
+        }
+        function bf80Aperture(frame) {
+            const a=frame?.transparentArea;if(!a||a.width<=0||a.height<=0)return null;
+            return {x:a.x,y:a.y,width:a.width,height:a.height};
+        }
+        function bf80FrameLayer(frame) {
+            const a=bf80Aperture(frame);if(!a)return null;
+            const w=Math.max(1,Math.round(a.width)),h=Math.max(1,Math.round(a.height));
+            let c=frame.frameBrushCanvas;
+            if(!c||typeof c.getContext!=='function'||c.width!==w||c.height!==h){
+                const next=document.createElement('canvas');next.width=w;next.height=h;
+                if(c)next.getContext('2d').drawImage(c,0,0,w,h);frame.frameBrushCanvas=c=next;
             }
-            
-            const imgWidth = frame.brushCanvas.width;
-            const imgHeight = frame.brushCanvas.height;
-            
-            const imgX = ((canvasX - drawInfo.x) / drawInfo.width) * imgWidth;
-            const imgY = ((canvasY - drawInfo.y) / drawInfo.height) * imgHeight;
-            
-            return { x: imgX, y: imgY };
+            return c;
+        }
+        function bf80IsOpening(frame,x,y) {
+            const a=bf80Aperture(frame);if(!a||x<a.x||y<a.y||x>=a.x+a.width||y>=a.y+a.height)return false;
+            const art=frame.rawFrameImage||frame.frameImage;if(!art)return true;
+            let mask=bf80AlphaCache.get(art);
+            if(!mask){
+                try{
+                    const c=document.createElement('canvas');c.width=art.naturalWidth||art.width;c.height=art.naturalHeight||art.height;
+                    const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(art,0,0);
+                    const rgba=ctx.getImageData(0,0,c.width,c.height).data,alpha=new Uint8Array(c.width*c.height);
+                    for(let i=0;i<alpha.length;i++)alpha[i]=rgba[i*4+3];
+                    mask={width:c.width,height:c.height,alpha};bf80AlphaCache.set(art,mask);
+                }catch{ return true; } // Mesmo fallback retangular já usado pela composição.
+            }
+            const px=Math.floor(x),py=Math.floor(y);
+            return px>=0&&py>=0&&px<mask.width&&py<mask.height&&mask.alpha[py*mask.width+px]<180;
+        }
+        function getBrushCoordinates(e) {
+            const canvas=document.getElementById('canvas'),rect=canvas.getBoundingClientRect();
+            if(!rect.width||!rect.height)return null;
+            const frame=frames[activeFrameIndex],off=bf79FrameRect(activeFrameIndex),a=bf80Aperture(frame);
+            if(!frame?.uploadedImage||!off||!a)return null;
+            const x=(e.clientX-rect.left)*canvas.width/rect.width-off.x;
+            const y=(e.clientY-rect.top)*canvas.height/rect.height-off.y;
+            if(!bf80IsOpening(frame,x,y))return null;
+            return {x:x-a.x,y:y-a.y};
+        }
+        // A pixelização permanece em coordenadas da foto para acompanhar seu recorte e movimento.
+        function bf80PrivacyPoint(frame,x,y){
+            const a=bf80Aperture(frame),d=calculateImageDrawInfo(frame,0,0),c=frame.brushCanvas;
+            if(!a||!c||!d.width||!d.height)return null;
+            return {x:(x+a.x-d.x)*c.width/d.width,y:(y+a.y-d.y)*c.height/d.height};
+        }
+        // Apaga também os traços legados e a pixelização, usando a transformação inversa da foto.
+        function bf80PaintAnnotation(frame,paint){
+            const c=bf80FrameLayer(frame);if(!c)return;
+            const ctx=c.getContext('2d');ctx.save();ctx.globalCompositeOperation=isEraserActive?'destination-out':'source-over';paint(ctx);ctx.restore();
+            if(isEraserActive&&frame.brushCanvas){
+                const a=bf80Aperture(frame),d=calculateImageDrawInfo(frame,0,0),old=frame.brushCanvas;
+                if(!d.width||!d.height)return;
+                const oc=old.getContext('2d');oc.save();oc.globalCompositeOperation='destination-out';
+                oc.scale(old.width/d.width,old.height/d.height);oc.translate(a.x-d.x,a.y-d.y);paint(oc);oc.restore();
+            }
         }
 
         // Mosaic brush: paints opaque, downsampled pixels on the existing annotation layer.
@@ -4872,7 +4917,7 @@
             
             const point = getBrushCoordinates(e);
             if (!point) {
-                showNotification('Clique dentro da imagem para desenhar', 'warning', 2000);
+                showNotification('Clique na área transparente da moldura para desenhar', 'warning', 2000);
                 return;
             }
             
@@ -4895,7 +4940,7 @@
             e.preventDefault();
             
             const point = getBrushCoordinates(e);
-            if (!point) return;
+            if (!point) { lastBrushPoint=null; return; }
             
             if ((shapeMode === 'brush' || shapeMode === 'privacy')) {
                 if (lastBrushPoint) {
@@ -4936,65 +4981,34 @@
         }
 
         function drawBrushPoint(x, y) {
-            if (shapeMode === 'privacy') { drawPrivacyStroke(x,y,x,y); return; }
-            const frame = frames[activeFrameIndex];
-            const ctx = frame.brushCanvas.getContext('2d');
-            
-            ctx.globalCompositeOperation = isEraserActive ? 'destination-out' : 'source-over';
-            ctx.fillStyle = brushColor;
-            ctx.beginPath();
-            ctx.arc(x, y, brushSize / 2, 0, Math.PI * 2);
-            ctx.fill();
-            
+            const frame=frames[activeFrameIndex];
+            if(shapeMode==='privacy'){const p=bf80PrivacyPoint(frame,x,y);if(p)drawPrivacyStroke(p.x,p.y,p.x,p.y);return;}
+            bf80PaintAnnotation(frame,ctx=>{
+                ctx.fillStyle=brushColor;ctx.beginPath();ctx.arc(x,y,brushSize/2,0,Math.PI*2);ctx.fill();
+            });
             renderFinalCanvas();
         }
-
-        function drawBrushLine(x1, y1, x2, y2) {
-            if (shapeMode === 'privacy') { drawPrivacyStroke(x1,y1,x2,y2); return; }
-            const frame = frames[activeFrameIndex];
-            const ctx = frame.brushCanvas.getContext('2d');
-            
-            ctx.globalCompositeOperation = isEraserActive ? 'destination-out' : 'source-over';
-            ctx.strokeStyle = brushColor;
-            ctx.lineWidth = brushSize;
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            ctx.beginPath();
-            ctx.moveTo(x1, y1);
-            ctx.lineTo(x2, y2);
-            ctx.stroke();
-            
+        function drawBrushLine(x1,y1,x2,y2) {
+            const frame=frames[activeFrameIndex];
+            if(shapeMode==='privacy'){const a=bf80PrivacyPoint(frame,x1,y1),b=bf80PrivacyPoint(frame,x2,y2);if(a&&b)drawPrivacyStroke(a.x,a.y,b.x,b.y);return;}
+            bf80PaintAnnotation(frame,ctx=>{
+                ctx.strokeStyle=brushColor;ctx.lineWidth=brushSize;ctx.lineCap='round';ctx.lineJoin='round';
+                ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+            });
             renderFinalCanvas();
         }
-
-        function drawShape(x1, y1, x2, y2) {
-            const frame = frames[activeFrameIndex];
-            const ctx = frame.brushCanvas.getContext('2d');
-            
-            ctx.globalCompositeOperation = isEraserActive ? 'destination-out' : 'source-over';
-            ctx.strokeStyle = brushColor;
-            ctx.fillStyle = brushColor;
-            ctx.lineWidth = brushSize;
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            
-            ctx.beginPath();
-            
-            if (shapeMode === 'rectangle' || shapeMode === 'solidRectangle') {
-                const width = x2 - x1;
-                const height = y2 - y1;
-                ctx.rect(x1, y1, width, height);
-                if (shapeFilled || shapeMode === 'solidRectangle') ctx.fill(); else ctx.stroke();
-            } else if (shapeMode === 'circle') {
-                const radius = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
-                ctx.arc(x1, y1, radius, 0, Math.PI * 2);
-                if (shapeFilled) ctx.fill(); else ctx.stroke();
-            } else if (shapeMode === 'line') {
-                ctx.moveTo(x1, y1);
-                ctx.lineTo(x2, y2);
-                ctx.stroke(); // linha nunca é preenchida
-            }
-            
+        function drawShape(x1,y1,x2,y2) {
+            const frame=frames[activeFrameIndex];
+            bf80PaintAnnotation(frame,ctx=>{
+                ctx.strokeStyle=ctx.fillStyle=brushColor;ctx.lineWidth=brushSize;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+                if(shapeMode==='rectangle'||shapeMode==='solidRectangle'){
+                    ctx.rect(x1,y1,x2-x1,y2-y1);if(shapeFilled||shapeMode==='solidRectangle')ctx.fill();else ctx.stroke();
+                }else if(shapeMode==='circle'){
+                    ctx.arc(x1,y1,Math.hypot(x2-x1,y2-y1),0,Math.PI*2);if(shapeFilled)ctx.fill();else ctx.stroke();
+                }else if(shapeMode==='line'){
+                    ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+                }
+            });
             renderFinalCanvas();
         }
 
@@ -5004,6 +5018,7 @@
                 pushEditHistory();
                 const ctx = frame.brushCanvas.getContext('2d');
                 ctx.clearRect(0, 0, frame.brushCanvas.width, frame.brushCanvas.height);
+                frame.frameBrushCanvas = null;
                 frame.brushHistory = [];
                 updateUndoButtonState();
                 renderFinalCanvas();
@@ -5191,22 +5206,13 @@
         // ===== FUNÇÕES AUXILIARES =====
         function updateShapePreview(startX, startY, endX, endY) {
             const overlay = document.getElementById('shapePreviewOverlay');
-            const frameOffset = getFrameOffset(activeFrameIndex);
-            const frame = frames[activeFrameIndex];
-            const drawInfo = calculateImageDrawInfo(frame, frameOffset.x, frameOffset.y);
-            
-            if (!drawInfo) return;
-            
-            const scaleX = drawInfo.width / frame.brushCanvas.width;
-            const scaleY = drawInfo.height / frame.brushCanvas.height;
-            
+            const off=bf79FrameRect(activeFrameIndex),a=bf80Aperture(frames[activeFrameIndex]);
+            if(!off||!a)return;
             const previewCanvas=document.getElementById('canvas');
-            const rect=previewCanvas.getBoundingClientRect(), sx=rect.width/previewCanvas.width, sy=rect.height/previewCanvas.height;
-            const canvasX1 = (drawInfo.x + (startX * scaleX))*sx;
-            const canvasY1 = (drawInfo.y + (startY * scaleY))*sy;
-            const canvasX2 = (drawInfo.x + (endX * scaleX))*sx;
-            const canvasY2 = (drawInfo.y + (endY * scaleY))*sy;
-            
+            const rect=previewCanvas.getBoundingClientRect(),sx=rect.width/previewCanvas.width,sy=rect.height/previewCanvas.height;
+            const canvasX1=(off.x+a.x+startX)*sx,canvasY1=(off.y+a.y+startY)*sy;
+            const canvasX2=(off.x+a.x+endX)*sx,canvasY2=(off.y+a.y+endY)*sy;
+
             overlay.style.border = `2px dashed ${brushColor}`;
             overlay.style.backgroundColor = isEraserActive ? 'rgba(255, 255, 255, 0.3)' : shapeMode === 'solidRectangle' ? brushColor : `${brushColor}40`;
             
@@ -6456,7 +6462,8 @@
             return {
                 offset: { ...f.imageOffset }, scale: f.imageScale, fitMode: f.fitMode,
                 bgMode: f.bgMode, customColor: f.customColor, orientationOverride: f.orientationOverride || 'auto',
-                brushDataUrl: f.brushCanvas ? f.brushCanvas.toDataURL('image/png') : null
+                brushDataUrl: f.brushCanvas ? f.brushCanvas.toDataURL('image/png') : null,
+                frameBrushDataUrl: f.frameBrushCanvas ? bf80CopyLayer(f.frameBrushCanvas).toDataURL('image/png') : null
             };
         }
 
@@ -6517,7 +6524,7 @@
                             dominantColor: measureDominantColor(uploadedImage),
                             ...(state ? { imageOffset: state.offset, imageScale: state.scale, fitMode: state.fitMode,
                                 bgMode: state.bgMode, customColor: state.customColor, orientationOverride: state.orientationOverride || 'auto',
-                                brushCanvas: state.brushDataUrl ? await loadImageFromDataUrl(state.brushDataUrl) : null } : {})
+                                brushCanvas: state.brushDataUrl ? await loadImageFromDataUrl(state.brushDataUrl) : null, frameBrushCanvas: state.frameBrushDataUrl ? await loadImageFromDataUrl(state.frameBrushDataUrl) : null } : {})
                         };
                         slots.push(withAppearance(f, art));
                     }
@@ -6531,7 +6538,7 @@
                     if (!blob) throw new Error('Não foi possível gerar uma das imagens.');
                     const slotStates = slots.map((f, j) => current ? captureResultSlot(f) : {
                         offset: f.imageOffset, scale: f.imageScale, fitMode: f.fitMode, bgMode: f.bgMode,
-                        customColor: f.customColor, orientationOverride: f.orientationOverride || 'auto', brushDataUrl: result.slotStates?.[j]?.brushDataUrl || null
+                        customColor: f.customColor, orientationOverride: f.orientationOverride || 'auto', brushDataUrl: result.slotStates?.[j]?.brushDataUrl || null, frameBrushDataUrl: result.slotStates?.[j]?.frameBrushDataUrl || null
                     });
                     patches.push({ result, update: { images, portal, frameConfig, blob, dataUrl: flattened.toDataURL('image/jpeg', 1), slotStates } });
                 }
@@ -7004,6 +7011,7 @@
                     frames[i].fitMode = state.fitMode;
                     frames[i].bgMode = state.bgMode;
                     frames[i].customColor = state.customColor;
+                    if (state.frameBrushDataUrl) frames[i].frameBrushCanvas=bf80CopyLayer(await loadImageFromDataUrl(state.frameBrushDataUrl));
                     if (state.brushDataUrl && frames[i].brushCanvas) {
                         await new Promise(resolve => {
                             const bImg = new Image();
@@ -7040,6 +7048,7 @@
             [frames[a].uploadedImage, frames[b].uploadedImage] = [frames[b].uploadedImage, frames[a].uploadedImage];
             [frames[a].originalImage, frames[b].originalImage] = [frames[b].originalImage, frames[a].originalImage];
             [frames[a].brushCanvas,   frames[b].brushCanvas]   = [frames[b].brushCanvas,   frames[a].brushCanvas];
+            [frames[a].frameBrushCanvas,frames[b].frameBrushCanvas]=[frames[b].frameBrushCanvas,frames[a].frameBrushCanvas];
             [frames[a].dominantColor,  frames[b].dominantColor]  = [frames[b].dominantColor,  frames[a].dominantColor];
             frames[a].imageOffset = { x:0, y:0 }; frames[b].imageOffset = { x:0, y:0 };
             // Mantém o slot ativo "grudado" na imagem que o usuário estava editando
@@ -7202,7 +7211,8 @@
                     fitMode: f?.fitMode || 'contain',
                     bgMode: f?.bgMode || 'dominant',
                     customColor: f?.customColor || '#FFFFFF', orientationOverride: f?.orientationOverride || 'auto',
-                    brushDataUrl: f?.brushCanvas ? f.brushCanvas.toDataURL('image/png') : null
+                    brushDataUrl: f?.brushCanvas ? f.brushCanvas.toDataURL('image/png') : null,
+                    frameBrushDataUrl: f?.frameBrushCanvas ? bf80CopyLayer(f.frameBrushCanvas).toDataURL('image/png') : null
                 });
             }
 
@@ -9131,6 +9141,7 @@
                 try { layer = await loadImageFromDataUrl(sourceState.brushDataUrl); }
                 catch { throw new Error('Não foi possível carregar as edições da imagem. Nenhuma moldura foi alterada.'); }
             }
+            const frameLayer=sourceState?.frameBrushDataUrl?await loadImageFromDataUrl(sourceState.frameBrushDataUrl):null;
             const output = [];
             for (let p = 0; p < parts; p++) {
                 const x = Math.floor(p * width / parts);
@@ -9150,10 +9161,13 @@
                         if (rgba[a] !== 0) { brushDataUrl = brush.toDataURL('image/png'); break; }
                     }
                 }
+                let frameBrushDataUrl=null;
+                if(frameLayer){const fw=frameLayer.naturalWidth||frameLayer.width,fh=frameLayer.naturalHeight||frameLayer.height,fx=Math.floor(p*fw/parts),ew=Math.floor((p+1)*fw/parts)-fx;
+                    if(ew>0){const layerPart=document.createElement('canvas');layerPart.width=ew;layerPart.height=fh;layerPart.getContext('2d').drawImage(frameLayer,fx,0,ew,fh,0,0,ew,fh);frameBrushDataUrl=layerPart.toDataURL('image/png');}}
                 output.push({ ...item, src: c.toDataURL('image/png'), splitPart: true,
                     splitState: { offset: { x: 0, y: 0 }, scale: 1, fitMode: sourceState?.fitMode || 'contain',
                         bgMode: sourceState?.bgMode || 'dominant', customColor: sourceState?.customColor || '#FFFFFF',
-                        orientationOverride: 'auto', brushDataUrl } });
+                        orientationOverride: 'auto', brushDataUrl, frameBrushDataUrl } });
             }
             return output;
         }
@@ -9217,10 +9231,10 @@
                             transparentArea: areas.get(art), dominantColor: measureDominantColor(uploadedImage) };
                         if (state) Object.assign(slot, { imageOffset: { ...state.offset }, imageScale: state.scale,
                             fitMode: state.fitMode, bgMode: state.bgMode, customColor: state.customColor, orientationOverride: state.orientationOverride || 'auto',
-                            brushCanvas: state.brushDataUrl ? await loadImageFromDataUrl(state.brushDataUrl) : null });
+                            brushCanvas: state.brushDataUrl ? await loadImageFromDataUrl(state.brushDataUrl) : null, frameBrushCanvas: state.frameBrushDataUrl ? await loadImageFromDataUrl(state.frameBrushDataUrl) : null });
                         slots.push(slot);
                         slotStates.push({ offset: slot.imageOffset, scale: slot.imageScale, fitMode: slot.fitMode,
-                            bgMode: slot.bgMode, customColor: slot.customColor, orientationOverride: slot.orientationOverride || 'auto', brushDataUrl: state?.brushDataUrl || null });
+                            bgMode: slot.bgMode, customColor: slot.customColor, orientationOverride: slot.orientationOverride || 'auto', brushDataUrl: state?.brushDataUrl || null, frameBrushDataUrl: state?.frameBrushDataUrl || null });
                     }
                     const composed = document.createElement('canvas');
                     drawFrameComposition(composed, slots);
@@ -11454,7 +11468,7 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
    for(const [result,before] of base){await yieldUi();const group=items.filter(x=>x.result===result),done=group.filter(x=>x.improved);if(!done.length||!unchanged(result,before)||openResult()===result||editingBusy||frameChangePending||isProcessingPdf)continue;
     try{const slots=[],images=[],states=[],links=PORTALS[before.portal]||PORTALS[activePortal]||PORTALS.manualweb;
      for(const [i,src] of before.images.entries()){const x=done.find(it=>it.i===i),prev=before.slotStates?.[i],uploadedImage=x?.improved||await image(src),art=before.frameConfig?.rawFrameImage||await loadArt(bfFrameUrl(uploadedImage,prev?.orientationOverride,links));if(!areas.has(art))areas.set(art,getTransparentArea(art));const overlay=x?x.newBrush:(prev?.brushDataUrl?await image(prev.brushDataUrl):null);
-      const f={...createEmptyFrame(),uploadedImage,rawFrameImage:art,frameOrientation:(art.naturalWidth||art.width)>(art.naturalHeight||art.height)?'horizontal':'vertical',transparentArea:areas.get(art),dominantColor:measureDominantColor(uploadedImage),...(prev?{imageOffset:{...prev.offset},imageScale:prev.scale,fitMode:prev.fitMode,bgMode:prev.bgMode,customColor:prev.customColor,orientationOverride:prev.orientationOverride||'auto'}:{}),brushCanvas:overlay};slots.push(f);images.push(uploadedImage.src);states.push({...captureResultSlot({...f,brushCanvas:null}),brushDataUrl:x?(x.newBrush?x.newBrush.toDataURL('image/png'):null):(prev?.brushDataUrl||null)});
+      const f={...createEmptyFrame(),uploadedImage,rawFrameImage:art,frameOrientation:(art.naturalWidth||art.width)>(art.naturalHeight||art.height)?'horizontal':'vertical',transparentArea:areas.get(art),dominantColor:measureDominantColor(uploadedImage),...(prev?{imageOffset:{...prev.offset},imageScale:prev.scale,fitMode:prev.fitMode,bgMode:prev.bgMode,customColor:prev.customColor,orientationOverride:prev.orientationOverride||'auto'}:{}),brushCanvas:overlay,frameBrushCanvas:prev?.frameBrushDataUrl?await image(prev.frameBrushDataUrl):null};slots.push(f);images.push(uploadedImage.src);states.push({...captureResultSlot({...f,brushCanvas:null}),brushDataUrl:x?(x.newBrush?x.newBrush.toDataURL('image/png'):null):(prev?.brushDataUrl||null)});
      }
      const composed=canvas(1,1);drawFrameComposition(composed,slots);const flat=canvas(composed.width,composed.height),ctx=flat.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,flat.width,flat.height);ctx.drawImage(composed,0,0);
      const blob=await blobOf(flat,'image/jpeg');patches.push({result,guard:before,before:snapResult(result),after:{images,slotStates:states,blob,dataUrl:await dataOf(blob)},count:done.length});
