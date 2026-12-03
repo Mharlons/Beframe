@@ -2302,6 +2302,13 @@
             #bfArticleActions .action-btn, #bfArticleActions .bf-action-label { transition: none !important; }
         }
     </style>
+<style id="bf-v78-position">
+.bf-position-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;}
+.bf-position-controls .bf-position-btn{font:inherit;color:#191e31;background:#fff;border:1px solid #d3d5dd;border-radius:7px;min-width:0;min-height:31px;padding:4px;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;font-size:11px;font-weight:700;}
+.bf-position-controls .bf-position-btn:hover:not(:disabled),.bf-position-controls .bf-position-btn:focus-visible{border-color:#191e31;background:#f0f2f8;}
+.bf-position-controls .bf-position-btn:disabled{opacity:.45;cursor:not-allowed;}
+.bf-position-controls .bf-position-btn[data-align=center]{grid-column:1/-1;}
+</style>
 </head>
 <body>
     <div class="notification-container" id="notificationContainer"></div>
@@ -2666,7 +2673,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V77
+            Beframe by Beside Media © 2026 · V78
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -2797,6 +2804,7 @@
                     <option value="fill">Esticar</option>
                 </select>
                 <button type="button" id="applyFitToAll" class="batch-action-btn" onclick="applyAppearanceToBatch('fit')" style="display:flex;width:100%;margin-top:8px;padding:10px;background:#f5f5e5;border-color:#c6c9d2;color:#191e31;">Aplicar a todas as imagens</button>
+                <div style="margin-top:10px"><p style="font-size:12px;font-weight:700;margin-bottom:5px;color:#191e31">Posição na moldura</p><div id="bfBodyPosition" class="bf-position-controls" role="group" aria-label="Alinhamento da imagem"><button type="button" class="bf-position-btn" data-align="left" title="Alinhar à esquerda" aria-label="Alinhar à esquerda" onclick="bfAlignBody('left')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v18 M7 6h12v5H7z M7 14h8v4H7z"/></svg></button><button type="button" class="bf-position-btn" data-align="hcenter" title="Centralizar horizontalmente" aria-label="Centralizar horizontalmente" onclick="bfAlignBody('hcenter')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18 M5 6h14v5H5z M8 14h8v4H8z"/></svg></button><button type="button" class="bf-position-btn" data-align="right" title="Alinhar à direita" aria-label="Alinhar à direita" onclick="bfAlignBody('right')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3v18 M5 6h12v5H5z M9 14h8v4H9z"/></svg></button><button type="button" class="bf-position-btn" data-align="top" title="Alinhar ao topo" aria-label="Alinhar ao topo" onclick="bfAlignBody('top')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18 M6 7h5v12H6z M14 7h4v8h-4z"/></svg></button><button type="button" class="bf-position-btn" data-align="vcenter" title="Centralizar verticalmente" aria-label="Centralizar verticalmente" onclick="bfAlignBody('vcenter')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18 M6 5h5v14H6z M14 8h4v8h-4z"/></svg></button><button type="button" class="bf-position-btn" data-align="bottom" title="Alinhar à base" aria-label="Alinhar à base" onclick="bfAlignBody('bottom')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18 M6 5h5v12H6z M14 9h4v8h-4z"/></svg></button><button type="button" class="bf-position-btn" data-align="center" title="Centralizar na horizontal e na vertical" aria-label="Centralizar na horizontal e na vertical" onclick="bfAlignBody('center')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v5 M12 17v5 M2 12h5 M17 12h5 M8 8h8v8H8z"/></svg>Centralizar</button></div></div>
                 <label for="bgMode" style="font-size:12px; font-weight:700; color:#191e31; display:block; margin:10px 0 6px;">Cor de fundo</label>
                 <select id="bgMode" class="control-select" onchange="updateFrameSettings()" style="width:100%; padding:8px 10px; font-size:13px;">
                     <option value="dominant">Automático</option>
@@ -4304,6 +4312,23 @@
             drawY += frame.imageOffset.y;
             
             return { x: drawX, y: drawY, width: drawWidth, height: drawHeight };
+        }
+
+        // V78: alinhamento relativo à janela útil de cada moldura.
+        function bfAlignBody(mode) {
+            const frame=frames[activeFrameIndex];
+            if(!frame?.uploadedImage||!frame.transparentArea||editingBusy||frameChangePending||isDragging||isDrawingBrush)return;
+            const a=frame.transparentArea, info=calculateImageDrawInfo(frame,0,0);
+            const old=frame.imageOffset, next={...old};
+            const dx=(a.width-info.width)/2, dy=(a.height-info.height)/2;
+            if(mode==='left')next.x=-dx;
+            if(mode==='right')next.x=dx;
+            if(mode==='top')next.y=-dy;
+            if(mode==='bottom')next.y=dy;
+            if(mode==='hcenter'||mode==='center')next.x=0;
+            if(mode==='vcenter'||mode==='center')next.y=0;
+            if(!Number.isFinite(next.x)||!Number.isFinite(next.y)||(Math.abs(next.x-old.x)<1e-7&&Math.abs(next.y-old.y)<1e-7))return;
+            pushEditHistory();frame.imageOffset=next;renderFinalCanvas();updateUndoButtonState();
         }
 
         function getFrameOffset(frameIndex) {
@@ -9325,7 +9350,7 @@
                 <div id="bfStudioLayers" class="bfc-layers"></div>
                 <p class="bfc-small">Fundo fixo na última camada.</p>
                 <hr class="bfc-divider">
-                <div class="bfc-edit-tabs" role="tablist" aria-label="Ferramentas da camada"><button type="button" id="bfStudioTabAdjust" role="tab" aria-controls="bfStudioTabAdjustPanel" aria-selected="true">Ajustes</button><button type="button" id="bfStudioTabShadow" role="tab" aria-controls="bfStudioTabShadowPanel" aria-selected="false">Sombra</button></div>
+                <div class="bfc-edit-tabs" role="tablist" aria-label="Ferramentas da camada"><button type="button" id="bfStudioTabAdjust" role="tab" aria-controls="bfStudioTabAdjustPanel" aria-selected="true">Ajustes</button><button type="button" id="bfStudioTabPosition" role="tab" aria-controls="bfStudioTabPositionPanel" aria-selected="false">Posição</button><button type="button" id="bfStudioTabShadow" role="tab" aria-controls="bfStudioTabShadowPanel" aria-selected="false">Sombra</button></div>
                 <div class="bfc-controls" id="bfStudioControls">
                     <div class="bfc-edit-tab" id="bfStudioTabAdjustPanel" role="tabpanel" aria-labelledby="bfStudioTabAdjust">
                     <label>Tamanho <span id="bfStudioScaleLabel"></span><input id="bfStudioScale" type="range" min="5" max="250" step="1" value="85"></label>
@@ -9339,6 +9364,9 @@
                     </div>
                     <button type="button" class="bfc-btn" id="bfStudioQuality">✦ Melhorar qualidade</button>
                     <button type="button" class="bfc-btn" id="bfStudioRemove" style="color:#dc2626">Remover camada</button>
+                    </div>
+                    <div class="bfc-edit-tab" id="bfStudioTabPositionPanel" role="tabpanel" aria-labelledby="bfStudioTabPosition" hidden>
+                        <p class="bfc-small" style="margin:0">Alinhar camada à capa</p><div id="bfStudioPosition" class="bf-position-controls" role="group" aria-label="Alinhamento da imagem"><button type="button" class="bf-position-btn" data-align="left" title="Alinhar à esquerda" aria-label="Alinhar à esquerda"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v18 M7 6h12v5H7z M7 14h8v4H7z"/></svg></button><button type="button" class="bf-position-btn" data-align="hcenter" title="Centralizar horizontalmente" aria-label="Centralizar horizontalmente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18 M5 6h14v5H5z M8 14h8v4H8z"/></svg></button><button type="button" class="bf-position-btn" data-align="right" title="Alinhar à direita" aria-label="Alinhar à direita"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3v18 M5 6h12v5H5z M9 14h8v4H9z"/></svg></button><button type="button" class="bf-position-btn" data-align="top" title="Alinhar ao topo" aria-label="Alinhar ao topo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18 M6 7h5v12H6z M14 7h4v8h-4z"/></svg></button><button type="button" class="bf-position-btn" data-align="vcenter" title="Centralizar verticalmente" aria-label="Centralizar verticalmente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18 M6 5h5v14H6z M14 8h4v8h-4z"/></svg></button><button type="button" class="bf-position-btn" data-align="bottom" title="Alinhar à base" aria-label="Alinhar à base"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18 M6 5h5v12H6z M14 9h4v8h-4z"/></svg></button><button type="button" class="bf-position-btn" data-align="center" title="Centralizar na horizontal e na vertical" aria-label="Centralizar na horizontal e na vertical"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v5 M12 17v5 M2 12h5 M17 12h5 M8 8h8v8H8z"/></svg>Centralizar</button></div><p class="bfc-small" style="margin:0">Mantém tamanho e rotação. Selecione uma camada para posicionar.</p>
                     </div>
                     <div class="bfc-edit-tab" id="bfStudioTabShadowPanel" role="tabpanel" aria-labelledby="bfStudioTabShadow" hidden>
                     <section class="bfc-shadow" aria-labelledby="bfStudioShadowTitle">
@@ -9465,6 +9493,23 @@
         function load(src) { return new Promise((resolve,reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('Imagem não encontrada ou inválida.')); img.src = src; }); }
         function fileImage(file) { const url = URL.createObjectURL(file); return load(url).finally(() => URL.revokeObjectURL(url)); }
         function layerSize(l, c=canvas) { const factor = Math.min(c.width/l.img.naturalWidth,c.height/l.img.naturalHeight)*l.scale/100; return [l.img.naturalWidth*factor,l.img.naturalHeight*factor]; }
+        // AABB da camada rotacionada, sem incluir a sombra decorativa.
+        function alignStudioLayer(mode){
+            if(!selected||saving||pending||drag||aiBusy)return;
+            const [w,h]=layerSize(selected), angle=selected.angle*Math.PI/180;
+            const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
+            const halfX=(w*c+h*s)/2/canvas.width,halfY=(w*s+h*c)/2/canvas.height;
+            let x=selected.x,y=selected.y;
+            if(mode==='left')x=halfX;
+            if(mode==='right')x=1-halfX;
+            if(mode==='top')y=halfY;
+            if(mode==='bottom')y=1-halfY;
+            if(mode==='hcenter'||mode==='center')x=.5;
+            if(mode==='vcenter'||mode==='center')y=.5;
+            if(!Number.isFinite(x)||!Number.isFinite(y)||(Math.abs(x-selected.x)<1e-7&&Math.abs(y-selected.y)<1e-7))return;
+            rememberStudio();selected.x=x;selected.y=y;draw();
+        }
+        $('bfStudioPosition').addEventListener('click',e=>{const b=e.target.closest('button[data-align]');if(b&&!b.disabled)alignStudioLayer(b.dataset.align);});
         function paint(c, context, outline) {
             context.clearRect(0,0,c.width,c.height); context.fillStyle='#fff'; context.fillRect(0,0,c.width,c.height);
             if(bg) context.drawImage(bg,0,0,c.width,c.height);
@@ -9480,7 +9525,7 @@
             }
         }
         function handleUnit(){const rect=canvas.getBoundingClientRect();return canvas.width/(rect.width||canvas.width);}
-        function draw() { paint(canvas,ctx,true); $('bfStudioSize').textContent = bg ? `${canvas.width} × ${canvas.height} px` : 'Selecione um fundo para definir o tamanho da capa.'; $('bfStudioSave').disabled=!bg||saving||pending>0; $('bfStudioQuality').disabled=!selected||aiBusy||saving||pending>0; syncShadowControls(); studioHistoryButtons(); }
+        function draw() { paint(canvas,ctx,true); $('bfStudioSize').textContent = bg ? `${canvas.width} × ${canvas.height} px` : 'Selecione um fundo para definir o tamanho da capa.'; $('bfStudioSave').disabled=!bg||saving||pending>0; $('bfStudioQuality').disabled=!selected||aiBusy||saving||pending>0; syncShadowControls(); for(const b of $('bfStudioPosition').querySelectorAll('button'))b.disabled=!selected||saving||pending>0||!!drag||aiBusy; studioHistoryButtons(); }
         function sync() {
             const list=$('bfStudioLayers'); list.replaceChildren();
             for(const l of [...layers].reverse()) { const b=document.createElement('button'); b.type='button'; b.className='bfc-btn bfc-layer'; b.textContent=l.name; b.title=l.name; b.setAttribute('aria-pressed',String(l===selected)); b.onclick=()=>{ selected=l; sync(); }; list.append(b); }
@@ -9725,8 +9770,8 @@
         window.addEventListener('bf:google-account-change',()=>{if(dialog.open&&!$('bfPngOrganizer')?.open){const identity=window.bfPngDrive?.identity()||'';if(identity!==bankLoadedIdentity&&!bankLoading){if(identity&&bankCategory==='legacy')setBankCategory('all');void refreshBank();}}});
         $('bfPngOrganizer').addEventListener('close',()=>{if(dialog.open&&window.bfPngDrive?.connected())void refreshBank(true);});
         window.addEventListener('bf:png-bank-updated',()=>{if(dialog.open&&bankDialog.open&&!$('bfPngOrganizer').open&&!bankLoading&&bankCategory!=='legacy')void refreshBank(true,true);});
-        function editTab(name){for(const key of ['Adjust','Shadow']){const active=key===name;$('bfStudioTab'+key).setAttribute('aria-selected',String(active));$('bfStudioTab'+key+'Panel').hidden=!active;}}
-        $('bfStudioTabAdjust').onclick=()=>editTab('Adjust');$('bfStudioTabShadow').onclick=()=>editTab('Shadow');
+        function editTab(name){for(const key of ['Adjust','Position','Shadow']){const active=key===name;$('bfStudioTab'+key).setAttribute('aria-selected',String(active));$('bfStudioTab'+key+'Panel').hidden=!active;}}
+        $('bfStudioTabAdjust').onclick=()=>editTab('Adjust');$('bfStudioTabPosition').onclick=()=>editTab('Position');$('bfStudioTabShadow').onclick=()=>editTab('Shadow');
         window.openBfCoverStudio=()=>{
             if(dialog.open)return;
             ++session; ++bgRequest; reset();
@@ -11437,7 +11482,7 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
 #bfCoverStudio .bfc-edit-panel .bfc-layer{padding:5px 8px;font-size:11px;min-height:27px;}
 #bfCoverStudio .bfc-edit-panel .bfc-small{font-size:10px;margin:4px 0;}
 #bfCoverStudio .bfc-edit-panel .bfc-divider{margin:7px 0;}
-#bfCoverStudio .bfc-edit-tabs{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;background:#f0f2f8;border-radius:8px;margin:7px 0 9px;}
+#bfCoverStudio .bfc-edit-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;background:#f0f2f8;border-radius:8px;margin:7px 0 9px;}
 #bfCoverStudio .bfc-edit-tabs button{border:0;background:transparent;color:#646c83;padding:6px 3px;border-radius:6px;font-size:11px;font-weight:700;}
 #bfCoverStudio .bfc-edit-tabs button[aria-selected=true]{background:#191e31;color:#fff;}
 #bfCoverStudio .bfc-edit-tab{display:grid;gap:6px;min-width:0;}
@@ -11662,6 +11707,8 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     'use strict';
     // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
+        {id:'v78-cover-position',version:'V78',scope:'bfCoverStudio',target:'bfStudioTabPosition',title:'Posição com um clique',copy:'Centralize a camada ou alinhe às bordas da capa. O tamanho e a rotação permanecem iguais.',action:'Ver posição'},
+        {id:'v78-body-position',version:'V78',scope:'floatingSubpanel',target:'bfBodyPosition',title:'Alinhamento na moldura',copy:'Centralize a imagem de corpo ou alinhe às bordas da área útil da moldura, sem alterar a escala.'},
         {id:'v67-gallery-shortcut',version:'V67',scope:'pdfResultsSection',target:'bfResultsGalleryShortcut',title:'Galeria a um clique',copy:'Abra a galeria de capas do portal selecionado diretamente em Molduras Geradas, sem voltar para outra seção.',action:'Ver galeria'},
         {id:'v70-image-bank',version:'V68–70',scope:'bfCoverStudio',target:'bfStudioOpenBank',title:'Banco de imagens compartilhado',copy:'Use PNGs do Google Drive dos cinco designers. O banco abre em uma janela ampla e se atualiza com a organização automática.',action:'Abrir banco'},
         {id:'v67-layer-shadow',version:'V67–68',scope:'bfCoverStudio',target:'bfStudioTabShadow',title:'Sombras por camada',copy:'Aplique sombra ao contorno do PNG e ajuste opacidade, desfoque, distância, ângulo e cor. Alterações são salvas com a capa.',action:'Ver sombra'},
