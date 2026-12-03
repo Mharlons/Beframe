@@ -2666,7 +2666,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V76
+            Beframe by Beside Media © 2026 · V77
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -11638,10 +11638,14 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
 </script>
 <style id="bfFeatureTipsStyle">
     /* V74: avisos contextuais independentes da lógica de cada ferramenta. */
-    .bf-feature-tip { position:fixed; z-index:100; width: min(300px, calc(100vw - 24px)); padding:13px 14px; border-radius:13px; background:#191e31; color:white; box-shadow:0 10px 30px #191e3140; font:inherit; font-size:13px; line-height:1.45; text-align:left; }
+    .bf-feature-tip { position:fixed; z-index:10000; width: min(300px, calc(100vw - 24px)); padding:13px 14px; border-radius:13px; background:#191e31; color:white; box-shadow:0 10px 30px #191e3140; font:inherit; font-size:13px; line-height:1.45; text-align:left; box-sizing:border-box; overflow-wrap:anywhere; }
     .bf-feature-tip[hidden], .bf-feature-tip button[hidden] { display:none!important; }
     .bf-feature-tip::before { content:''; position:absolute; left:var(--bf-tip-arrow,24px); top:-7px; width:14px; height:14px; background:#191e31; transform:translateX(-50%) rotate(45deg); }
     .bf-feature-tip[data-side="above"]::before { top:auto; bottom:-7px; }
+    .bf-feature-tip[data-side="left"]::before { left:auto; right:-7px; top:var(--bf-tip-arrow,24px); transform:translateY(-50%) rotate(45deg); }
+    .bf-feature-tip[data-side="right"]::before { left:-7px; top:var(--bf-tip-arrow,24px); transform:translateY(-50%) rotate(45deg); }
+    .bf-feature-tip[data-side="none"]::before { display:none; }
+    .bf-feature-tip .bf-feature-tip-close { flex:none; min-width:28px; min-height:28px; }
     .bf-feature-tip .bf-feature-tip-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:5px; }
     .bf-feature-tip .bf-feature-tip-label { display:inline-block; border-radius:5px; padding:2px 7px; background:#e4e51b; color:#191e31; font-size:10px; font-weight:800; letter-spacing:.045em; }
     .bf-feature-tip .bf-feature-tip-title { font-size:14px; font-weight:800; margin:2px 0 4px; }
@@ -11656,7 +11660,7 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
 <script>
 (()=>{
     'use strict';
-    // V76: um aviso por vez, no contexto atual; IDs estáveis para futuras versões.
+    // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
         {id:'v67-gallery-shortcut',version:'V67',scope:'pdfResultsSection',target:'bfResultsGalleryShortcut',title:'Galeria a um clique',copy:'Abra a galeria de capas do portal selecionado diretamente em Molduras Geradas, sem voltar para outra seção.',action:'Ver galeria'},
         {id:'v70-image-bank',version:'V68–70',scope:'bfCoverStudio',target:'bfStudioOpenBank',title:'Banco de imagens compartilhado',copy:'Use PNGs do Google Drive dos cinco designers. O banco abre em uma janela ampla e se atualiza com a organização automática.',action:'Abrir banco'},
@@ -11697,20 +11701,47 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     }
     const entries=features.map(f=>({...f,scope:document.getElementById(f.scope),target:document.getElementById(f.target)})).filter(f=>f.scope&&f.target);
     function hide(){if(!current)return;const target=current.target;current=null;tip.hidden=true;target.classList.remove('bf-feature-tip-target');const ids=(target.getAttribute('aria-describedby')||'').split(/\s+/).filter(x=>x&&x!==tip.id);if(ids.length)target.setAttribute('aria-describedby',ids.join(' '));else target.removeAttribute('aria-describedby');}
+    function intersection(a,b){return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;}
+    function visibleRect(el){if(!el||!el.getClientRects().length)return null;const st=getComputedStyle(el);if(st.visibility==='hidden'||st.display==='none')return null;const r=el.getBoundingClientRect();return r.width&&r.height&&r.right>0&&r.bottom>0&&r.left<innerWidth&&r.top<innerHeight?r:null;}
     function place(){if(!current)return;const {scope,target}=current,a=target.getBoundingClientRect(),r=scope.tagName==='DIALOG'?scope.getBoundingClientRect():{left:0,top:0,right:innerWidth,bottom:innerHeight};
-        const l=Math.max(8,r.left+8),right=Math.min(innerWidth-8,r.right-8),t=Math.max(8,r.top+8),bottom=Math.min(innerHeight-8,r.bottom-8);const w=tip.offsetWidth,h=tip.offsetHeight;
-        const x=Math.max(l,Math.min(right-w,a.left+(a.width-w)/2));const below=a.bottom+12,above=a.top-h-12,isAbove=below+h>bottom&&above>=t;
-        const y=Math.max(t,Math.min(bottom-h,isAbove?above:below));tip.dataset.side=isAbove?'above':'below';tip.style.left=x+'px';tip.style.top=y+'px';tip.style.setProperty('--bf-tip-arrow',Math.max(14,Math.min(w-14,a.left+a.width/2-x))+'px');
+        const l=Math.max(12,r.left+12),right=Math.min(innerWidth-12,r.right-12),t=Math.max(12,r.top+12),bottom=Math.min(innerHeight-12,r.bottom-12),gap=14;
+        // O aviso fica no body quando não há dialog, evitando contextos de empilhamento da seção.
+        // Dentro de um dialog, permanece na sua camada modal nativa.
+        const width=Math.min(300,right-l);tip.style.width=Math.max(0,width)+'px';
+        const w=tip.offsetWidth,h=tip.offsetHeight;
+        const blockers=[a];
+        if(scope.tagName!=='DIALOG')for(const id of ['bfLastExport','bfLastExportImport','bfDriveTransfer','bfQuality','bfArticleActions','floatingToolbar','floatingSubpanel','portalContextMenu']){const el=document.getElementById(id),rect=visibleRect(el);if(rect&&!el.contains(target))blockers.push(rect);}
+        const padded=blockers.map(b=>({left:b.left-8,right:b.right+8,top:b.top-8,bottom:b.bottom+8}));
+        const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+        const cx=a.left+a.width/2,cy=a.top+a.height/2;
+        const candidates=[];
+        function add(x,y,side){if(x<l-.01||x+w>right+.01||y<t-.01||y+h>bottom+.01)return;const b={left:x,top:y,right:x+w,bottom:y+h};if(padded.some(o=>intersection(b,o)))return;
+            const dx=Math.max(b.left-cx,0,cx-b.right),dy=Math.max(b.top-cy,0,cy-b.bottom);const score=Math.hypot(dx,dy)+(side==='none'?25:0);candidates.push({x,y,side,score});}
+        if(w>0&&w<=right-l&&h<=bottom-t){
+            const xs=[cx-w/2,a.left,a.right-w,l,right-w,...padded.flatMap(b=>[b.left-w,b.right])].map(x=>clamp(x,l,right-w));
+            const ys=[cy-h/2,a.top,a.bottom-h,t,bottom-h,...padded.flatMap(b=>[b.top-h,b.bottom])].map(y=>clamp(y,t,bottom-h));
+            for(const x of xs){add(x,a.bottom+gap,'below');add(x,a.top-h-gap,'above');}
+            for(const y of ys){add(a.right+gap,y,'right');add(a.left-w-gap,y,'left');}
+            // Se não houver espaço imediatamente junto ao alvo, use a área livre mais próxima.
+            for(const x of xs)for(const y of ys)add(x,y,'none');
+        }
+        candidates.sort((a,b)=>a.score-b.score);const best=candidates[0];
+        if(!best){tip.style.visibility='hidden';if(target.classList.contains('bf-feature-tip-target'))target.classList.remove('bf-feature-tip-target');return;}
+        const {x,y,side}=best;tip.dataset.side=side;tip.style.left=x+'px';tip.style.top=y+'px';
+        const horizontal=side==='left'||side==='right',arrow=horizontal?cy-y:cx-x;
+        tip.style.setProperty('--bf-tip-arrow',clamp(arrow,14,(horizontal?h:w)-14)+'px');
+        if(side!=='none'&&(arrow<0||arrow>(horizontal?h:w)))tip.dataset.side='none';
+        tip.style.visibility='visible';if(!target.classList.contains('bf-feature-tip-target'))target.classList.add('bf-feature-tip-target');
     }
-    function show(entry){current=entry;label.textContent='NOVO · '+entry.version;title.textContent=entry.title;copy.textContent=entry.copy;go.hidden=!entry.action;go.textContent=entry.action||'';tip.setAttribute('aria-label','Novidade: '+entry.title);entry.scope.append(tip);tip.hidden=false;entry.target.classList.add('bf-feature-tip-target');const ids=new Set((entry.target.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean));ids.add(tip.id);entry.target.setAttribute('aria-describedby',[...ids].join(' '));markSeen(entry.id);place();}
+    function show(entry){current=entry;label.textContent='NOVO · '+entry.version;title.textContent=entry.title;copy.textContent=entry.copy;go.hidden=!entry.action;go.textContent=entry.action||'';tip.setAttribute('aria-label','Novidade: '+entry.title);(entry.scope.tagName==='DIALOG'?entry.scope:document.body).append(tip);tip.style.visibility='hidden';tip.hidden=false;const ids=new Set((entry.target.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean));ids.add(tip.id);entry.target.setAttribute('aria-describedby',[...ids].join(' '));place();}
     function update(){frame=0;syncDialogs();if(current&&!visible(current))hide();if(current){place();return;}const next=entries.find(e=>!alreadySeen(e.id)&&visible(e));if(next)show(next);}
-    function dismiss(focus){const target=current?.target;hide();if(focus&&target?.matches('button,input,select,a[href]'))target.focus({preventScroll:true});schedule();}
-    close.onclick=ok.onclick=()=>dismiss(true);go.onclick=()=>{const target=current?.target;if(!target)return;hide();target.click();schedule();};
+    function dismiss(focus){const target=current?.target;if(current)markSeen(current.id);hide();if(focus&&target?.matches('button,input,select,a[href]'))target.focus({preventScroll:true});schedule();}
+    close.onclick=ok.onclick=()=>dismiss(true);go.onclick=()=>{const target=current?.target;if(!target)return;markSeen(current.id);hide();target.click();schedule();};
     for(const entry of entries){if(entry.action)entry.target.addEventListener('click',()=>{if(current===entry)dismiss(false);},true);}
     const observer=new MutationObserver(records=>{syncDialogs(records);if(records.some(r=>!tip.contains(r.target)))schedule();});
     observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','class','style','disabled']});
     document.addEventListener('scroll',schedule,true);window.addEventListener('resize',schedule);document.addEventListener('close',schedule,true);
-    if(typeof ResizeObserver==='function'){const resize=new ResizeObserver(schedule);for(const entry of entries){resize.observe(entry.scope);resize.observe(entry.target);}}
+    if(typeof ResizeObserver==='function'){const resize=new ResizeObserver(schedule);for(const entry of entries){resize.observe(entry.scope);resize.observe(entry.target);}for(const id of ['bfLastExport','bfLastExportImport','bfDriveTransfer','bfQuality','bfArticleActions','floatingToolbar','floatingSubpanel']){const el=document.getElementById(id);if(el)resize.observe(el);}}
     window.addEventListener('storage',e=>{if(e.key?.startsWith(prefix)&&e.newValue==='1'){const id=e.key.slice(prefix.length);seen.add(id);if(current?.id===id)hide();schedule();}});
     syncDialogs();schedule();
 })();
