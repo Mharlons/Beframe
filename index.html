@@ -2666,7 +2666,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V67
+            Beframe by Beside Media © 2026 · V68
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -9283,8 +9283,10 @@
                 <input type="file" id="bfStudioBgUpload" accept="image/png,image/jpeg,image/webp">
                 <hr class="bfc-divider">
                 <h3>Banco de imagens</h3>
+                <div class="bfc-bank-tools"><select id="bfStudioBankCategory" aria-label="Categoria do banco"><option value="all">Todos · Drive</option><option value="Pessoas">Pessoas</option><option value="Objetos">Objetos</option><option value="Logos">Logos</option><option value="">Sem categoria</option><option value="legacy">Originais · GitHub</option></select><button type="button" class="bfc-btn" id="bfStudioBankSync" title="Sincronizar Google Drive">↻</button><input type="search" id="bfStudioBankSearch" placeholder="Buscar PNG..." aria-label="Buscar PNG por nome"><button type="button" class="bfc-btn" id="bfBankManage">Organizar banco de imagens</button></div>
                 <p id="bfStudioPeopleStatus" class="bfc-small" role="status"></p>
                 <div id="bfStudioPeople" class="bfc-grid"></div>
+                <div class="bfc-bank-pages" id="bfStudioBankPages" hidden><button type="button" class="bfc-btn" id="bfStudioBankPrev" aria-label="Página anterior">‹</button><span id="bfStudioBankPageLabel"></span><button type="button" class="bfc-btn" id="bfStudioBankNext" aria-label="Próxima página">›</button></div>
                 <div class="bfc-library-actions">
                 <button type="button" class="bfc-btn bfc-wide bfs-studio-stock" onclick="openBfStock('studio')">⌕ Buscar na Magnific</button>
                 <button type="button" class="bfc-btn bfc-primary bfc-wide" id="bfStudioPngBtn">+ Adicionar PNGs</button>
@@ -9298,16 +9300,27 @@
                 <div class="bfc-canvas-wrap"><canvas id="bfStudioCanvas" width="1200" height="675" aria-label="Prévia da capa; arraste as camadas para posicioná-las"></canvas></div>
                 <p class="bfc-key">Arraste o PNG para mover · Arraste um canto para redimensionar · <kbd>[</kbd> atrás · <kbd>]</kbd> à frente · <kbd>Delete</kbd> para excluir</p>
             </section>
-            <aside class="bfc-panel">
+            <aside class="bfc-panel bfc-edit-panel">
                 <h3>Camadas</h3>
                 <div id="bfStudioLayers" class="bfc-layers"></div>
                 <p class="bfc-small">Fundo fixo na última camada.</p>
                 <hr class="bfc-divider">
+                <div class="bfc-edit-tabs" role="tablist" aria-label="Ferramentas da camada"><button type="button" id="bfStudioTabAdjust" role="tab" aria-controls="bfStudioTabAdjustPanel" aria-selected="true">Ajustes</button><button type="button" id="bfStudioTabShadow" role="tab" aria-controls="bfStudioTabShadowPanel" aria-selected="false">Sombra</button></div>
                 <div class="bfc-controls" id="bfStudioControls">
+                    <div class="bfc-edit-tab" id="bfStudioTabAdjustPanel" role="tabpanel" aria-labelledby="bfStudioTabAdjust">
                     <label>Tamanho <span id="bfStudioScaleLabel"></span><input id="bfStudioScale" type="range" min="5" max="250" step="1" value="85"></label>
                     <label>Rotação <span id="bfStudioRotationLabel"></span><input id="bfStudioRotation" type="range" min="-180" max="180" step="1" value="0"></label>
-                    <div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioUp">À frente</button><button type="button" class="bfc-btn" id="bfStudioDown">Atrás</button></div>
-                    <button type="button" class="bfc-btn" id="bfStudioMirror">Espelhar</button>
+                    <div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioUp">À frente</button><button type="button" class="bfc-btn" id="bfStudioDown">Atrás</button><button type="button" class="bfc-btn" id="bfStudioMirror">Espelhar</button></div>
+
+                    <button type="button" class="bfc-btn bfc-primary" id="bfStudioRemoveBg" disabled>✦ Remover fundo com IA</button>
+                    <div class="bfc-ai-progress" id="bfStudioAiProgress" hidden>
+                        <div class="bfc-ai-progress-head"><span id="bfStudioAiProgressLabel" role="status">Removendo fundo…</span><span id="bfStudioAiElapsed" aria-label="Tempo decorrido">0,0 s</span></div>
+                        <div class="bfc-ai-track" id="bfStudioAiTrack" role="progressbar" aria-label="Remoção de fundo em andamento"><i></i></div>
+                    </div>
+                    <button type="button" class="bfc-btn" id="bfStudioQuality">✦ Melhorar qualidade</button>
+                    <button type="button" class="bfc-btn" id="bfStudioRemove" style="color:#dc2626">Remover camada</button>
+                    </div>
+                    <div class="bfc-edit-tab" id="bfStudioTabShadowPanel" role="tabpanel" aria-labelledby="bfStudioTabShadow" hidden>
                     <section class="bfc-shadow" aria-labelledby="bfStudioShadowTitle">
                         <h3 id="bfStudioShadowTitle">Sombra</h3>
                         <label class="bfc-shadow-toggle">Ativar sombra <input id="bfStudioShadowEnabled" type="checkbox" disabled></label>
@@ -9319,13 +9332,7 @@
                         <label class="bfc-shadow-color">Cor da sombra <input id="bfStudioShadowColor" type="color" value="#000000" disabled></label>
                         <button type="button" class="bfc-btn bfc-wide" id="bfStudioShadowReset" disabled>Restaurar padrão da sombra</button>
                     </section>
-                    <button type="button" class="bfc-btn bfc-primary" id="bfStudioRemoveBg" disabled>✦ Remover fundo com IA</button>
-                    <div class="bfc-ai-progress" id="bfStudioAiProgress" hidden>
-                        <div class="bfc-ai-progress-head"><span id="bfStudioAiProgressLabel" role="status">Removendo fundo…</span><span id="bfStudioAiElapsed" aria-label="Tempo decorrido">0,0 s</span></div>
-                        <div class="bfc-ai-track" id="bfStudioAiTrack" role="progressbar" aria-label="Remoção de fundo em andamento"><i></i></div>
                     </div>
-                    <button type="button" class="bfc-btn" id="bfStudioQuality">✦ Melhorar qualidade</button>
-                    <button type="button" class="bfc-btn" id="bfStudioRemove" style="color:#dc2626">Remover camada</button>
                 </div>
                 <button type="button" class="bfc-btn bfc-wide" id="bfStudioAiConfig" style="margin-top:9px;font-size:11px">Acesso da IA</button>
                 <div id="bfStudioAiSettings" hidden style="margin-top:9px">
@@ -9340,6 +9347,13 @@
         </div>
         <div class="bfc-footer"><span id="bfStudioMessage" role="status"></span><span class="bfc-key">Clique fora para salvar automaticamente.</span></div>
     </dialog>
+<dialog id="bfPngOrganizer" aria-labelledby="bfBankTitle">
+ <header><h2 id="bfBankTitle">Organizar banco de PNGs</h2><a href="https://drive.google.com/drive/folders/1n-HAazUZnxTrFWIcMHTI20KTzhwBqAjZ" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:#191e31">Abrir pasta no Drive ↗</a><button type="button" id="bfBankClose" aria-label="Fechar">✕</button></header>
+ <div class="bf-bank-toolbar"><button type="button" id="bfBankAuth">Conta Google</button><button type="button" id="bfBankLoad">Consultar pasta</button><button type="button" id="bfBankAnalyze">Classificar visualmente</button><button type="button" id="bfBankMark">Marcar cópias idênticas</button><button type="button" id="bfBankStop" hidden>Interromper análise</button><select id="bfBankFilter" aria-label="Filtrar arquivos"><option value="all">Todos</option><option value="unclassified">Sem categoria</option><option value="duplicates">Duplicatas / similares</option><option value="changes">Alterações propostas</option></select></div>
+ <p class="bf-bank-note">A classificação é uma sugestão local (modelo CLIP baixado no primeiro uso, sem envio dos PNGs à IA e sem créditos Magnific). Revise as categorias e nomes. Cópias idênticas são comparadas por MD5; semelhanças visuais exigem revisão manual. Nada muda no Drive até aplicar.</p>
+ <div id="bfBankRows" aria-label="Arquivos PNG para revisão"></div>
+ <footer><progress id="bfBankProgress" hidden value="0" max="1"></progress><span id="bfBankStatus" role="status" aria-live="polite"></span><button type="button" id="bfBankApply" class="bf-bank-primary" disabled>Aplicar alterações</button></footer>
+</dialog>
     <script>
     (() => {
         'use strict';
@@ -9497,6 +9511,44 @@
             finally{try{detector?.destroy();}catch{}try{translator?.destroy();}catch{}if(current())button.disabled=false;}
         }
         $('bfStudioTranslate').onclick=()=>{void showStudioArticle();};
+        // V68: catálogo Drive paginado, com catálogo GitHub original preservado como alternativa.
+        const bankFilter=$('bfStudioBankCategory'),bankSearch=$('bfStudioBankSearch');
+        let driveFiles=[],bankPage=0,bankTicket=0,bankLoadedIdentity='',bankLoading=false;
+        const bankGrid=$('bfStudioPeople'),bankStatus=$('bfStudioPeopleStatus');
+        function legacyBank(){++bankTicket;bankLoading=false;$('bfStudioBankPages').hidden=true;bankSearch.disabled=true;populate(bankGrid,bankStatus,names.map((n,i)=>({src:`${root}${n}`,label:`Pessoa ${String(i+1).padStart(2,'0')}`})),false,session);}
+        function drawBank(){
+            if(bankFilter.value==='legacy'){legacyBank();return;}
+            const ticket=++bankTicket,s= session;bankGrid.replaceChildren();bankSearch.disabled=false;
+            const query=bankSearch.value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+            const list=driveFiles.filter(f=>(bankFilter.value==='all'||f.category===bankFilter.value)&&(f.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(query)));
+            const per=16,pages=Math.max(1,Math.ceil(list.length/per));bankPage=Math.max(0,Math.min(bankPage,pages-1));
+            $('bfStudioBankPages').hidden=pages<2;$('bfStudioBankPageLabel').textContent=`${bankPage+1} / ${pages}`;$('bfStudioBankPrev').disabled=bankPage===0;$('bfStudioBankNext').disabled=bankPage>=pages-1;
+            bankStatus.textContent=list.length?`${list.length} PNGs no Drive`:'Nenhum PNG nesta seleção.';
+            const current=()=>dialog.open&&s===session&&ticket===bankTicket&&bankLoadedIdentity===window.bfPngDrive?.identity();
+            (async()=>{for(const file of list.slice(bankPage*per,(bankPage+1)*per)){
+                if(!current())return;const b=document.createElement('button');b.type='button';b.title=file.name;const im=document.createElement('img');im.alt='';const label=document.createElement('span');label.textContent=file.name.replace(/\.png$/i,'');b.append(im,label);bankGrid.append(b);b.disabled=true;
+                try{const data=await window.bfPngDrive.download(file.id);if(!current())return;const img=await loadImageFromDataUrl(data);if(!current())return;const c=document.createElement('canvas'),scale=Math.min(1,180/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);im.src=c.toDataURL('image/png');b.disabled=false;
+                b.onclick=async()=>{if(!current()||saving||pending||aiBusy)return;b.disabled=true;pending++;draw();try{const url=await window.bfPngDrive.download(file.id);const original=await loadImageFromDataUrl(url);if(dialog.open&&s===session&&bankLoadedIdentity===window.bfPngDrive.identity())addLayer(original,file.name.replace(/\.png$/i,''));}catch(e){if(s===session)msg(e.message);}finally{if(s===session){pending=Math.max(0,pending-1);draw();}b.disabled=false;}};
+                }catch(e){if(!current())return;b.title=file.name+' — '+e.message;label.textContent='Indisponível: '+file.name;}
+            }})();
+        }
+        async function refreshBank(force=false){
+            if(!dialog.open)return;const api=window.bfPngDrive,identity=api?.identity()||'';
+            if(!identity){driveFiles=[];bankLoadedIdentity='';bankFilter.value='legacy';legacyBank();bankStatus.textContent='Banco local · conecte o Google para acessar os PNGs do Drive.';return;}
+            if(bankLoading&&!force)return;
+            if(!force&&bankLoadedIdentity===identity)return;
+            const t=++bankTicket,s=session;bankLoading=true;bankStatus.textContent='Sincronizando banco do Drive…';
+            try{const result=await api.list();if(!dialog.open||s!==session||t!==bankTicket||identity!==api.identity())return;driveFiles=result.files;bankLoadedIdentity=identity;if(bankFilter.value==='legacy')bankFilter.value='all';bankPage=0;drawBank();}
+            catch(e){if(dialog.open&&s===session&&t===bankTicket){bankFilter.value='legacy';legacyBank();msg('Banco do Drive: '+e.message);}}
+            finally{if(s===session)bankLoading=false;}
+        }
+        function openBank(){driveFiles=[];bankLoadedIdentity='';bankLoading=false;bankPage=0;bankSearch.value='';bankFilter.value=window.bfPngDrive?.connected()?'all':'legacy';if(bankFilter.value==='legacy')legacyBank();else{bankGrid.replaceChildren();void refreshBank(true);}}
+        bankFilter.onchange=()=>{bankPage=0;if(bankFilter.value==='legacy')legacyBank();else if(!window.bfPngDrive?.connected()){$('bfGoogleAccountButton').click();bankFilter.value='legacy';legacyBank();}else if(bankLoadedIdentity!==window.bfPngDrive.identity())void refreshBank(true);else drawBank();};
+        bankSearch.oninput=()=>{bankPage=0;drawBank();};$('bfStudioBankPrev').onclick=()=>{bankPage--;drawBank();};$('bfStudioBankNext').onclick=()=>{bankPage++;drawBank();};$('bfStudioBankSync').onclick=()=>{if(!window.bfPngDrive?.connected())$('bfGoogleAccountButton').click();else void refreshBank(true);};$('bfBankManage').onclick=()=>window.openBfPngOrganizer?.();
+        window.addEventListener('bf:google-account-change',()=>{if(dialog.open&&!$('bfPngOrganizer')?.open){const identity=window.bfPngDrive?.identity()||'';if(identity!==bankLoadedIdentity&&!bankLoading)void refreshBank();}});
+        $('bfPngOrganizer').addEventListener('close',()=>{if(dialog.open&&window.bfPngDrive?.connected())void refreshBank(true);});
+        function editTab(name){for(const key of ['Adjust','Shadow']){const active=key===name;$('bfStudioTab'+key).setAttribute('aria-selected',String(active));$('bfStudioTab'+key+'Panel').hidden=!active;}}
+        $('bfStudioTabAdjust').onclick=()=>editTab('Adjust');$('bfStudioTabShadow').onclick=()=>editTab('Shadow');
         window.openBfCoverStudio=()=>{
             if(dialog.open)return;
             ++session; ++bgRequest; reset();
@@ -9511,7 +9563,7 @@
             }else{msg('Escolha um fundo e adicione pessoas ou outros PNGs.');}
             dialog.showModal();sync();
             void showStudioArticle();
-            loadBackgrounds(); populate($('bfStudioPeople'),$('bfStudioPeopleStatus'),names.map((n,i)=>({src:`${root}${n}`,label:`Pessoa ${String(i+1).padStart(2,'0')}`})),false,session);
+            loadBackgrounds(); editTab("Adjust"); openBank();
         };
         function close() { if(saving)return; if(aiBusy){msg('Aguarde a remoção de fundo antes de fechar.');return;} ++session; ++bgRequest; ++libraryRequest; ++articleTranslationRequest; dialog.close(); reset(); }
         function saveOnExit() {
@@ -9532,6 +9584,7 @@
         // Impede que os atalhos da edição de molduras atuem enquanto este modal está aberto.
         dialog.addEventListener('keydown',e=>e.stopPropagation());
         document.addEventListener('keydown',e=>{
+            if($('bfPngOrganizer')?.open||$('bfGoogleAccountDialog')?.open)return;
             const historyKey=(e.ctrlKey||e.metaKey)&&!e.altKey&&['z','y'].includes(e.key.toLowerCase());
             if(dialog.open&&!$('bfStock')?.open&&!$('bfQualityMode')?.open&&!$('bfQuality')?.open&&historyKey){const t=e.target;if(t?.isContentEditable||(t?.closest('textarea,input:not([type=range]):not([type=file]):not([type=button])')&&!t?.closest('.bfc-shadow')))return;e.preventDefault();e.stopImmediatePropagation();if(e.key.toLowerCase()==='y'||e.shiftKey)restoreStudio(studioRedo,studioUndo);else restoreStudio(studioUndo,studioRedo);return;}
             const orderKey=!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='['||e.key===']');
@@ -10305,6 +10358,68 @@ $('bfGoogleAccountLogout').onclick=()=>{if(busy||authBusy)return;accountStatus='
 setInterval(syncGoogleAccount,10000);
 window.addEventListener('focus',syncGoogleAccount);
 syncGoogleAccount();
+// V68: acesso limitado à pasta de PNGs. Reutiliza a sessão OAuth existente.
+const BANK_ROOT='1n-HAazUZnxTrFWIcMHTI20KTzhwBqAjZ';
+const BANK_CATEGORIES=['Pessoas','Objetos','Logos'];
+const bankFields='id,name,mimeType,parents,md5Checksum,size,version,trashed,imageMediaMetadata(width,height),capabilities(canEdit,canTrash,canDownload)';
+let bankCatalog=new Map(),bankDirs=new Map(),bankOwner='',bankApplying=false;
+const bankIdentity=()=>valid()?`${authClient}|${account}`:'';
+const bankNorm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+async function bankChildren(parent,shared){
+ const all=[];let pageToken='';
+ do{const result=await api('/files',{q:`${qstr(parent)} in parents and trashed = false`,fields:`nextPageToken,incompleteSearch,files(${bankFields})`,pageSize:'100',includeItemsFromAllDrives:'true',corpora:shared?'drive':'user',...(shared?{driveId:shared}:{}),...(pageToken?{pageToken}:{})});
+ if(result.incompleteSearch)throw Error('A consulta ao Drive ficou incompleta. Nenhuma alteração será aplicada.');all.push(...(result.files||[]));pageToken=result.nextPageToken||'';}while(pageToken);
+ return all;
+}
+async function bankList(){
+ const owner=bankIdentity();if(!owner)throw Error('Conecte a conta Google do Beframe.');
+ const root=await api('/files/'+BANK_ROOT,{fields:'id,name,mimeType,driveId,trashed,capabilities(canAddChildren)'});
+ if(root.trashed||root.mimeType!==FOLDER)throw Error('A pasta de PNGs não está disponível.');
+ const children=await bankChildren(BANK_ROOT,root.driveId),dirs=new Map(),entries=[];
+ for(const cat of BANK_CATEGORIES){const matches=children.filter(f=>f.mimeType===FOLDER&&bankNorm(f.name)===bankNorm(cat));if(matches.length>1)throw Error('Há mais de uma pasta '+cat+' no Drive. Resolva antes de organizar.');if(matches[0])dirs.set(cat,matches[0].id);}
+ const append=(items,category,parent)=>{for(const f of items)if(f.mimeType==='image/png')entries.push({...f,category,parent});};
+ append(children,'',BANK_ROOT);
+ let skipped=children.filter(f=>f.mimeType===FOLDER&&![...dirs.values()].includes(f.id)).length;
+ for(const [cat,id] of dirs){const items=await bankChildren(id,root.driveId);append(items,cat,id);skipped+=items.filter(f=>f.mimeType===FOLDER).length;}
+ if(owner!==bankIdentity())throw Error('A conta Google mudou durante a consulta.');
+ entries.sort((a,b)=>Number(!!b.category)-Number(!!a.category)||a.name.localeCompare(b.name,'pt-BR')||a.id.localeCompare(b.id));
+ bankCatalog=new Map(entries.map(f=>[f.id,f]));bankDirs=dirs;bankOwner=owner;
+ return {files:entries,skipped,rootName:root.name};
+}
+function bankGuard(id){if(!bankOwner||bankOwner!==bankIdentity())throw Error('Sessão do banco de imagens alterada. Sincronize novamente.');const file=bankCatalog.get(id);if(!file)throw Error('Arquivo fora da pasta de PNGs.');return file;}
+async function bankDownload(id){bankGuard(id);return window.bfPdfDriveDownload('drive:'+id+':');}
+async function bankFresh(expected,allowMoved=false){
+ const f=await api('/files/'+encodeURIComponent(expected.id),{fields:bankFields});
+ const allowed=[BANK_ROOT,...bankDirs.values()];
+ if(f.trashed||f.mimeType!=='image/png'||!f.parents?.some(p=>allowed.includes(p))||(!allowMoved&&(!f.parents.includes(expected.parent)||String(f.version)!==String(expected.version)))||(expected.md5Checksum&&f.md5Checksum!==expected.md5Checksum))throw Error('Arquivo modificado ou movido fora do banco: '+expected.name+'. Sincronize novamente.');
+ return f;
+}
+async function bankApply(changes,onProgress){
+ if(bankApplying||busy||authBusy)throw Error('Outra operação Google está em andamento.');
+ if(!Array.isArray(changes)||!changes.length)throw Error('Não há alterações selecionadas.');
+ const owner=bankIdentity(),ids=new Set(),trash=new Set(changes.filter(c=>c.trash).map(c=>c.id));
+ const plan=changes.map(c=>{const f=bankGuard(c.id);if(ids.has(c.id))throw Error('Arquivo repetido no plano.');ids.add(c.id);if(c.trash){const keep=bankGuard(c.keep);if(keep.id===f.id||trash.has(keep.id))throw Error('É necessário preservar uma cópia de cada duplicata.');return {f,keep,trash:true};}if(!BANK_CATEGORIES.includes(c.category))throw Error('Categoria inválida.');const name=String(c.name||f.name).trim();if(!name||name.length>240||/[\x00-\x1f/\\]/.test(name)||!/\.png$/i.test(name))throw Error('Nome PNG inválido: '+name);return {f,category:c.category,name};});
+ bankApplying=true;let done=0;
+ try{
+  // Pré-validação antes de qualquer mudança; as versões serão verificadas de novo por arquivo.
+  for(const p of plan){if(owner!==bankIdentity())throw Error('Conta Google alterada.');const meta=await bankFresh(p.f);if(p.trash&&meta.capabilities?.canTrash===false)throw Error('Sem permissão para enviar à lixeira: '+p.f.name);if(!p.trash&&meta.capabilities?.canEdit===false)throw Error('Sem permissão para editar: '+p.f.name);if(p.keep)await bankFresh(p.keep);}
+  const root=await api('/files/'+BANK_ROOT,{fields:'id,driveId,trashed,mimeType'});if(root.trashed||root.mimeType!==FOLDER)throw Error('Pasta de PNGs indisponível.');
+  const latest=await bankChildren(BANK_ROOT,root.driveId);for(const cat of BANK_CATEGORIES){const matches=latest.filter(f=>f.mimeType===FOLDER&&bankNorm(f.name)===bankNorm(cat));if(matches.length>1)throw Error('Pasta duplicada: '+cat);if(bankDirs.has(cat)&&matches[0]?.id!==bankDirs.get(cat))throw Error('A estrutura de pastas mudou. Sincronize novamente.');if(matches[0])bankDirs.set(cat,matches[0].id);}
+  // Criar as três categorias somente após aprovação explícita do plano.
+  for(const cat of BANK_CATEGORIES){if(owner!==bankIdentity())throw Error('Conta Google alterada.');if(!bankDirs.has(cat)){const d=await api('/files',{fields:'id,name'},{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:cat,mimeType:FOLDER,parents:[BANK_ROOT]})});bankDirs.set(cat,d.id);}}
+  // Lixeira primeiro, enquanto as versões das cópias preservadas ainda são as originais.
+  for(const p of [...plan.filter(x=>x.trash),...plan.filter(x=>!x.trash)]){
+   if(owner!==bankIdentity())throw Error('Conta Google alterada.');await bankFresh(p.f);if(p.keep)await bankFresh(p.keep);
+   const params={fields:'id,name,parents,trashed'};let body;
+   if(p.trash)body={trashed:true};else{body={name:p.name};const dest=bankDirs.get(p.category);if(dest!==p.f.parent){params.addParents=dest;params.removeParents=p.f.parent;}}
+   const r=await api('/files/'+encodeURIComponent(p.f.id),params,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+   if(p.trash?!r.trashed:(r.name!==p.name||!r.parents?.includes(bankDirs.get(p.category))))throw Error('O Drive não confirmou a operação de '+p.f.name);
+   done++;onProgress?.(done,plan.length,p.f.name);
+  }
+  return done;
+ }catch(e){throw Error(`${done} de ${plan.length} alterações confirmadas. ${e.message} Confira o Drive e sincronize antes de tentar novamente.`);}finally{bankApplying=false;bankCatalog.clear();}
+}
+window.bfPngDrive=Object.freeze({connected:()=>!!bankIdentity(),identity:bankIdentity,list:bankList,download:bankDownload,apply:bankApply});
 $('bfDriveDisconnect').onclick=()=>{disconnect();msg('Conta desconectada.');};
 $('bfDriveChangeClient').onclick=()=>{$('bfDriveConfig').hidden=false;controls();};
 function closeDrive(){if(!authBusy&&(!busy||sending))dialog.close();}
@@ -11111,6 +11226,100 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
  $('bfCreditWarning').textContent=(unc.length?'Confira as chamadas em dúvida no painel oficial antes de repetir. ':'')+(volatile?'Armazenamento local indisponível: registros desta sessão podem ser perdidos.':'Não inclui operações de outros dispositivos, outros usuários ou anteriores à V63. Consulte a Magnific para saber o saldo real da equipe.');}
  window.bfCreditFetch=async(kind,cost,url,options)=>{const m=month(),key=prefix+m+':'+(globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random()),record={month:m,kind,cost,state:'pending'};save(key,record);try{const r=await fetch(url,options);save(key,{...record,state:r.ok?'ok':'uncertain'});return r;}catch(e){save(key,{...record,state:'uncertain'});throw e;}};
  const open=()=>{render();$('bfCreditDialog').showModal();};$('bfCreditOpen').onclick=open;$('bfCreditFloat').onclick=open;$('bfCreditClose').onclick=()=>$('bfCreditDialog').close();$('bfCreditDialog').addEventListener('keydown',e=>e.stopPropagation());window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(prefix))render();});render();
+})();
+</script>
+<style id="bf-v68-studio">
+#bfCoverStudio .bfc-edit-panel{padding:10px;overflow:auto;scrollbar-width:thin;}
+#bfCoverStudio .bfc-edit-panel h3{font-size:14px;margin:0 0 5px;}
+#bfCoverStudio .bfc-edit-panel .bfc-layers{max-height:76px;gap:3px;}
+#bfCoverStudio .bfc-edit-panel .bfc-layer{padding:5px 8px;font-size:11px;min-height:27px;}
+#bfCoverStudio .bfc-edit-panel .bfc-small{font-size:10px;margin:4px 0;}
+#bfCoverStudio .bfc-edit-panel .bfc-divider{margin:7px 0;}
+#bfCoverStudio .bfc-edit-tabs{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;background:#f0f2f8;border-radius:8px;margin:7px 0 9px;}
+#bfCoverStudio .bfc-edit-tabs button{border:0;background:transparent;color:#646c83;padding:6px 3px;border-radius:6px;font-size:11px;font-weight:700;}
+#bfCoverStudio .bfc-edit-tabs button[aria-selected=true]{background:#191e31;color:#fff;}
+#bfCoverStudio .bfc-edit-tab{display:grid;gap:6px;min-width:0;}
+#bfCoverStudio .bfc-edit-tab[hidden]{display:none!important;}
+#bfCoverStudio .bfc-controls{gap:6px;}
+#bfCoverStudio .bfc-edit-panel .bfc-controls label:not(.bfc-shadow-toggle):not(.bfc-shadow-color){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 4px;font-size:11px;align-items:center;}
+#bfCoverStudio .bfc-edit-panel .bfc-controls label input[type=range]{grid-column:1/-1;margin:0;height:16px;}
+#bfCoverStudio .bfc-edit-panel .bfc-controls label span{font-size:10px;color:#646c83;font-variant-numeric:tabular-nums;}
+#bfCoverStudio .bfc-edit-panel .bfc-btn{font-size:11px;padding:6px 5px;min-height:29px;line-height:1.2;}
+#bfCoverStudio .bfc-edit-panel .bfc-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;}
+#bfCoverStudio .bfc-edit-panel .bfc-shadow{gap:6px;padding:0;border:0;}
+#bfCoverStudio .bfc-edit-panel .bfc-shadow h3{display:none;}
+#bfCoverStudio .bfc-edit-panel .bfc-shadow-toggle,#bfCoverStudio .bfc-edit-panel .bfc-shadow-color{font-size:11px;}
+#bfCoverStudio .bfc-edit-panel .bfc-shadow input[type=color]{height:25px;}
+#bfCoverStudio .bfc-edit-panel #bfStudioAiConfig{margin-top:5px!important;}
+#bfCoverStudio .bfc-library .bfc-bank-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;margin-bottom:4px;}
+#bfCoverStudio .bfc-bank-tools input{width:100%;min-width:0;border:1px solid #d3d5dd;border-radius:7px;padding:5px;font-size:11px;grid-column:1/-1;}
+#bfCoverStudio .bfc-bank-tools select,#bfCoverStudio .bfc-bank-tools button{padding:5px;font-size:11px;}
+#bfCoverStudio .bfc-bank-tools #bfBankManage{grid-column:1/-1;}
+#bfCoverStudio .bfc-bank-pages{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:10px;margin-top:3px;}
+#bfCoverStudio .bfc-bank-pages[hidden]{display:none;}
+#bfCoverStudio .bfc-bank-pages button{padding:3px 8px;font-size:11px;}
+#bfCoverStudio #bfStudioPeople span{overflow:hidden;text-overflow:ellipsis;}
+@media(min-width:851px){#bfCoverStudio .bfc-layout{grid-template-columns:minmax(185px,clamp(185px,23vw,340px)) minmax(0,1fr) minmax(205px,255px);}}
+@media(min-width:851px) and (max-height:740px){#bfCoverStudio .bfc-header,#bfCoverStudio .bfc-footer{padding:8px 14px;}#bfCoverStudio .bfc-layout{padding:8px;gap:8px;}#bfCoverStudio .bfc-edit-panel .bfc-layers{max-height:54px;}}
+#bfPngOrganizer{width:min(1100px,96vw);height:min(760px,94dvh);max-width:96vw;max-height:94dvh;border:0;border-radius:18px;margin:auto;padding:0;color:#191e31;background:#fff;font:inherit;overflow:hidden;box-shadow:0 24px 80px #10162d55;}
+#bfPngOrganizer[open]{display:flex;flex-direction:column;}
+#bfPngOrganizer::backdrop{background:#191e3170;backdrop-filter:blur(3px);}
+#bfPngOrganizer header,#bfPngOrganizer footer{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #e1e3e9;flex-wrap:wrap;flex:none;}
+#bfPngOrganizer header h2{font-size:18px;flex:1;margin:0;}
+#bfPngOrganizer footer{border-top:1px solid #e1e3e9;border-bottom:0;}
+#bfPngOrganizer button,#bfPngOrganizer select,#bfPngOrganizer input{font:inherit;font-size:12px;}
+#bfPngOrganizer button,#bfPngOrganizer select,#bfPngOrganizer input[type=text]{border:1px solid #d3d5dd;border-radius:8px;padding:7px 9px;background:#fff;color:#191e31;min-width:0;}
+#bfPngOrganizer button{font-weight:700;cursor:pointer;}
+#bfPngOrganizer button:disabled{opacity:.5;cursor:not-allowed;}
+#bfPngOrganizer button.bf-bank-primary{background:#e4e51b;border-color:#191e31;}
+#bfPngOrganizer .bf-bank-toolbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 16px;flex:none;background:#f5f6f9;}
+#bfPngOrganizer .bf-bank-note{font-size:12px;line-height:1.4;padding:8px 16px;color:#646c83;flex:none;}
+#bfPngOrganizer #bfBankRows{min-height:0;flex:1;overflow:auto;padding:6px 16px;display:flex;flex-direction:column;gap:6px;}
+#bfPngOrganizer .bf-bank-row{display:grid;grid-template-columns:68px minmax(120px,1fr) minmax(100px,150px) minmax(150px,230px);gap:9px;align-items:center;padding:6px;border:1px solid #e1e3e9;border-radius:9px;flex:none;font-size:12px;}
+#bfPngOrganizer .bf-bank-row img{width:64px;height:60px;object-fit:contain;background:repeating-conic-gradient(#edf0f6 0% 25%,#fafbfe 0% 50%) 50%/10px 10px;border-radius:5px;}
+#bfPngOrganizer .bf-bank-row input[type=text],#bfPngOrganizer .bf-bank-row select{width:100%;}
+#bfPngOrganizer .bf-bank-detail{font-size:10px;color:#646c83;overflow-wrap:anywhere;}
+#bfPngOrganizer .bf-bank-row label{display:flex;align-items:center;gap:5px;font-weight:600;}
+#bfPngOrganizer #bfBankStatus{font-size:12px;flex:1;line-height:1.4;overflow-wrap:anywhere;}
+#bfPngOrganizer #bfBankProgress{width:100%;height:6px;accent-color:#191e31;}
+#bfPngOrganizer [hidden]{display:none!important;}
+@media(max-width:650px){#bfPngOrganizer .bf-bank-row{grid-template-columns:60px minmax(0,1fr);}#bfPngOrganizer .bf-bank-row img{grid-row:span 2;}#bfPngOrganizer .bf-bank-row select,#bfPngOrganizer .bf-bank-row .bf-bank-duplicate{grid-column:2;}}
+</style>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),d=$('bfPngOrganizer'),cats=['Pessoas','Objetos','Logos'];
+const labels=['a cutout photo of a person or group of people','a cutout of a physical object, animal, building or item','a brand logo, logotype, emblem, icon or symbol'];
+let rows=[],state='idle',stop=false,modelPromise=null,epoch=0,owner='',filter='all',summary='';
+const status=t=>{$('bfBankStatus').textContent=t;};
+const changed=r=>r.trash||(cats.includes(r.category)&&(r.category!==r.file.category||r.name.trim()!==r.file.name));
+function buttons(){const busy=state!=='idle',connected=window.bfPngDrive?.connected();$('bfBankAuth').disabled=busy;$('bfBankLoad').disabled=busy||!connected;$('bfBankAnalyze').disabled=busy||!rows.length;$('bfBankMark').disabled=busy||!rows.some(r=>r.exact);$('bfBankApply').disabled=busy||!connected||owner!==window.bfPngDrive?.identity()||!rows.some(changed);$('bfBankClose').disabled=busy;$('bfBankStop').hidden=state!=='preview'&&state!=='analyze';$('bfBankStop').disabled=stop;$('bfBankProgress').hidden=!busy;for(const el of $('bfBankRows').querySelectorAll('input,select'))el.disabled=busy;}
+function refreshSummary(){const n=rows.filter(changed).length,trash=rows.filter(r=>r.trash).length;status(`${summary}${summary?' · ':''}${rows.length} PNGs · ${n} alterações propostas (${trash} para lixeira).`);buttons();}
+function duplicates(){const groups=new Map();for(const r of rows){r.exact=null;r.similar=null;const h=r.file.md5Checksum;if(h){if(!groups.has(h))groups.set(h,[]);groups.get(h).push(r);}}
+ for(const group of groups.values()){if(group.length<2)continue;const keep=group[0];for(const r of group.slice(1))r.exact=keep;}
+ const seen=[];for(const r of rows){if(!r.hash)continue;let match=null;for(const k of seen){if(k.exact||k.file.md5Checksum===r.file.md5Checksum&&r.file.md5Checksum||Math.abs(Math.log(r.ratio/k.ratio))>.12)continue;let dist=0;for(let i=0;i<r.hash.length;i++){if(r.hash[i]!==k.hash[i])dist++;if(dist>4)break;}if(dist<=4){match=k;break;}}if(match&&!r.exact)r.similar=match;seen.push(r);}
+}
+function render(){const target=$('bfBankRows');target.replaceChildren();let shown=0;
+ for(const r of rows){if(filter==='unclassified'&&r.category||filter==='duplicates'&&!r.exact&&!r.similar||filter==='changes'&&!changed(r))continue;shown++;
+ const wrap=document.createElement('div');wrap.className='bf-bank-row';const img=document.createElement('img');img.alt='Prévia do PNG';if(r.thumb)img.src=r.thumb;else img.alt='Sem prévia';wrap.append(img);
+ const info=document.createElement('div'),name=document.createElement('input');name.type='text';name.value=r.name;name.setAttribute('aria-label','Nome de '+r.file.name);name.maxLength=240;name.oninput=()=>{r.name=name.value;refreshSummary();};info.append(name);
+ const detail=document.createElement('div');detail.className='bf-bank-detail';detail.textContent=(r.file.category||'Na pasta principal')+(r.dim?' · '+r.dim:'')+(r.suggestion?' · '+r.suggestion:'')+(r.error?' · '+r.error:'');info.append(detail);
+ const a=document.createElement('a');a.href='https://drive.google.com/open?id='+encodeURIComponent(r.file.id);a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ver original';a.style.fontSize='10px';info.append(a);wrap.append(info);
+ const select=document.createElement('select');select.setAttribute('aria-label','Categoria de '+r.file.name);for(const c of ['',...cats]){const o=document.createElement('option');o.value=c;o.textContent=c||'Sem categoria';select.append(o);}select.value=r.category;select.onchange=()=>{r.category=select.value;refreshSummary();};wrap.append(select);
+ const dup=document.createElement('div');dup.className='bf-bank-duplicate';const keep=r.exact||r.similar;if(keep){const lab=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=r.trash;check.onchange=()=>{r.trash=check.checked;refreshSummary();};lab.append(check,document.createTextNode('Enviar à lixeira'));dup.append(lab);const hint=document.createElement('div');hint.className='bf-bank-detail';hint.textContent=(r.exact?'Idêntico (MD5) a: ':'Possível semelhança com: ')+keep.file.name;dup.append(hint);const link=document.createElement('a');link.href='https://drive.google.com/open?id='+encodeURIComponent(keep.file.id);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Comparar original preservado';link.style.fontSize='10px';dup.append(link);}else{dup.textContent='—';dup.className+=' bf-bank-detail';}wrap.append(dup);target.append(wrap);
+ }if(!shown){const p=document.createElement('p');p.className='bf-bank-note';p.textContent=rows.length?'Nenhum arquivo neste filtro.':'Consulte a pasta para começar.';target.append(p);}buttons();}
+function progress(i,n,t){$('bfBankProgress').max=Math.max(n,1);$('bfBankProgress').value=i;status(t);}
+async function thumbnail(r){const url=await window.bfPngDrive.download(r.file.id);const image=await loadImageFromDataUrl(url);const w=image.naturalWidth,h=image.naturalHeight;r.dim=`${w} × ${h}`;r.ratio=w/h;
+ const c=document.createElement('canvas');const scale=Math.min(1,224/Math.max(w,h));c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));const x=c.getContext('2d');x.drawImage(image,0,0,c.width,c.height);r.thumb=c.toDataURL('image/png');
+ const hashCanvas=document.createElement('canvas');hashCanvas.width=9;hashCanvas.height=8;const hx=hashCanvas.getContext('2d',{willReadFrequently:true});hx.fillStyle='#fff';hx.fillRect(0,0,9,8);hx.drawImage(image,0,0,9,8);const data=hx.getImageData(0,0,9,8).data,lum=i=>data[i*4]*.299+data[i*4+1]*.587+data[i*4+2]*.114;let bits='';for(let y=0;y<8;y++)for(let x=0;x<8;x++)bits+=lum(y*9+x)>lum(y*9+x+1)?'1':'0';r.hash=bits;
+}
+async function load(){if(state!=='idle')return;if(rows.some(changed)&&!confirm('Descartar alterações não aplicadas e consultar novamente?'))return;state='preview';stop=false;rows=[];summary='';owner='';const ticket=++epoch;buttons();render();try{progress(0,1,'Consultando pasta de PNGs…');const res=await window.bfPngDrive.list();owner=window.bfPngDrive.identity();summary=res.skipped?`${res.skipped} subpasta(s) fora das três categorias não analisada(s)`:'Pasta consultada';rows=res.files.map(f=>({file:f,name:f.name,category:f.category,trash:false}));duplicates();render();for(let i=0;i<rows.length&&!stop;i++){if(ticket!==epoch||owner!==window.bfPngDrive.identity())throw Error('Sessão Google alterada.');const r=rows[i];progress(i,rows.length,`Carregando prévias ${i+1}/${rows.length}: ${r.file.name}`);try{await thumbnail(r);}catch(e){r.error=e.message;}if(i%12===11){duplicates();render();}}duplicates();if(stop)summary+=' · prévias interrompidas';}catch(e){summary=e.message;}finally{state='idle';render();refreshSummary();}}
+async function getModel(){if(!modelPromise)modelPromise=(async()=>{const {pipeline,env,RawImage}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');env.allowLocalModels=false;env.useBrowserCache=true;if(env.backends?.onnx?.wasm)env.backends.onnx.wasm.numThreads=1;const pipe=await pipeline('zero-shot-image-classification','Xenova/clip-vit-base-patch32',{device:'wasm',dtype:'q8',progress_callback:p=>{if(state==='analyze'&&p.status==='progress')status(`Baixando modelo local: ${p.file||''} ${Math.round(p.progress||0)}%`);}});return {pipe,RawImage};})().catch(e=>{modelPromise=null;throw e;});return modelPromise;}
+async function analyze(){if(state!=='idle'||!rows.length)return;state='analyze';stop=false;buttons();try{progress(0,rows.length,'Carregando modelo de classificação local. O primeiro uso baixa os pesos do modelo.');const {pipe,RawImage}=await getModel();for(let i=0;i<rows.length&&!stop;i++){const r=rows[i];if(owner!==window.bfPngDrive.identity())throw Error('Sessão Google alterada.');progress(i,rows.length,`Classificando ${i+1}/${rows.length}: ${r.file.name}`);try{if(!r.thumb)await thumbnail(r);const c=document.createElement('canvas');c.width=c.height=224;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,224,224);const img=await loadImageFromDataUrl(r.thumb);const s=224/Math.max(img.width,img.height),w=img.width*s,h=img.height*s;ctx.drawImage(img,(224-w)/2,(224-h)/2,w,h);const results=await pipe(await RawImage.fromURL(c.toDataURL('image/png')),labels);const top=results[0],category=cats[labels.indexOf(top?.label)];if(category){r.suggestion=`Sugestão: ${category} (${Math.round(top.score*100)}%)`;if(!r.category)r.category=category;}r.error='';}catch(e){r.error=e.message||'Não classificado';}if(i%8===7){duplicates();render();}}duplicates();summary=stop?'Análise interrompida; revise o que foi classificado':'Classificação concluída; revise as sugestões';}catch(e){summary='Modelo indisponível: '+e.message+'. A classificação manual permanece disponível.';}finally{state='idle';render();refreshSummary();}}
+async function apply(){if(state!=='idle')return;const items=rows.filter(changed),plan=items.map(r=>r.trash?{id:r.file.id,trash:true,keep:(r.exact||r.similar)?.file.id}:{id:r.file.id,category:r.category,name:r.name});if(!plan.length)return;const n=plan.filter(p=>p.trash).length;if(!confirm(`Aplicar ${plan.length} alterações na pasta de PNGs?\n${n} arquivo(s) irão para a lixeira do Drive (recuperáveis); os outros serão movidos ou renomeados.\nConfirme somente após revisar as imagens e as cópias preservadas.`))return;state='apply';buttons();try{const count=await window.bfPngDrive.apply(plan,(i,total,name)=>progress(i,total,`Aplicando ${i}/${total}: ${name}`));rows=[];summary=`${count} alterações confirmadas no Drive`;owner='';window.dispatchEvent(new Event('bf:png-bank-updated'));}catch(e){summary=e.message;rows=[];owner='';window.dispatchEvent(new Event('bf:png-bank-updated'));}finally{state='idle';render();refreshSummary();}}
+function close(){if(state!=='idle')return;if(rows.some(changed)&&!confirm('Fechar e descartar as alterações não aplicadas?'))return;rows=[];owner='';summary='';++epoch;d.close();}
+window.openBfPngOrganizer=()=>{if(d.open)return;rows=[];summary='';owner='';filter='all';$('bfBankFilter').value='all';d.showModal();render();status(window.bfPngDrive?.connected()?'Clique em Consultar pasta para listar os PNGs.':'Conecte a conta Google do Beframe para consultar a pasta.');};
+$('bfBankClose').onclick=close;$('bfBankLoad').onclick=load;$('bfBankAnalyze').onclick=analyze;$('bfBankApply').onclick=apply;$('bfBankStop').onclick=()=>{stop=true;buttons();};$('bfBankAuth').onclick=()=>$('bfGoogleAccountButton').click();$('bfBankFilter').onchange=e=>{filter=e.target.value;render();};$('bfBankMark').onclick=()=>{for(const r of rows)if(r.exact)r.trash=true;render();refreshSummary();};d.addEventListener('cancel',e=>{e.preventDefault();close();});d.addEventListener('keydown',e=>e.stopPropagation());window.addEventListener('bf:google-account-change',()=>{if(d.open){if(owner&&owner!==window.bfPngDrive.identity()){stop=true;status('Conta alterada. Consulte novamente antes de aplicar.');}buttons();}});
 })();
 </script>
 </body>
