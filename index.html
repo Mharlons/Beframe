@@ -2679,7 +2679,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V85
+            Beframe by Beside Media © 2026 · V87
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -2800,36 +2800,36 @@
             <div class="bf79-body-settings">
                 <div class="bf79-settings-heading">Ajustes <span id="bf79ActiveSlot"></span></div>
                 <label for="bfOrientation" style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Orientação da moldura</label>
-                <select id="bfOrientation" class="control-select" onchange="bfChangeOrientation(this.value)" style="width:100%;padding:8px 10px;font-size:13px;margin-bottom:4px;">
+                <select hidden tabindex="-1" aria-hidden="true" id="bfOrientation" class="control-select" onchange="bfChangeOrientation(this.value)" style="width:100%;padding:8px 10px;font-size:13px;margin-bottom:4px;">
                     <option value="auto">Automática</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option>
-                </select>
+                </select><div class="bf87-options" id="bf87-bfOrientation" role="group" aria-label="Orientação da moldura"><button type="button" class="bf87-option" data-setting="bfOrientation" data-value="auto" aria-label="Automática" title="Automática" aria-pressed="false" ><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5 M9 15l3-7 3 7 M10 13h4"/></svg><span>Auto</span></button><button type="button" class="bf87-option" data-setting="bfOrientation" data-value="horizontal" aria-label="Horizontal" title="Horizontal" aria-pressed="false" ><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="1.5"/></svg><span>Horizontal</span></button><button type="button" class="bf87-option" data-setting="bfOrientation" data-value="vertical" aria-label="Vertical" title="Vertical" aria-pressed="false" ><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="1.5"/></svg><span>Vertical</span></button></div>
                 <div id="bfOrientationHint" style="font-size:11px;color:#666;margin-bottom:10px;"></div>
-                <label style="font-size:12px; font-weight:700; color:#191e31; display:block; margin-bottom:6px;">Ajuste</label>
-                <select id="fitMode" class="control-select" onchange="updateFrameSettings()" style="width:100%; padding:8px 10px; font-size:13px;">
+                <div class="bf87-heading"><span>Ajuste</span><button type="button" id="applyFitToAll" class="batch-action-btn bf87-batch" title="Aplicar ajuste a todas as imagens" aria-label="Aplicar ajuste a todas as imagens" onclick="applyAppearanceToBatch('fit')"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h14v14 M3 7h14v14H3z M6 13l3 3 5-6"/></svg><span>Todas</span></button></div>
+                <select hidden tabindex="-1" aria-hidden="true" id="fitMode" class="control-select" onchange="updateFrameSettings()" style="width:100%; padding:8px 10px; font-size:13px;">
                     <option value="cover">Cobrir</option>
                     <option value="contain" selected>Conter</option>
                     <option value="fill">Esticar</option>
-                </select>
-                <button type="button" id="applyFitToAll" class="batch-action-btn" onclick="applyAppearanceToBatch('fit')" style="display:flex;width:100%;margin-top:8px;padding:10px;background:#f5f5e5;border-color:#c6c9d2;color:#191e31;">Aplicar a todas as imagens</button>
+                </select><div class="bf87-options" id="bf87-fitMode" role="group" aria-label="Ajuste da imagem"><button type="button" class="bf87-option" data-setting="fitMode" data-value="cover" aria-label="Cobrir" title="Cobrir" aria-pressed="false" ><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9l5-4 10 14 3-3 M8 4v16 M16 4v16" stroke-dasharray="2 2"/></svg><span>Cobrir</span></button><button type="button" class="bf87-option" data-setting="fitMode" data-value="contain" aria-label="Conter" title="Conter" aria-pressed="false" ><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><rect x="8" y="6" width="8" height="12" rx="1"/></svg><span>Conter</span></button><button type="button" class="bf87-option" data-setting="fitMode" data-value="fill" aria-label="Esticar" title="Esticar" aria-pressed="false" ><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V3h5 M16 3h5v5 M21 16v5h-5 M8 21H3v-5 M3 3l6 6 M21 3l-6 6 M21 21l-6-6 M3 21l6-6"/></svg><span>Esticar</span></button></div>
+                
                 <div class="bf79-position-row"><p style="font-size:12px;font-weight:700;margin-bottom:5px;color:#191e31">Posição na moldura</p><div id="bfBodyPosition" class="bf-position-controls" role="group" aria-label="Alinhamento da imagem"><button type="button" class="bf-position-btn" data-align="left" title="Alinhar à esquerda" aria-label="Alinhar à esquerda" onclick="bfAlignBody('left')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v18 M7 6h12v5H7z M7 14h8v4H7z"/></svg></button><button type="button" class="bf-position-btn" data-align="hcenter" title="Centralizar horizontalmente" aria-label="Centralizar horizontalmente" onclick="bfAlignBody('hcenter')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18 M5 6h14v5H5z M8 14h8v4H8z"/></svg></button><button type="button" class="bf-position-btn" data-align="right" title="Alinhar à direita" aria-label="Alinhar à direita" onclick="bfAlignBody('right')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3v18 M5 6h12v5H5z M9 14h8v4H9z"/></svg></button><button type="button" class="bf-position-btn" data-align="top" title="Alinhar ao topo" aria-label="Alinhar ao topo" onclick="bfAlignBody('top')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18 M6 7h5v12H6z M14 7h4v8h-4z"/></svg></button><button type="button" class="bf-position-btn" data-align="vcenter" title="Centralizar verticalmente" aria-label="Centralizar verticalmente" onclick="bfAlignBody('vcenter')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18 M6 5h5v14H6z M14 8h4v8h-4z"/></svg></button><button type="button" class="bf-position-btn" data-align="bottom" title="Alinhar à base" aria-label="Alinhar à base" onclick="bfAlignBody('bottom')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18 M6 5h5v12H6z M14 9h4v8h-4z"/></svg></button><button type="button" class="bf-position-btn" data-align="center" title="Centralizar na horizontal e na vertical" aria-label="Centralizar na horizontal e na vertical" onclick="bfAlignBody('center')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v5 M12 17v5 M2 12h5 M17 12h5 M8 8h8v8H8z"/></svg></button></div><label class="bf79-scope"><input type="checkbox" id="bfAlignAll"> Todas as imagens do artigo</label><div id="bf81AlignHint" hidden>Sem folga lateral. <button type="button" onclick="if(!isResizeModeActive)activateResizeMode()">Redimensionar</button></div></div>
-                <label for="bgMode" style="font-size:12px; font-weight:700; color:#191e31; display:block; margin:10px 0 6px;">Cor de fundo</label>
-                <select id="bgMode" class="control-select" onchange="updateFrameSettings()" style="width:100%; padding:8px 10px; font-size:13px;">
+                <div class="bf87-heading"><span>Cor de fundo</span><button type="button" id="applyBackgroundToAll" class="batch-action-btn bf87-batch" title="Aplicar fundo a todas as imagens" aria-label="Aplicar fundo a todas as imagens" onclick="applyAppearanceToBatch('background')"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h14v14 M3 7h14v14H3z M6 13l3 3 5-6"/></svg><span>Todas</span></button></div>
+                <select hidden tabindex="-1" aria-hidden="true" id="bgMode" class="control-select" onchange="updateFrameSettings()" style="width:100%; padding:8px 10px; font-size:13px;">
                     <option value="dominant">Automático</option>
                     <option value="white">Branco</option>
                     <option value="black">Preto</option>
                     <option value="custom">Personalizado</option>
-                </select>
+                </select><div class="bf87-options bf87-colors" id="bf87-bgMode" role="group" aria-label="Cor de fundo"><button type="button" class="bf87-option" data-setting="bgMode" data-value="dominant" aria-label="Cor automática" title="Cor automática" aria-pressed="false" ><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5 M9 15l3-7 3 7 M10 13h4"/></svg></button><button type="button" class="bf87-option" data-setting="bgMode" data-value="white" aria-label="Branco" title="Branco" aria-pressed="false" ><span class="bf87-swatch" style="background:#fff"></span></button><button type="button" class="bf87-option" data-setting="bgMode" data-value="black" aria-label="Preto" title="Preto" aria-pressed="false" ><span class="bf87-swatch" style="background:#000"></span></button><button type="button" class="bf87-option" id="bf87Recent" title="Última cor usada" aria-label="Última cor usada" aria-pressed="false" onclick="bfUseRecentBg(0)"><span class="bf87-swatch"></span></button><button type="button" id="eyedropperBtn" class="bf87-option" onclick="activateEyedropper()" title="Conta-gotas do fundo" aria-label="Conta-gotas do fundo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l5 5 M13 6l5 5 M14 7l-9 9-1 4 4-1 9-9 M16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3l-2 2"/></svg></button><button type="button" id="bf87Custom" class="bf87-option" title="Escolher cor personalizada" aria-label="Escolher cor personalizada" aria-expanded="false" onclick="bf87ToggleCustom()"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 0-4h-1a1 1 0 0 1 0-2h5a4 4 0 0 0 4-4c0-4-4-8-9-8 M7 10h.01 M10 6h.01 M15 7h.01 M18 11h.01"/></svg></button></div>
                 <div id="customColorGroup" style="display:none; margin-top:8px; gap:8px; align-items:center; flex-wrap:wrap;" class="color-picker-row">
-                    <div class="color-display" id="colorDisplay" style="width:38px; height:38px; flex-shrink:0;"></div>
+                    <input type="color" id="bf87NativeColor" aria-label="Selecionar cor personalizada" value="#ffffff" style="width:29px;height:29px;padding:2px;border:1px solid #d3d5dd;border-radius:6px;background:white;cursor:pointer"><div class="color-display" id="colorDisplay" style="width:38px; height:38px; flex-shrink:0;"></div>
                     <input type="text" id="colorInput" class="color-input" placeholder="#FFFFFF" maxlength="7" value="#FFFFFF" style="font-size:13px; padding:8px; min-width:90px; flex:1;">
-                    <button type="button" class="eyedropper-btn" id="eyedropperBtn" onclick="activateEyedropper()" style="padding:8px 12px; font-size:13px; flex-shrink:0; white-space:nowrap;"><span data-icon="palette" data-icon-size="14"></span> Cor</button>
+                    
                 </div>
                 <div id="bfRecentBg" style="display:none;align-items:center;gap:7px;margin-top:8px;">
                     <span style="font-size:11px;color:#666;flex:1;">Últimas cores</span>
                     <button type="button" class="bf-recent-bg" onclick="bfUseRecentBg(0)" aria-label="Última cor de fundo" style="width:32px;height:32px;border:2px solid #c6c9d2;border-radius:7px;cursor:pointer;"></button>
                     <button type="button" class="bf-recent-bg" onclick="bfUseRecentBg(1)" aria-label="Penúltima cor de fundo" style="width:32px;height:32px;border:2px solid #c6c9d2;border-radius:7px;cursor:pointer;"></button>
                 </div>
-                <button type="button" id="applyBackgroundToAll" class="batch-action-btn" title="Aplicar o fundo selecionado a todas as imagens de corpo" onclick="applyAppearanceToBatch('background')" style="display:flex;width:100%;margin-top:8px;padding:10px;background:#f5f5e5;border-color:#c6c9d2;color:#191e31;">Aplicar a todas as imagens</button>
+                
             </div>
             <!-- Slot de troca de imagem (edit banner) -->
             <details id="bf79Photos"><summary>Fotos e ordem</summary><div id="subSlotUploads"></div></details>
@@ -4210,6 +4210,7 @@
             const f=frames[activeFrameIndex], select=document.getElementById('bfOrientation');
             select.value=f?.orientationOverride || 'auto';
             select.disabled=!f?.uploadedImage || !!customFrameStash;
+            bf87SyncSettings();
             document.getElementById('bfOrientationHint').textContent=customFrameStash?'A moldura PNG personalizada tem orientação fixa.':f?.uploadedImage?'Moldura atual: '+(f.frameOrientation==='horizontal'?'horizontal':'vertical'):'Escolha uma imagem.';
         }
         async function bfChangeOrientation(mode) {
@@ -4230,13 +4231,41 @@
             }catch(e){showNotification('Não foi possível trocar a orientação da moldura.','error');}
             finally{frameChangePending=false;bfSyncOrientation();}
         }
+        // V87 — atalhos visuais, sincronizados com os controles originais.
+        const BF87_BATCH_LABEL='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h14v14 M3 7h14v14H3z M6 13l3 3 5-6"/></svg><span>Todas</span>';
+        let bf87CustomOpen=false;
+        function bf87SyncSettings(){
+            const f=frames[activeFrameIndex], blocked=!f?.uploadedImage||editingBusy||frameChangePending||isProcessingPdf;
+            document.querySelectorAll('#floatingSubpanel [data-setting]').forEach(b=>{const sel=document.getElementById(b.dataset.setting);b.disabled=!!blocked||sel.disabled;b.setAttribute('aria-pressed',String(sel.value===b.dataset.value));});
+            const recent=document.getElementById('bf87Recent'),c=bfRecentBg[0];
+            recent.disabled=!!blocked||!c;recent.querySelector('.bf87-swatch').style.background=c||'repeating-linear-gradient(135deg,#e1e3e9 0 4px,#fff 4px 8px)';
+            recent.title=recent.ariaLabel=c?'Última cor: '+c:'Nenhuma cor recente';
+            recent.setAttribute('aria-pressed',String(!!c&&f?.bgMode==='custom'&&f.customColor?.toUpperCase()===c));
+            const custom=document.getElementById('bf87Custom');custom.disabled=!!blocked;custom.setAttribute('aria-expanded',String(bf87CustomOpen));custom.setAttribute('aria-pressed',String(f?.bgMode==='custom'&&(!c||f.customColor?.toUpperCase()!==c)));
+            document.getElementById('eyedropperBtn').disabled=!!blocked;
+            const native=document.getElementById('bf87NativeColor');native.disabled=!!blocked;if(/^#[0-9a-f]{6}$/i.test(customColor||''))native.value=customColor;
+        }
+        function bf87ToggleCustom(){bf87CustomOpen=!bf87CustomOpen;updateColorPickerVisibility();}
+        function bf87SetColor(color, expectedFrame=frames[activeFrameIndex]){
+            const f=frames[activeFrameIndex];if(!f||f!==expectedFrame||editingBusy||frameChangePending||!/^#[0-9a-f]{6}$/i.test(color))return false;
+            color=color.toUpperCase();if(f.bgMode!=='custom'||f.customColor!==color)pushEditHistory();
+            customColor=color;f.customColor=color;f.bgMode='custom';document.getElementById('bgMode').value='custom';document.getElementById('colorInput').value=color;document.getElementById('colorDisplay').style.backgroundColor=color;
+            bfRememberBg(color);updateColorPickerVisibility();renderFinalCanvas();return true;
+        }
+        document.querySelectorAll('#floatingSubpanel [data-setting]').forEach(b=>b.addEventListener('click',()=>{
+            if(b.disabled||editingBusy||frameChangePending||isProcessingPdf)return;
+            const sel=document.getElementById(b.dataset.setting);if(sel.value===b.dataset.value)return;
+            sel.value=b.dataset.value;sel.dispatchEvent(new Event('change',{bubbles:true}));bf87SyncSettings();
+        }));
+        document.getElementById('bf87NativeColor').addEventListener('change',e=>bf87SetColor(e.target.value));
         const BF_BG_RECENT_KEY='beframe.recentBackgroundColors.v1';
         let bfRecentBg=[];
         try {const stored=JSON.parse(localStorage.getItem(BF_BG_RECENT_KEY)||'[]');if(Array.isArray(stored))bfRecentBg=[...new Set(stored.filter(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)).map(c=>c.toUpperCase()))].slice(0,2);}catch{}
         function bfRenderRecentBg(){
             const row=document.getElementById('bfRecentBg');
-            row.style.display=document.getElementById('bgMode').value==='custom'?'flex':'none';
+            row.style.display=bf87CustomOpen?'flex':'none';
             row.querySelectorAll('button').forEach((b,i)=>{const c=bfRecentBg[i];b.disabled=!c;b.style.background=c||'repeating-linear-gradient(135deg,#eee 0 5px,#fff 5px 10px)';b.title=c?'Usar '+c:'Nenhuma cor recente';b.setAttribute('aria-label',b.title);});
+            bf87SyncSettings();
         }
         function bfRememberBg(color){
             if(!/^#[0-9a-f]{6}$/i.test(color||''))return;
@@ -4287,7 +4316,7 @@
 
         function updateColorPickerVisibility() {
             const bgMode = document.getElementById('bgMode').value;
-            document.getElementById('customColorGroup').style.display = bgMode === 'custom' ? 'flex' : 'none';
+            document.getElementById('customColorGroup').style.display = bf87CustomOpen ? 'flex' : 'none';
             bfRenderRecentBg();
             const applyButton = document.getElementById('applyBackgroundToAll');
             applyButton.disabled = editingBusy || frameChangePending;
@@ -5120,6 +5149,7 @@
 
         // ===== MODO CONTA-GOTAS (COR DE FUNDO) =====
         function activateEyedropper() {
+            if (editingBusy || frameChangePending) return;
             if (!frames[activeFrameIndex]?.uploadedImage) {
                 showNotification('Primeiro carregue uma imagem.', 'warning');
                 return;
@@ -5127,14 +5157,9 @@
             
             if ('EyeDropper' in window) {
                 const eyeDropper = new EyeDropper();
+                const targetFrame=frames[activeFrameIndex];
                 eyeDropper.open().then(result => {
-                    pushEditHistory();
-                    customColor = result.sRGBHex.toUpperCase();
-                    document.getElementById('colorInput').value = customColor;
-                    document.getElementById('colorDisplay').style.backgroundColor = customColor;
-                    frames[activeFrameIndex].customColor = customColor;
-                    bfRememberBg(customColor);
-                    renderFinalCanvas();
+                    if(!bf87SetColor(result.sRGBHex,targetFrame))return;
                     showNotification(`Cor de fundo selecionada: ${customColor}`, 'success');
                 }).catch(() => {
                     showNotification('Conta-gotas cancelado', 'info');
@@ -5196,15 +5221,7 @@
                 const ctx = canvas.getContext('2d');
                 const pixelData = ctx.getImageData(x, y, 1, 1).data;
                 const color = rgbToHex(pixelData[0], pixelData[1], pixelData[2]);
-                pushEditHistory();
-                customColor = color;
-                document.getElementById('colorInput').value = customColor;
-                document.getElementById('colorDisplay').style.backgroundColor = customColor;
-                if (frames[activeFrameIndex]) {
-                    frames[activeFrameIndex].customColor = customColor;
-                    bfRememberBg(customColor);
-                }
-                renderFinalCanvas();
+                if(!bf87SetColor(color)){deactivateEyedropper();return;}
                 showNotification(`Cor de fundo selecionada: ${customColor}`, 'success');
             }
             deactivateEyedropper();
@@ -6543,9 +6560,10 @@
             if(usePosition){document.getElementById('bfAlignAll').disabled=true;document.getElementById('bfBodyPosition').setAttribute('aria-busy','true');}
             if (backgroundButton) {
                 backgroundButton.disabled = true;
-                backgroundButton.textContent = useFit?'Aplicando ajuste…':'Aplicando cor…';
+                backgroundButton.textContent = '…';
+                backgroundButton.setAttribute('aria-busy','true');
             }
-            editingBusy = true;
+            editingBusy = true;bf87SyncSettings();
             const currentIndex = editingPdfResultIndex;
             const batch = [...pdfResults];
             const frameLoads = new Map();
@@ -6622,8 +6640,10 @@
                 if(usePosition){document.getElementById('bfAlignAll').disabled=false;document.getElementById('bfBodyPosition').removeAttribute('aria-busy');}
                 if (backgroundButton) {
                     backgroundButton.disabled = false;
-                    backgroundButton.textContent = 'Aplicar a todas as imagens';
+                    backgroundButton.innerHTML = BF87_BATCH_LABEL;
+                    backgroundButton.setAttribute('aria-busy','false');
                 }
+                bf87SyncSettings();
             }
         }
 
@@ -7913,14 +7933,8 @@
                 if (color.length === 4) {
                     color = '#' + color[1] + color[1] + color[2] + color[2] + color[3] + color[3];
                 }
-                if (color !== customColor) pushEditHistory();
-                customColor = color;
-                this.value = customColor;
-                document.getElementById('colorDisplay').style.backgroundColor = customColor;
-                frames[activeFrameIndex].customColor = customColor;
-                    bfRememberBg(customColor);
-                renderFinalCanvas();
-                showNotification(`Cor de fundo alterada para: ${customColor}`, 'success');
+                if(color!==customColor)bf87SetColor(color);
+                else this.value=customColor;
             } else {
                 this.value = customColor;
                 showNotification('Formato de cor inválido! Use #RRGGBB', 'error');
@@ -9541,7 +9555,7 @@
                     <div class="bfc-edit-tab" id="bfStudioTabAdjustPanel" role="tabpanel" aria-labelledby="bfStudioTabAdjust">
                     <label>Tamanho <span id="bfStudioScaleLabel"></span><input id="bfStudioScale" type="range" min="5" max="250" step="1" value="85"></label>
                     <label>Rotação <span id="bfStudioRotationLabel"></span><input id="bfStudioRotation" type="range" min="-180" max="180" step="1" value="0"></label>
-                    <div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioUp">À frente</button><button type="button" class="bfc-btn" id="bfStudioDown">Atrás</button><button type="button" class="bfc-btn" id="bfStudioMirror">Espelhar</button></div>
+                    <div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioUp" title="À frente" aria-label="À frente"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 12l5-5 5 5 M12 7v12 M5 4h14"/></svg><span>À frente</span></button><button type="button" class="bfc-btn" id="bfStudioDown" title="Atrás" aria-label="Atrás"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 12l5 5 5-5 M12 5v12 M5 20h14"/></svg><span>Atrás</span></button><button type="button" class="bfc-btn" id="bfStudioMirror" title="Espelhar" aria-label="Espelhar"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18 M9 6L3 18h6z M15 6l6 12h-6z"/></svg><span>Espelhar</span></button></div>
 
                     <button type="button" class="bfc-btn bfc-primary" id="bfStudioRemoveBg" disabled>✦ Remover fundo com IA</button>
                     <div class="bfc-ai-progress" id="bfStudioAiProgress" hidden>
@@ -9835,15 +9849,78 @@
             [/\b(electrician\w*|eletricista\w*|electricista\w*)\b/,'Eletricista trabalhando',''],
             [/\b(driver\w*|motorista\w*|conductor\w*)\b/,'Motorista trabalhando',''],
             [/\b(student\w*|estudant\w*|estudiant\w*)\b/,'Estudante estudando',''],
+            [/\b(security guard\w*|vigilant\w*|seguranca patrimonial|guardia de seguridad)\b/,'Profissional de segurança em seu posto',''],
+            [/\b(receptionist\w*|recepcionist\w*|front desk clerk\w*)\b/,'Recepcionista atendendo no balcão',''],
+            [/\b(waiter\w*|waitress\w*|garco\w*|meser\w*|camarer\w*)\b/,'Profissional servindo clientes em restaurante',''],
+            [/\b(mechanic\w*|mecanic\w*|auto repair)\b/,'Mecânico trabalhando em uma oficina','Ferramentas de oficina'],
+            [/\b(plumber\w*|encanador\w*|fontaner\w*|plomer\w*)\b/,'Encanador trabalhando em uma instalação','Ferramentas'],
+            [/\b(teacher\w*|professor\w*|maestr[oa]s?|docent\w*)\b/,'Professor ensinando em sala de aula',''],
+            [/\b(caregiver\w*|care worker\w*|cuidador\w*|home health aide\w*)\b/,'Cuidador auxiliando uma pessoa',''],
+            [/\b(factory worker\w*|production worker\w*|operador\w* de producao|operari\w*|operador\w* de fabrica)\b/,'Operador trabalhando em uma fábrica',''],
+            [/\b(farm worker\w*|agricultural worker\w*|farmhand\w*|trabalhador\w* rural|trabajador\w* agricola|jornaler\w*)\b/,'Trabalhador rural em atividade',''],
+            [/\b(babysitt\w*|nanny|nannies|baba[s]?|niner[oa]s?)\b/,'Profissional cuidando de uma criança',''],
+            [/\b(barber\w*|hairdress\w*|cabeleireir\w*|peluquer\w*)\b/,'Profissional cortando cabelo',''],
+            [/\b(welders?|welding|soldador\w*|soldadura)\b/,'Soldador trabalhando com equipamento de proteção',''],
+            [/\b(call center|customer service (?:representative|agent)|atendente\w*|telemarketing|atencion al cliente)\b/,'Profissional atendendo clientes com headset','Headset'],
+            [/\b(household cleaning|house cleaning|cleaning jobs?|limpeza domestica|servicios? de limpieza)\b/,'Profissional realizando limpeza','Material de limpeza'],
+            [/\b(snap|food stamps?|food assistance|ebt|auxilio alimentacao|asistencia alimentaria|cupones de alimentos)\b/,'Pessoa comprando alimentos em um supermercado','Cesta de compras'],
+            [/\b(lifeline|affordable connectivity|internet (?:access|plans?|service|assistance)|broadband|wifi|wi-fi|banda larga|acesso a internet|internet gratis|internet gratuita|internet gratuito)\b/,'Pessoa usando um celular ou computador para acessar a internet','Roteador Wi-Fi'],
+            [/\b(medicaid|medicare|health insurance|health coverage|medical insurance|seguro (?:de salud|medico|saude)|plano de saude|cobertura medica)\b/,'Pessoa consultando informações sobre cobertura de saúde',''],
+            [/\b(diabetes|insulin\w*|insulina)\b/,'Pessoa conferindo seu tratamento de diabetes',''],
+            [/\b(healthcare|health care|medical care|medical treatment|cuidados? de salud|tratamento medico|assistencia medica|atendimento medico|salud|saude)\b/,'Pessoa conversando com um profissional de saúde',''],
+            [/\b(mortgage\w*|home loans?|housing assistance|rent assistance|rental assistance|affordable housing|aluguel|hipotec\w*|vivienda|habitacao|moradia)\b/,'Pessoa analisando opções de moradia','Chaves de uma casa'],
+            [/\b(auto insurance|car insurance|seguro (?:auto|automovel|de carro|de coche))\b/,'Pessoa conferindo documentos de seguro do veículo','Carro'],
+            [/\b(auto loans?|car loans?|vehicle financ\w*|financiamento (?:de|de um) (?:carro|veiculo)|prestamo (?:de|para) (?:auto|coche))\b/,'Pessoa avaliando a compra de um veículo','Carro'],
+            [/\b(credit cards?|debit cards?|cart(?:ao|oes) de (?:credito|debito)|tarjetas? de (?:credito|debito))\b/,'Pessoa segurando um cartão bancário','Cartão'],
+            [/\b(credit score|credit report|credit history|credit rating|pontuacao de credito|historico de credito|puntaje de credito|historial crediticio)\b/,'Pessoa conferindo seu histórico de crédito',''],
+            [/\b(personal loans?|payday loans?|loans?|borrow\w*|financiamento\w*|emprestim\w*|prestam\w*)\b/,'Pessoa analisando uma proposta de empréstimo','Documentos financeiros'],
+            [/\b(bank accounts?|checking accounts?|savings accounts?|contas? bancaria\w*|cuentas? bancaria\w*|conta corrente|conta poupanca)\b/,'Pessoa consultando sua conta bancária',''],
+            [/\b(earned income tax credit|eitc|tax refunds?|tax credits?|tax return\w*|income tax|taxes|imposto de renda|declaracao fiscal|reembolso de impuestos|impuesto\w*)\b/,'Pessoa conferindo documentos para a declaração de impostos','Documentos e calculadora'],
+            [/\b(retirement|retiree\w*|pensions?|social security|aposentador\w*|aposentad\w*|previdencia|jubilaci\w*|pension\w*|seguridad social)\b/,'Pessoa consultando informações sobre aposentadoria ou previdência',''],
+            [/\b(disability benefits|disability assistance|disability insurance|beneficios? (?:por|de) incapacidade|discapacidad|deficiencia)\b/,'Pessoa consultando informações sobre assistência e acessibilidade',''],
+            [/\b(scholarship\w*|student aid|financial aid for students|tuition|bolsas? de estudo|becas?|matricula)\b/,'Estudante consultando informações sobre educação','Livros'],
+            [/\b(unemployment|desemprego|desempleo|seguro desemprego)\b/,'Pessoa procurando oportunidades de emprego',''],
+            [/\b(immigration|visa application|visa requirements|imigracao|inmigracion|visto\w*|visado\w*|travel visas?)\b/,'Pessoa organizando documentos de imigração','Passaporte'],
+            [/\b(public transport\w*|bus pass|transporte publico|autobus|onibus)\b/,'Pessoa utilizando transporte público',''],
+            [/\b(budget\w*|personal finance|financial planning|orcamento\w*|financas pessoais|presupuesto|finanzas personales)\b/,'Pessoa organizando suas finanças','Calculadora'],
             [/\b(smartphone\w*|cell\s?phone\w*|mobile phone\w*|celular\w*|telefono movil|telefone movel)\b/,'Pessoa usando o celular','Smartphone'],
             [/\b(computer\w*|laptop\w*|notebook\w*|computador\w*|ordenador\w*)\b/,'Pessoa usando um computador','Computador'],
-            [/\b(credit cards?|debit cards?|cart(?:ao|oes) de (?:credito|debito)|tarjetas? de (?:credito|debito))\b/,'Pessoa segurando um cartão','Cartão'],
             [/\b(passports?|passaport\w*|pasaport\w*)\b/,'Pessoa segurando um passaporte','Passaporte'],
             [/\b(resume\b|curricul\w*|cv\b)\b/,'Pessoa conferindo um currículo','Currículo'],
             [/\b(carros?|cars?|automovel|automoveis|automovil\w*|coches?)\b/,'Pessoa ao lado de um carro','Carro'],
             [/\b(package\w*|encomenda\w*|pacote\w*|paquete\w*)\b/,'Pessoa segurando uma encomenda','Encomenda']
         ];
-        function briefVisual(...sources){const primary=sources.map(t=>briefRules.find(r=>r[0].test(briefFold(t)))).find(Boolean);return primary?{person:primary[1],object:primary[2]||'Dispensável; nenhum objeto específico indicado.'}:{person:'Sem sugestão específica segura para este tema.',object:'Dispensável; nenhum objeto específico indicado.'};}
+        // V86: as ideias são cenas ilustrativas, não afirmações sobre o artigo.
+        // Prioriza profissões e assuntos concretos no título/meta; uma palavra genérica
+        // na meta não impede que a abertura esclareça o tema.
+        const briefGeneralRules=[
+            [/\b(insurance|seguros?|aseguradoras?|apolices?|polizas?)\b/,'Pessoa conferindo uma proposta de seguro','Documentos'],
+            [/\b(job\w*|career\w*|hiring|vacanc\w*|employment|work opportunit\w*|emprego\w*|vaga\w*|trabalho|empleo\w*|trabajo|vacante\w*|contratacion)\b/,'Pessoa procurando uma vaga de emprego',''],
+            [/\b(benefits?|assistance|aid programs?|eligib\w*|government programs?|support programs?|benefici\w*|assistencia|auxili\w*|ayuda\w*|subsid\w*|elegibil\w*|programas? de apoyo)\b/,'Pessoa consultando informações sobre um programa de assistência',''],
+            [/\b(apps?|applications? for (?:android|iphone)|aplicativ\w*|aplicacion\w*|android|iphone|download\w*|baixar|descargar)\b/,'Pessoa usando um aplicativo no celular','Smartphone'],
+            [/\b(online|website\w*|websites?|digital\w*|internet|sitio web|site\w*)\b/,'Pessoa consultando informações pela internet',''],
+            [/\b(application\w*|apply|applying|registration|register\w*|enroll\w*|solicit\w*|inscri\w*|cadastro|registro|inscripci\w*|tramite\w*)\b/,'Pessoa preenchendo uma solicitação',''],
+            [/\b(documents?|documentation|paperwork|document\w*|formulario\w*|formular\w*|forms?)\b/,'Pessoa conferindo documentos',''],
+            [/\b(shopping|purchas\w*|buying|compras?|comprar|tienda\w*|loja\w*)\b/,'Pessoa avaliando uma compra','']
+        ];
+        const briefNoObject='Dispensável; nenhum objeto específico indicado.';
+        function briefTopic(title,meta,opening){
+            // Evita pesquisar uma frase inteira ou metadados editoriais na Magnific.
+            const raw=String(title||meta||opening||'').replace(/^(?:h1\s*[:：]\s*|lp\s*[-:–]?\s*)/i,'').replace(/\s*[|｜│].*$/,'').replace(/\s+(?:ESP|ENG|ING|FRA|ITA|DEU|POR|EN|ES|PT|BR)\s*$/i,'').trim();
+            return briefLimit(raw.replace(/^(?:(?:how to|learn how to|discover how to|find out how to|como|saiba como|descubra como|c[oó]mo|aprende a)\s+)+/i,'').replace(/\s+/g,' ').replace(/[.?!:;]+$/,'').trim(),100);
+        }
+        function briefVisual(meta='',title='',opening=''){
+            const source=[meta,title,opening].map(briefFold),topic=briefTopic(title,meta,opening);
+            const find=(rules,values)=>values.map(t=>rules.find(r=>r[0].test(t))).find(Boolean);
+            // Celular/computador são cenas úteis, mas não devem ganhar de um tema editorial concreto.
+            const genericDevices=briefRules.filter(r=>r[1]==='Pessoa usando o celular'||r[1]==='Pessoa usando um computador');
+            const concrete=briefRules.filter(r=>!genericDevices.includes(r));
+            const main=find(concrete,source.slice(0,2)),intro=find(concrete,source.slice(2));
+            const primary=main||intro||find(genericDevices,source)||find(briefGeneralRules,source);
+            if(primary)return {person:primary[1],object:primary[2]||briefNoObject,personSearch:primary[1],objectSearch:primary[2],kind:main||intro?'specific':'general'};
+            if(topic)return {person:`Pessoa pesquisando informações sobre: ${topic}.`,object:briefNoObject,personSearch:topic,objectSearch:'',kind:'fallback'};
+            return {person:'Importe um artigo ou informe seu título para receber ideias de capa.',object:briefNoObject,personSearch:'',objectSearch:'',kind:'none'};
+        }
         async function briefNative(meta,lang){let lm;try{
             if(!globalThis.LanguageModel||!['en','es','de','fr','ja','pt','it'].includes(lang))return null;
             const opts={expectedInputs:[{type:'text',languages:[...new Set(['en',lang])]}],expectedOutputs:[{type:'text',languages:['en']}]};if(await LanguageModel.availability(opts)!=='available')return null;lm=await LanguageModel.create(opts);
@@ -9856,28 +9933,28 @@
             $('bfStudioBriefSummary').textContent=summary;$('bfStudioBriefPerson').textContent=person;$('bfStudioBriefObject').textContent=object;$('bfStudioBriefStatus').textContent=note;
             for(const [id,term] of [['bfStudioBriefSearchPerson',personSearch],['bfStudioBriefSearchObject',objectSearch]]){const b=$(id);b.hidden=!term;b.onclick=()=>{brief.close();window.openBfStock('studio');const field=$('bfStockTerm');field.value=briefLimit(term,190);$('bfStockSearch').requestSubmit();};}
         }
-        // Primeiro a resposta rápida; a IA generativa só é executada sob demanda.
+        // V86: resposta rápida; refinamento local oportunista quando a ideia inicial for ampla.
         const briefPending=new WeakMap();let briefView=null;
         function briefData(raw,ctx){
             let data=ctx&&briefCache.get(ctx);if(data)return data;
-            const title=ctx?.heading||splitArticleTitle(raw).text,meta=ctx?.metaDescription||bfExtractMetaDescription(ctx?.text),opening=ctx?.opening||'',v=ctx?briefVisual(meta,title,opening):briefVisual('');
-            const context=ctx?[meta,title,opening].filter(Boolean).join('\n'):'';
-            data={title,v,raw,ctx,context,opening,extract:meta||opening|| (ctx?title:''),hasMeta:!!meta,lang:splitArticleTitle(raw).lang,translated:null,refined:null};
+            const title=ctx?.heading||splitArticleTitle(raw).text,meta=ctx?.metaDescription||bfExtractMetaDescription(ctx?.text),opening=ctx?.opening||'',v=briefVisual(meta,title,opening);
+            const context=[meta,title,opening].filter(Boolean).join('\n');
+            data={title,v,raw,ctx,context,opening,extract:meta||opening||title,hasMeta:!!meta,lang:splitArticleTitle(raw).lang,translated:null,refined:null};
             if(ctx)briefCache.set(ctx,data);return data;
         }
         function briefRender(data){
             if(!brief.open||briefView!==data||!dialog.open)return;
             const {v,ctx,extract}=data,refined=data.refined,translated=data.translated;
-            const person=refined?.person||v.person,object=refined?refined.object||'Dispensável':v.object;
+            const localTitle=articleTranslations.get(data.raw),person=refined?.person||(v.kind==='fallback'&&localTitle?`Pessoa pesquisando informações sobre: ${briefTopic(splitArticleTitle(localTitle).text)}.`:v.person),object=refined?refined.object||'Dispensável':v.object;
             const summary=translated||extract||'Importe o artigo para consultar o contexto editorial.';
-            $('bfStudioBriefSource').textContent=data.hasMeta?'Resumo · Meta description':'Resumo · abertura do artigo';
-            const note=!extract?'Sem contexto editorial importado.':`${data.hasMeta?'Meta description':'Abertura'} · ${ctx.source} · ${translated||data.lang==='pt'?'PT':data.busy?'traduzindo quando disponível…':'idioma original'} · sugestões baseadas no título, meta e abertura${refined?' · IA local':''}.`;
-            briefSet(briefLimit(summary,310),person,object,note,refined?.personSearch||(person.startsWith('Sem sugestão')?(ctx?data.title:''):person),refined?.objectSearch||(object.startsWith('Dispensável')?'':object));
-            $('bfStudioBriefSearchPerson').textContent=person.startsWith('Sem sugestão')?'Buscar pelo tema':'Buscar na Magnific';
+            $('bfStudioBriefSource').textContent=data.hasMeta?'Resumo · Meta description':data.opening?'Resumo · abertura do artigo':'Contexto · título do artigo';
+            const note=!extract?'Sem contexto editorial importado.':`${data.hasMeta?'Meta description':data.opening?'Abertura':'Título'} · ${ctx?.source||'Título informado'} · ${translated||data.lang==='pt'?'PT':data.busy?'traduzindo quando disponível…':'idioma original'} · ${refined?'ideias refinadas com IA local':v.kind==='fallback'?'ideia inicial pelo tema; ajuste conforme a capa':'sugestões de composição pelo contexto disponível'}.`;
+            briefSet(briefLimit(summary,310),person,object,note,refined?.personSearch||v.personSearch,refined?.objectSearch||(refined?'':v.objectSearch));
+            $('bfStudioBriefSearchPerson').textContent='Buscar na Magnific';
             const btn=$('bfStudioBriefTranslate'),ref=$('bfStudioBriefRefine');
-            btn.hidden=!extract||!globalThis.Translator||(!data.lang&&!globalThis.LanguageDetector)||data.lang==='pt'||!!translated||!!refined;btn.disabled=!!data.busy;
+            btn.hidden=!ctx||!extract||!globalThis.Translator||(!data.lang&&!globalThis.LanguageDetector)||data.lang==='pt'||!!translated||!!refined;btn.disabled=!!data.busy;
             ref.hidden=!extract||!globalThis.LanguageModel||!['en','es','de','fr','ja','pt','it'].includes(data.lang)||!!refined;ref.disabled=!!data.refining;
-            if(data.note)$('bfStudioBriefStatus').textContent=data.note;
+            if(data.note)$('bfStudioBriefStatus').textContent=data.note+(v.kind==='fallback'&&!refined?' · ideia inicial pelo tema.':'');
         }
         function prepareBrief(raw,ctx,manual=false){
             const data=briefData(raw,ctx);if(!ctx||!data.extract||data.translated||data.lang==='pt')return Promise.resolve(data);
@@ -9890,7 +9967,7 @@
                     if(data.lang==='pt')return data;
                     if(!data.lang){data.note='Idioma não identificado · resumo no idioma original.';return data;}
                     const result=await sharedTranslate(data.extract,data.lang,manual,n=>{data.note='Preparando tradução local… '+Math.round(n*100)+'%';briefRender(data);});
-                    if(result.translated){data.translated=result.text;const translatedIdeas=briefVisual(result.text);if(data.v.person.startsWith('Sem sugestão')&&!translatedIdeas.person.startsWith('Sem sugestão'))data.v=translatedIdeas;}
+                    if(result.translated){data.translated=result.text;const translatedIdeas=briefVisual(result.text,data.title,data.opening);const rank={none:0,fallback:1,general:2,specific:3};if(rank[translatedIdeas.kind]>rank[data.v.kind])data.v=translatedIdeas;}
                     else data.note='Resumo disponível no idioma original · tradução local ainda não disponível.';
                 }catch(e){data.note='Resumo disponível no idioma original · não foi possível traduzir agora.';}
                 finally{data.busy=false;if(data.translated||data.lang==='pt')data.note='';briefRender(data);}
@@ -9900,21 +9977,29 @@
         $('bfStudioBriefOpen').onclick=()=>{
             if(brief.open)return;const raw=($('articleTitle')?.value||'').trim(),ctx=bfArticleContext?.title===raw?bfArticleContext:null;
             ++briefTicket;briefView=briefData(raw,ctx);brief.showModal();briefRender(briefView);
-            if(ctx)void prepareBrief(raw,ctx);
+            const data=briefView;if(ctx)void prepareBrief(raw,ctx).then(()=>briefAutoRefine(data));else void briefAutoRefine(data);
+            if(data.lang)void briefAutoRefine(data);
+            else if(!ctx&&data.context)void sharedLanguage(raw,data.extract).then(lang=>{data.lang=lang;briefRender(data);return briefAutoRefine(data);});
         };
         $('bfStudioBriefTranslate').onclick=()=>{const data=briefView;if(data?.ctx)void prepareBrief(data.raw,data.ctx,true);};
-        $('bfStudioBriefRefine').onclick=async()=>{
-            const data=briefView;if(!data?.extract||data.refining)return;data.refining=true;data.note='Refinando com IA local… o resumo rápido continua disponível.';briefRender(data);
+        async function briefAutoRefine(data){
+            if(!brief.open||briefView!==data||!data?.context||!globalThis.LanguageModel||data.refined||data.autoTried||data.refining||!['fallback','general'].includes(data.v.kind))return;
+            if(!data.lang)return; // aguarda a detecção já existente; não baixa modelos.
+            data.autoTried=true;await briefRefine(data,true);
+        }
+        async function briefRefine(data,automatic=false){
+            if(!data?.extract||data.refining)return;data.refining=true;if(!automatic)data.note='Refinando com IA local… o resumo rápido continua disponível.';briefRender(data);
             try{
                 const native=await briefNative(data.context,data.lang);
-                if(!native){data.note='IA local indisponível · sugestões editoriais mantidas.';return;}
+                if(!native){if(!automatic)data.note='IA local indisponível · sugestões editoriais mantidas.';return;}
                 let person=native.person,object=native.object;
                 try{if(person)person=(await sharedTranslate(person,'en')).text;if(object)object=(await sharedTranslate(object,'en')).text;}catch{}
-                if(!person&&!object){data.note='Nenhuma sugestão adicional sustentada pelo contexto.';return;}
+                if(!person&&!object){if(!automatic)data.note='Ideias iniciais mantidas · nenhum refinamento adicional.';return;}
                 data.refined={person:person||data.v.person,object:object||data.v.object,personSearch:native.person,objectSearch:native.object};data.note='';
-            }catch{data.note='Não foi possível refinar · o resumo rápido foi mantido.';}
+            }catch{if(!automatic)data.note='Não foi possível refinar · o resumo rápido foi mantido.';}
             finally{data.refining=false;briefRender(data);}
-        };
+        }
+        $('bfStudioBriefRefine').onclick=()=>{void briefRefine(briefView);};
         $('bfStudioBriefClose').onclick=()=>brief.close();brief.addEventListener('close',()=>{++briefTicket;briefView=null;});brief.addEventListener('keydown',e=>e.stopPropagation());
 
         // V68: catálogo Drive paginado, com catálogo GitHub original preservado como alternativa.
@@ -11969,6 +12054,8 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     'use strict';
     // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
+        {id:'v87-visual-adjust',version:'V87',scope:'floatingSubpanel',target:'bf87-bgMode',title:'Ajustes a um clique',copy:'Escolha a orientação, o ajuste e a cor pelos ícones. O conta-gotas aplica a cor diretamente; Todas aplica a escolha ao artigo.'},
+        {id:'v86-brief-ideas',version:'V86',scope:'bfStudioBrief',target:'bfStudioBriefPerson',title:'Mais ideias para a capa',copy:'O título, a meta e a abertura ajudam a sugerir cenas de mais temas. Quando o assunto não for reconhecido, você ainda pode buscar pelo tema na Magnific.'},
         {id:'v85-detail-preview',version:'V85',scope:'previewSection',target:'bf79ViewControls',title:'Prévia com mais nitidez',copy:'Ao ampliar, o Beframe redesenha a montagem a partir das fotos originais, em vez de ampliar o JPG. A resolução padronizada da exportação continua a mesma.'},
         {id:'v84-opening-brief',version:'V84',scope:'bfStudioBrief',target:'bfStudioBriefSummary',title:'Contexto mais completo',copy:'A meta continua sendo a base do resumo. O título e a introdução ajudam a sugerir a pessoa e o objeto. Busque cada sugestão diretamente na Magnific.'},
         {id:'v83-meta-brief',version:'V83',scope:'bfStudioBrief',target:'bfStudioBriefSummary',title:'Contexto pela Meta description',copy:'O resumo prioriza a descrição editorial do artigo.'},
@@ -12160,6 +12247,32 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
 #bf85DetailCanvas[hidden]{display:none!important;}
 #canvas.bf85-detail-active{opacity:0;}
 #previewSection #cropOverlay{z-index:3;}
+</style>
+<style id="bf-v87-visual-settings">
+#floatingSubpanel .bf79-body-settings select[hidden]{display:none!important;}
+#floatingSubpanel .bf87-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:0;}
+#floatingSubpanel .bf87-colors{grid-template-columns:repeat(6,minmax(0,1fr));}
+#floatingSubpanel .bf87-option{appearance:none;background:white;color:#191e31;border:1px solid #d3d5dd;border-radius:7px;min-width:0;min-height:34px;padding:4px 2px;display:flex;align-items:center;justify-content:center;gap:3px;flex-direction:column;cursor:pointer;font:inherit;font-size:10px;font-weight:650;line-height:1.05;}
+#floatingSubpanel .bf87-option svg{width:18px;height:18px;flex:none;}
+#floatingSubpanel .bf87-option[aria-pressed=true],#floatingSubpanel .bf87-option.active,#floatingSubpanel .bf87-option[aria-expanded=true]{background:#f4f4dc;border-color:#191e31;box-shadow:inset 0 0 0 1px #191e31;}
+#floatingSubpanel .bf87-option:disabled{opacity:.42;cursor:not-allowed;}
+#floatingSubpanel .bf87-option:focus-visible,#floatingSubpanel .bf87-batch:focus-visible{outline:2px solid #191e31;outline-offset:2px;}
+#floatingSubpanel .bf87-option:hover:not(:disabled){border-color:#191e31;}
+#floatingSubpanel .bf87-swatch{display:block;width:20px;height:20px;border:1px solid #b9bdc8;border-radius:4px;}
+#floatingSubpanel .bf87-heading{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:11px;font-weight:700;color:#191e31;min-width:0;}
+#floatingSubpanel .bf87-heading .bf87-batch{width:auto!important;min-height:25px!important;padding:3px 6px!important;background:#f5f5e5;gap:3px;display:inline-flex;font-size:10px!important;white-space:nowrap;}
+#floatingSubpanel .bf87-batch svg{width:13px;height:13px;flex:none;}
+#floatingSubpanel #colorDisplay{display:none!important;}
+#floatingSubpanel #bfRecentBg{font-size:10px;}
+#floatingSubpanel #subBrushPanel .shape-buttons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;}
+#floatingSubpanel #subBrushPanel .shape-btn{min-width:0;height:32px;padding:2px;font-size:15px;border-radius:7px;}
+#bfCoverStudio #bfStudioTabAdjustPanel .bfc-actions .bfc-btn{display:flex;align-items:center;justify-content:center;gap:3px;padding:5px 2px;min-width:0;font-size:10px;}
+#bfCoverStudio #bfStudioTabAdjustPanel .bfc-actions svg{width:15px;height:15px;flex:none;}
+#bfCoverStudio #bfStudioPosition{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;}
+#bfCoverStudio #bfStudioPosition .bf-position-btn{min-width:0;min-height:32px;padding:2px;font-size:0;gap:0;}
+#bfCoverStudio #bfStudioPosition .bf-position-btn svg{width:15px;height:15px;flex:none;}
+#bfCoverStudio #bfStudioPosition .bf-position-btn[data-align=center]{grid-column:auto;background:#f5f5e5;}
+@media(max-width:520px){#floatingSubpanel .bf87-option{min-height:39px;}}
 </style>
 </body>
 </html>
