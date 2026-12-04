@@ -2668,7 +2668,7 @@
             </div>
             <div class="canvas-container">
             <div class="canvas-wrapper">
-                    <canvas id="canvas"></canvas><div id="bf79Selection" aria-hidden="true" hidden></div>
+                    <canvas id="canvas"></canvas><canvas id="bf85DetailCanvas" aria-hidden="true" hidden></canvas><div id="bf79Selection" aria-hidden="true" hidden></div>
                     <div class="crop-overlay" id="cropOverlay"></div>
                     <div class="shape-preview-overlay" id="shapePreviewOverlay"></div>
                 </div>
@@ -2679,7 +2679,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V84
+            Beframe by Beside Media © 2026 · V85
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -3935,9 +3935,10 @@
         function renderFinalCanvas() {
             drawFrameComposition(document.getElementById('canvas'), frames.slice(0, frameCount));
             bf79RefreshView();
+            bf85ScheduleDetail(true);
         }
 
-        function drawFrameComposition(canvas, frames) {
+        function drawFrameComposition(canvas, frames, renderScale = 1) {
             if (frames.length === 0) return;
             const frameCount = frames.length;
             const ctx = canvas.getContext('2d');
@@ -3961,8 +3962,11 @@
 
             if (canvasWidth === 0 || canvasHeight === 0) return;
 
-            canvas.width = canvasWidth;
-            canvas.height = canvasHeight;
+            // A prévia HD usa o mesmo espaço lógico da composição padrão.
+            // As dimensões de exportação e as coordenadas de edição não mudam.
+            canvas.width = Math.max(1, Math.round(canvasWidth * renderScale));
+            canvas.height = Math.max(1, Math.round(canvasHeight * renderScale));
+            ctx.setTransform(canvas.width / canvasWidth, 0, 0, canvas.height / canvasHeight, 0, 0);
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
 
@@ -7397,6 +7401,41 @@
             const prev=document.getElementById('bf79PrevSlot'),next=document.getElementById('bf79NextSlot');prev.hidden=next.hidden=frameCount<=1;prev.disabled=activeFrameIndex<=0;next.disabled=activeFrameIndex>=frameCount-1;
             const pan=document.getElementById('bf79Pan');pan.setAttribute('aria-pressed',String(bf79PanMode));canvas.classList.toggle('bf79-pan',bf79PanMode);
             bf81AlignmentHint();
+            bf85ScheduleDetail();
+        }
+        // V85: renderização visual em alta densidade diretamente dos originais.
+        // O canvas principal continua sendo a referência para pincel, clique,
+        // histórico, seleção e JPG. A camada HD nunca é usada como arquivo fonte.
+        var bf85DetailRequest=0,bf85DetailDirty=true,bf85DetailKey='';
+        function bf85ClearDetail(){
+            const detail=document.getElementById('bf85DetailCanvas'),base=document.getElementById('canvas');
+            if(detail&&!detail.hidden){detail.hidden=true;detail.width=1;detail.height=1;}
+            base?.classList.remove('bf85-detail-active');bf85DetailKey='';bf85DetailDirty=true;
+        }
+        function bf85DetailScale(w,h,displayWidth,dpr){
+            if(!(w>0&&h>0&&displayWidth>0))return 1;
+            // Limites de memória e de tamanho compatíveis inclusive com mobile.
+            const desired=displayWidth/w*Math.max(1,dpr||1);
+            return Math.max(1,Math.min(desired,4,4096/w,4096/h,Math.sqrt(10000000/(w*h))));
+        }
+        function bf85ScheduleDetail(dirty=false){
+            if(dirty)bf85DetailDirty=true;
+            if(bf85DetailRequest)return;
+            bf85DetailRequest=requestAnimationFrame(()=>{
+                bf85DetailRequest=0;
+                const base=document.getElementById('canvas'),detail=document.getElementById('bf85DetailCanvas');
+                if(!base||!detail||!document.getElementById('previewSection')?.classList.contains('active')){bf85ClearDetail();return;}
+                const r=base.getBoundingClientRect();
+                const scale=bf85DetailScale(base.width,base.height,r.width,window.devicePixelRatio);
+                if(scale<=1.05||!frames.slice(0,frameCount).some(f=>f?.uploadedImage)){bf85ClearDetail();return;}
+                const key=base.width+'x'+base.height+'@'+Math.round(scale*1000);
+                if(!bf85DetailDirty&&key===bf85DetailKey&&!detail.hidden)return;
+                try{
+                    drawFrameComposition(detail,frames.slice(0,frameCount),scale);
+                    detail.hidden=false;base.classList.add('bf85-detail-active');
+                    bf85DetailKey=key;bf85DetailDirty=false;
+                }catch(err){bf85ClearDetail();console.warn('Beframe: prévia HD indisponível; prévia padrão mantida.',err);}
+            });
         }
         function bf79SetZoom(z,point){
             bf81ViewMode='zoom';bf79ZoomFactor=Math.max(.5,Math.min(8,z));bf79RefreshView();bf81CenterAt(point);
@@ -7443,6 +7482,7 @@
         for(const type of ['pointerup','pointercancel','lostpointercapture'])bf79Canvas.addEventListener(type,bf79EndDrag);
         function bf81ResizeView(){bf79RefreshView();if(bf81ViewMode==='focus'&&document.getElementById('previewSection').classList.contains('active'))bf81CenterSlot();}
         window.addEventListener('resize',bf81ResizeView);
+        new MutationObserver(()=>{if(!document.getElementById('previewSection').classList.contains('active'))bf85ClearDetail();else bf85ScheduleDetail(true);}).observe(document.getElementById('previewSection'),{attributes:true,attributeFilter:['class']});
         if(typeof ResizeObserver==='function'){new ResizeObserver(bf81ResizeView).observe(bf79Canvas.closest('.canvas-container'));}
         bf79Canvas.addEventListener('dblclick',e=>{if(e.pointerType==='touch'||isCropModeActive||isBrushModeActive||isEyedropperActive||isBrushEyedropperActive||bf79PanMode||frameCount<=1)return;bf81ViewMode==='focus'?bf79FitAll():bf79FocusSlot();});
         for(const id of ['ftCropBtn','ftResizeBtn','ftBrushBtn','ftUndoBtn','ftRedoBtn']){const b=document.getElementById(id);if(b&&!b.title)b.title=b.getAttribute('aria-label')||b.textContent.trim();}
@@ -8132,6 +8172,8 @@
                     const source = await response.blob();
                     const bitmap = await createImageBitmap(source);
                     try {
+                        // Se a fonte já é JPEG válido, não recomprimir o original.
+                        if(source.type.toLowerCase()==='image/jpeg')return source;
                         const canvas = document.createElement('canvas');
                         canvas.width = bitmap.width;
                         canvas.height = bitmap.height;
@@ -8139,7 +8181,7 @@
                         ctx.fillStyle = '#fff';
                         ctx.fillRect(0, 0, canvas.width, canvas.height);
                         ctx.drawImage(bitmap, 0, 0);
-                        const jpg = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+                        const jpg = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 1));
                         if (jpg) return jpg;
                     } finally {
                         bitmap.close();
@@ -9655,6 +9697,7 @@
         }
         $('bfStudioPosition').addEventListener('click',e=>{const b=e.target.closest('button[data-align]');if(b&&!b.disabled)alignStudioLayer(b.dataset.align);});
         function paint(c, context, outline) {
+            context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high';
             context.clearRect(0,0,c.width,c.height); context.fillStyle='#fff'; context.fillRect(0,0,c.width,c.height);
             if(bg) context.drawImage(bg,0,0,c.width,c.height);
             else if(outline) { context.fillStyle='#f5f6fb'; context.fillRect(0,0,c.width,c.height); context.fillStyle='#77809b'; context.font=`${Math.max(14,Math.round(c.width/45))}px sans-serif`; context.textAlign='center'; context.fillText('Selecione um fundo',c.width/2,c.height/2); }
@@ -10159,7 +10202,7 @@
         function stopDrag(e){if(drag&&drag.id===e.pointerId){const d=drag;drag=null;if(d.changed)rememberStudio(d.before);canvas.style.cursor='grab';sync();}}
         if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(dialog.open)draw();}).observe(canvas);
         for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,stopDrag);
-        async function saveCover(){if(!bg||saving||pending)return; saving=true; draw(); msg('Preparando a capa…'); try { const out=document.createElement('canvas'); out.width=canvas.width;out.height=canvas.height; paint(out,out.getContext('2d'),false);const blob=await new Promise(resolve=>out.toBlob(resolve,'image/jpeg',.95));if(!blob)throw new Error('Não foi possível exportar a capa.');const dataUrl=out.toDataURL('image/jpeg',.95);setCoverImageFromUrl(dataUrl,blob,studioState());saving=false;close();closeCoverModal();showNotification('Capa gerada com sucesso!', 'success'); } catch(err){msg(err.message||'Não foi possível salvar a capa.');} finally { saving=false;draw(); } }
+        async function saveCover(){if(!bg||saving||pending)return; saving=true; draw(); msg('Preparando a capa…'); try { const out=document.createElement('canvas'); out.width=canvas.width;out.height=canvas.height; paint(out,out.getContext('2d'),false);const blob=await new Promise(resolve=>out.toBlob(resolve,'image/jpeg',1));if(!blob)throw new Error('Não foi possível exportar a capa.');const dataUrl=out.toDataURL('image/jpeg',1);setCoverImageFromUrl(dataUrl,blob,studioState());saving=false;close();closeCoverModal();showNotification('Capa gerada com sucesso!', 'success'); } catch(err){msg(err.message||'Não foi possível salvar a capa.');} finally { saving=false;draw(); } }
         $('bfStudioSave').onclick=saveCover;
     })();
     </script>
@@ -11926,6 +11969,7 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     'use strict';
     // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
+        {id:'v85-detail-preview',version:'V85',scope:'previewSection',target:'bf79ViewControls',title:'Prévia com mais nitidez',copy:'Ao ampliar, o Beframe redesenha a montagem a partir das fotos originais, em vez de ampliar o JPG. A resolução padronizada da exportação continua a mesma.'},
         {id:'v84-opening-brief',version:'V84',scope:'bfStudioBrief',target:'bfStudioBriefSummary',title:'Contexto mais completo',copy:'A meta continua sendo a base do resumo. O título e a introdução ajudam a sugerir a pessoa e o objeto. Busque cada sugestão diretamente na Magnific.'},
         {id:'v83-meta-brief',version:'V83',scope:'bfStudioBrief',target:'bfStudioBriefSummary',title:'Contexto pela Meta description',copy:'O resumo prioriza a descrição editorial do artigo.'},
         {id:'v82-magnific-photos',version:'V82',scope:'bfStock',target:'bfStockTitle',title:'Mais espaço para as fotos',copy:'Os resultados agora mostram apenas as fotos, sem títulos ou autores ocupando espaço. Passe o mouse para consultar o nome e selecione as imagens como antes.'},
@@ -12110,6 +12154,12 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
 #bf81AlignHint button{background:none;border:0;padding:2px 0;color:#191e31;text-decoration:underline;font:inherit;font-weight:700;cursor:pointer;}
 @media(max-width:1080px){#previewSection.active .canvas-container{height:clamp(220px,60dvh,720px);padding:6px;}}
 @media(max-width:520px){#bf79ViewControls{gap:5px;padding:6px;justify-content:space-between;} .bf81-view-info{flex:1 1 50%;} .bf81-view-modes{flex:1 1 auto;} #bf79ViewControls button{min-height:36px;padding:4px 7px;} #bf79Pan span{display:none;} #previewSection.active .canvas-container{height:clamp(200px,58dvh,540px);}}
+</style>
+<style id="bf-v85-detail">
+#bf85DetailCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;border-radius:6px;box-shadow:0 4px 18px #191e3124;z-index:1;}
+#bf85DetailCanvas[hidden]{display:none!important;}
+#canvas.bf85-detail-active{opacity:0;}
+#previewSection #cropOverlay{z-index:3;}
 </style>
 </body>
 </html>
