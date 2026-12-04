@@ -2679,7 +2679,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V87
+            Beframe by Beside Media © 2026 · V88
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -3147,6 +3147,7 @@
         async function selectPortal(key, clearCustom = false) {
             if (!PORTALS[key] || frameChangePending || editingBusy || isProcessingPdf) return;
             frameChangePending = true;
+            bf87SyncSettings();
             try {
                 const urls = PORTALS[key];
                 const batch = [...pdfResults];
@@ -3217,7 +3218,7 @@
                 }
             } catch (err) {
                 showNotification(err.message || 'Não foi possível carregar as molduras do portal.', 'error', 4500);
-            } finally { frameChangePending = false; }
+            } finally { frameChangePending = false; bfSyncOrientation(); }
         }
 
         const DEFAULT_FRAMES = {
@@ -3303,6 +3304,7 @@
             input.value = '';
             if (!file || frameChangePending || editingBusy || isProcessingPdf) return;
             frameChangePending = true;
+            bf87SyncSettings();
             let url;
             try {
                 if (file.type !== 'image/png' && !/\.png$/i.test(file.name)) throw new Error('Selecione um arquivo PNG.');
@@ -3318,6 +3320,7 @@
             } finally {
                 if (url) URL.revokeObjectURL(url);
                 frameChangePending = false;
+                bfSyncOrientation();
             }
         }
 
@@ -4236,6 +4239,9 @@
         let bf87CustomOpen=false;
         function bf87SyncSettings(){
             const f=frames[activeFrameIndex], blocked=!f?.uploadedImage||editingBusy||frameChangePending||isProcessingPdf;
+            // V88: recomputa os controles a cada transição do estado de edição.
+            document.getElementById('bfOrientation').disabled=!f?.uploadedImage||!!customFrameStash;
+            for(const id of ['applyFitToAll','applyBackgroundToAll'])document.getElementById(id).disabled=!!blocked;
             document.querySelectorAll('#floatingSubpanel [data-setting]').forEach(b=>{const sel=document.getElementById(b.dataset.setting);b.disabled=!!blocked||sel.disabled;b.setAttribute('aria-pressed',String(sel.value===b.dataset.value));});
             const recent=document.getElementById('bf87Recent'),c=bfRecentBg[0];
             recent.disabled=!!blocked||!c;recent.querySelector('.bf87-swatch').style.background=c||'repeating-linear-gradient(135deg,#e1e3e9 0 4px,#fff 4px 8px)';
@@ -4319,7 +4325,6 @@
             document.getElementById('customColorGroup').style.display = bf87CustomOpen ? 'flex' : 'none';
             bfRenderRecentBg();
             const applyButton = document.getElementById('applyBackgroundToAll');
-            applyButton.disabled = editingBusy || frameChangePending;
             applyButton.title = 'Aplicar o fundo selecionado a todas as imagens de corpo';
         }
 
@@ -6077,6 +6082,7 @@
             bfArticleContext = null;
             let docsSuccess = false, docsComposed = false;
             isProcessingPdf = true;
+            bf87SyncSettings();
 
             // O título do artigo é o nome do PDF, incluindo o prefixo LP.
             // Remove a extensão, underscores e o prefixo Artigo antes de LP.
@@ -6244,6 +6250,7 @@
                     document.getElementById('pdfResultsSection').style.display=previousDocsState.resultsDisplay;
                     document.getElementById('pdfGroupingSection').style.display=previousDocsState.groupingDisplay;
                 }
+                bfSyncOrientation();
                 if(!docsComposed) document.getElementById('pdfUploadTitle').innerHTML = docsOptions ? (docsSuccess?`${ICON('check')} Google Docs importado`:'Arquivo PDF') : `${ICON('check')} PDF Processado`;
             }
         }
@@ -7067,6 +7074,7 @@
             const result = pdfResults[idx];
             if (!result || editingBusy || frameChangePending) return;
             editingBusy = true;
+            bf87SyncSettings();
             preEditConfig = { config: customFrameStash, portal: activePortal };
             markPortal(result.portal || activePortal);
             setCustomFrameConfig(result.frameConfig || null);
@@ -7124,7 +7132,7 @@
             } catch (err) {
                 cancelEditPdfResult(false);
                 showNotification(err.message || 'Não foi possível reabrir a edição.', 'error');
-            } finally { editingBusy = false; }
+            } finally { editingBusy = false; bfSyncOrientation(); }
         }
 
         function swapFrameSlots(a, b) {
@@ -7202,13 +7210,14 @@
                         img.onload = async () => {
                             if (editingBusy || frameChangePending || !document.getElementById('previewSection').classList.contains('active')) return;
                             frameChangePending = true;
+                            bf87SyncSettings();
                             try {
                                 activeFrameIndex = i;
                                 await loadImageIntoFrameSlot(i, img);
                                 renderFinalCanvas();
                                 renderEditSlotUploads();
                                 showNotification(`Imagem ${i + 1} substituída.`, 'success');
-                            } finally { frameChangePending = false; }
+                            } finally { frameChangePending = false; bfSyncOrientation(); }
                         };
                         img.src = ev.target.result;
                     };
@@ -7259,6 +7268,7 @@
         async function saveEditedPdfResult() {
             if (editingPdfResultIndex === null || editingBusy || frameChangePending) return false;
             editingBusy = true;
+            bf87SyncSettings();
             try {
             // Aplica todos os ajustes e re-renderiza
             applyFrameColorToAll();
@@ -7322,7 +7332,7 @@
                 showFloatingToolbar();
                 showNotification(err.message || 'Não foi possível salvar o ajuste.', 'error');
                 return false;
-            } finally { editingBusy = false; }
+            } finally { editingBusy = false; bfSyncOrientation(); }
         }
 
         function cancelEditPdfResult(notify = true) {
@@ -7886,6 +7896,7 @@
 
             isProcessingPdf = false;
             customFrameStash = null;
+            bfSyncOrientation();
             document.getElementById('pdfUploadInput').value = '';
             document.getElementById('bfDocsImportLink').value = '';
             document.getElementById('pdfUploadBox').classList.remove('has-file');
@@ -9332,6 +9343,7 @@
             const cancel = document.getElementById('resultRegroupCancel');
             const status = document.getElementById('resultRegroupStatus');
             editingBusy = apply.disabled = cancel.disabled = true;
+            bf87SyncSettings();
             regroupDialog.querySelectorAll('[data-join],[data-split]').forEach(b => b.disabled = true);
             status.textContent = 'Remontando as molduras alteradas…';
             try {
@@ -9404,6 +9416,7 @@
                 status.textContent = err.message || 'Não foi possível remontar. Nada foi alterado.';
             } finally {
                 editingBusy = cancel.disabled = false;
+                bfSyncOrientation();
                 apply.disabled = !regroupDraft || (regroupDraft.joins.every((v,i)=>v===regroupDraft.original[i]) && regroupDraft.splits.every(n=>n===1));
                 regroupDialog.querySelectorAll('[data-join],[data-split]').forEach(b => b.disabled = false);
             }
