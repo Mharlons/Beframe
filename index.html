@@ -2679,7 +2679,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V81
+            Beframe by Beside Media © 2026 · V82
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -10125,13 +10125,11 @@
 #bfStock .bfs-results {padding:8px 20px 16px;overflow:auto;flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-content:start;grid-auto-rows:max-content}
 #bfStock .bfs-card {min-height:0;align-self:start;padding:0;display:flex;flex-direction:column;text-align:left;overflow:hidden;border:2px solid #e1e3e9;border-radius:11px;background:#fff;position:relative}
 #bfStock .bfs-card[aria-pressed=true] {border-color:#191e31;box-shadow:0 0 0 2px #191e3133}
-#bfStock .bfs-preview {width:100%;aspect-ratio:4/3;position:relative;flex-shrink:0;display:grid;place-items:center;overflow:hidden;background:#f0f2f8;color:#646c83;font-size:11px;font-weight:500;text-align:center}
-#bfStock .bfs-preview img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#bfStock .bfs-preview {width:100%;height:var(--bf-stock-preview-height,auto);aspect-ratio:1;position:relative;flex-shrink:0;display:grid;place-items:center;overflow:hidden;background:#f0f2f8;color:#646c83;font-size:11px;font-weight:500;text-align:center}
+#bfStock .bfs-preview img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 #bfStock .bfs-preview img[hidden]{display:none}
 #bfStock .bfs-preview span {padding:8px}
 #bfStock .bfs-mark {z-index:1}
-#bfStock .bfs-card .bfs-card-title {padding:8px 9px 3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.3;flex-shrink:0;width:100%;min-height:25px}
-#bfStock .bfs-card .bfs-author {padding:0 9px 8px;color:#646c83;font-size:10px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;flex-shrink:0;width:100%}
 #bfStock .bfs-mark {position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#fff;border:1px solid #d3d5dd;display:grid;place-items:center;font-size:13px;color:#fff}
 #bfStock .bfs-card[aria-pressed=true] .bfs-mark {background:#191e31;border-color:#191e31}
 #bfStock .bfs-footer {border-top:1px solid #e1e3e9;border-bottom:0;flex-wrap:wrap;justify-content:space-between}
@@ -10238,12 +10236,11 @@
   results.replaceChildren();
   if(!shown.length){empty('Nenhuma imagem encontrada. Tente outros termos ou filtros.');controls();return;}
   for(const item of shown){
-   const b=document.createElement('button');b.type='button';b.className='bfs-card';b.setAttribute('aria-pressed',String(selected.has(item.id)));b.title=item.title;
+   const b=document.createElement('button');b.type='button';b.className='bfs-card';b.setAttribute('aria-pressed',String(selected.has(item.id)));b.title=[item.title,item.author].filter(Boolean).join(' · ')||'Imagem da Magnific';b.setAttribute('aria-label',b.title);
    b.append(makePreview(item));
    const mark=document.createElement('span');mark.className='bfs-mark';mark.textContent='✓';
-   const title=document.createElement('span');title.className='bfs-card-title';title.textContent=item.title;
-   const author=document.createElement('span');author.className='bfs-author';author.textContent=item.author||'Magnific';
-   b.append(mark,title,author);b.onclick=()=>{if(busy)return;if(selected.has(item.id))selected.delete(item.id);else{if(max===1)selected.clear();else if(selected.size>=max){message(`Selecione até ${max} imagens nesta importação.`);return;}selected.set(item.id,item);}for(const el of results.querySelectorAll('.bfs-card'))el.setAttribute('aria-pressed',String(selected.has(el.dataset.id)));controls();};b.dataset.id=item.id;results.append(b);
+   mark.setAttribute('aria-hidden','true');
+   b.append(mark);b.onclick=()=>{if(busy)return;if(selected.has(item.id))selected.delete(item.id);else{if(max===1)selected.clear();else if(selected.size>=max){message(`Selecione até ${max} imagens nesta importação.`);return;}selected.set(item.id,item);}for(const el of results.querySelectorAll('.bfs-card'))el.setAttribute('aria-pressed',String(selected.has(el.dataset.id)));controls();};b.dataset.id=item.id;results.append(b);
   }controls();
  }
  async function search(p){
@@ -11770,7 +11767,16 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
  const grid=document.getElementById(id);if(!grid)continue;
  function fit(){if(!grid.clientWidth)return;const st=getComputedStyle(grid),gap=parseFloat(st.columnGap)||0,w=grid.clientWidth-(parseFloat(st.paddingLeft)||0)-(parseFloat(st.paddingRight)||0),min=window.innerWidth<=650?minNarrow:minWide;
  const cols=[12,8,6,4,3,2,1].find(n=>n<=maxCols&&n*min+(n-1)*gap<=w)||1;
- if(grid.style.getPropertyValue('--bf-gallery-cols')!==String(cols))grid.style.setProperty('--bf-gallery-cols',String(cols));}
+ if(grid.style.getPropertyValue('--bf-gallery-cols')!==String(cols))grid.style.setProperty('--bf-gallery-cols',String(cols));
+ // V82: use the visible height for photo-only cards; short screens can still scroll.
+ if(id==='bfStockResults'){
+  const rows=24/cols,rowGap=parseFloat(st.rowGap)||0;
+  const h=grid.clientHeight-(parseFloat(st.paddingTop)||0)-(parseFloat(st.paddingBottom)||0);
+  const cellWidth=(w-(cols-1)*gap)/cols;
+  const height=Math.floor(Math.max(100,Math.min(cellWidth*1.2,(h-(rows-1)*rowGap)/rows-4)));
+  const value=height+'px';if(grid.style.getPropertyValue('--bf-stock-preview-height')!==value)grid.style.setProperty('--bf-stock-preview-height',value);
+ }
+ }
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(fit);observer.observe(grid);}else{window.addEventListener('resize',fit);const dialog=grid.closest('dialog');if(dialog)new MutationObserver(fit).observe(dialog,{attributes:true,attributeFilter:['open']});}
  fit();
 }
@@ -11802,6 +11808,7 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     'use strict';
     // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
+        {id:'v82-magnific-photos',version:'V82',scope:'bfStock',target:'bfStockTitle',title:'Mais espaço para as fotos',copy:'Os resultados agora mostram apenas as fotos, sem títulos ou autores ocupando espaço. Passe o mouse para consultar o nome e selecione as imagens como antes.'},
         {id:'v81-body-fit',version:'V81',scope:'previewSection',target:'bf79ViewControls',title:'Prévia encaixada por padrão',copy:'A montagem abre inteira na tela. Focar foto amplia a imagem selecionada sem cortá-la; use + e − para detalhes. O zoom não altera a exportação.'},
         {id:'v79-body-direct',version:'V79',scope:'previewSection',target:'bf79ViewControls',title:'Prévia ampliada e edição direta',copy:'Clique em uma foto para selecioná-la. Arraste para mover, ou use Focar foto e o zoom para editar com mais precisão. A exportação não muda.'},
         {id:'v79-align-all',version:'V79',scope:'floatingSubpanel',target:'bfAlignAll',title:'Posição em todas as imagens',copy:'Marque esta opção antes de clicar em um alinhamento para aplicá-lo a todas as fotos de corpo do artigo.'},
