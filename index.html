@@ -2679,7 +2679,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V90
+            Beframe by Beside Media © 2026 · V91
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -10463,9 +10463,31 @@
    b.append(mark);b.onclick=()=>{if(busy)return;if(selected.has(item.id))selected.delete(item.id);else{if(max===1)selected.clear();else if(selected.size>=max){message(`Selecione até ${max} imagens nesta importação.`);return;}selected.set(item.id,item);}for(const el of results.querySelectorAll('.bfs-card'))el.setAttribute('aria-pressed',String(selected.has(el.dataset.id)));controls();};b.dataset.id=item.id;results.append(b);
   }controls();
  }
+ // V91: defesa adicional usando apenas sinais explícitos dos metadados recebidos.
+ // Não considera o assunto "inteligência artificial" uma indicação de origem.
+ function stockMarkedAI(item){
+  const records=[item,item?.meta,item?.image,item?.metadata,item?.raw,item?.raw?.meta,item?.raw?.image].filter(v=>v&&typeof v==='object');
+  const positive=v=>v===true||v===1||(typeof v==='string'&&/^(?:true|1|yes|sim|ai[-_ ]generated)$/i.test(v.trim()));
+  const marker=/(?:\b(?:ai|ia)[\s_-]+generated\b|\bgenerated[\s_-]+(?:by|with)[\s_-]+(?:ai|artificial intelligence)\b|\bcreated[\s_-]+with[\s_-]+ai\b|\b(?:gerad[ao]s?|criad[ao]s?)[\s_-]+(?:por|com)[\s_-]+(?:ia|inteligência artificial)\b)/i;
+  const typeMarker=/^(?:ai|ai[-_ ]?(?:generated|image|photo)|generated[-_ ]by[-_ ]ai)$/i;
+  for(const r of records){
+   for(const key of ['ai_generated','ai-generated','aiGenerated','is_ai_generated','isAiGenerated','isAIgenerated','isAIGenerated','generated_by_ai','generatedByAi','is_ai','isAI','isAi'])if(positive(r[key]))return true;
+   for(const key of ['type','content_type','contentType','resource_type','resourceType'])if(typeof r[key]==='string'&&typeMarker.test(r[key].trim()))return true;
+   for(const key of ['url','link','preview','filename','slug', 'resourceUrl','resource_url'])if(typeof r[key]==='string'&&(/(?:^|\/)(?:free|premium)[-_]ai[-_]image(?:\/|$)/i.test(r[key])||marker.test(r[key].replace(/_/g,' '))))return true;
+   for(const key of ['title','name','description'])if(typeof r[key]==='string'&&marker.test(r[key]))return true;
+   for(const key of ['tags','keywords','labels'])if(Array.isArray(r[key])&&r[key].some(t=>marker.test((typeof t==='string'?t:String(t?.name||t?.label||t?.slug||'')).replace(/_/g,' '))))return true;
+   if(Array.isArray(r.previews)&&r.previews.some(u=>typeof u==='string'&&/(?:^|\/)(?:free|premium)[-_]ai[-_]image(?:\/|$)/i.test(u)))return true;
+  }return false;
+ }
  async function search(p){
   if(busy||!query)return;busy=true;controls();message('Buscando na Magnific…');empty('Carregando resultados…');
-  try{const data=await api('/stock/search',{...query,page:p});page=data.page;last=data.lastPage;shown=data.items||[];render();message(`${data.total||shown.length} resultado(s) · selecione as imagens que deseja importar.`);}
+  try{const data=await api('/stock/search',{...query,page:p});page=data.page;last=data.lastPage;const items=Array.isArray(data.items)?data.items:[];shown=query.ai==='exclude'?items.filter(item=>!stockMarkedAI(item)):items;
+   const hidden=items.length-shown.length;render();
+   if(query.ai==='exclude'){
+    if(!shown.length)empty(page<last?'Nenhuma foto elegível nesta página. Avance para a próxima.':'Nenhuma foto elegível nesta página. Tente outra busca.');
+    message(`${shown.length} nesta página · Sem IA por metadados${hidden?` · ${hidden} ocultada(s)`:''}. A origem não é garantida.`);
+   }else message(`${data.total||shown.length} resultado(s) · selecione as imagens que deseja importar.`);
+  }
   catch(e){shown=[];empty('Não foi possível pesquisar.');message(e.message);}
   finally{busy=false;controls();}
  }
@@ -10483,6 +10505,13 @@
   catch(e){message(e.message);}finally{busy=false;controls();}
  }
  $('bfStockSearch').onsubmit=e=>{e.preventDefault();if(busy)return;const term=$('bfStockTerm').value.trim();if(!term)return;if(/^https:\/\//i.test(term)){ $('bfStockLink').value=term;void locate();return; }query={term,orientation:$('bfStockOrientation').value,ai:$('bfStockAI').value,order:$('bfStockOrder').value,language:$('bfStockLanguage').value};selected.clear();void search(1);};
+ // Atualizar a pesquisa imediatamente ao trocar o filtro; descartar seleções antigas.
+ $('bfStockAI').addEventListener('change',()=>{
+  if(busy||!query)return;
+  const term=$('bfStockTerm').value.trim()||query.term;
+  query={term,orientation:$('bfStockOrientation').value,ai:$('bfStockAI').value,order:$('bfStockOrder').value,language:$('bfStockLanguage').value};
+  selected.clear();void search(1);
+ });
  $('bfStockLinkForm').onsubmit=e=>{e.preventDefault();void locate();};
  $('bfStockLink').addEventListener('paste',()=>setTimeout(()=>{if(resourceId($('bfStockLink').value))void locate();},0));
  $('bfStockPrev').onclick=()=>search(page-1);$('bfStockNext').onclick=()=>search(page+1);
@@ -12092,6 +12121,7 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     'use strict';
     // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
+        {id:'v91-stock-ai-filter',version:'V91',scope:'bfStock',target:'bfStockAI',title:'Filtro Sem IA atualizado',copy:'Ao trocar o filtro, a busca é atualizada automaticamente. O Beframe também oculta resultados sinalizados como gerados por IA nos metadados disponíveis. A origem depende das informações da Magnific.'},
         {id:'v90-shadow-one-click',version:'V90',scope:'bfCoverStudio',target:'bfStudioTabShadow',title:'Sombra com um clique',copy:'Clique em Sombra para ativar o efeito na camada selecionada. Ajuste os parâmetros ou desmarque Ativar sombra para desligar.'},
         {id:'v89-bg-shortcut',version:'V89',scope:'floatingSubpanel',target:'eyedropperBtn',title:'Conta-gotas pelo teclado',copy:'Pressione I durante a edição de corpo e clique na cor desejada para aplicá-la ao fundo da imagem selecionada. Esc cancela.'},
         {id:'v87-visual-adjust',version:'V87',scope:'floatingSubpanel',target:'bf87-bgMode',title:'Ajustes a um clique',copy:'Escolha a orientação, o ajuste e a cor pelos ícones. O conta-gotas aplica a cor diretamente; Todas aplica a escolha ao artigo.'},
