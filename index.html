@@ -2679,7 +2679,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V91
+            Beframe by Beside Media © 2026 · V92
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -9491,6 +9491,17 @@
         #bfCoverStudio .bfc-panel-head { display:flex; align-items:center; justify-content:space-between; gap:5px; margin-bottom:7px; }
         #bfCoverStudio .bfc-panel-head h3 { margin:0; }
         #bfCoverStudio .bfc-library-actions { display:grid; gap:7px; }
+        #bfCoverStudio .bfc-direct-tools{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;flex:none}
+        #bfCoverStudio .bfc-direct-tools button{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;font-size:12px}
+        #bfCoverStudio .bfc-direct-tools button[aria-pressed=true],#bfCoverStudio .bfc-text-format button[aria-pressed=true]{background:#191e31;color:#fff;border-color:#191e31}
+        #bfCoverStudio #bfStudioEraseSizeWrap{display:flex;align-items:center;gap:5px;font-size:11px;white-space:nowrap}
+        #bfCoverStudio #bfStudioEraseSizeWrap[hidden],#bfCoverStudio #bfStudioTextControls[hidden]{display:none!important}
+        #bfCoverStudio #bfStudioEraseSize{width:85px}
+        #bfCoverStudio #bfStudioTextControls{display:grid;gap:6px}
+        #bfCoverStudio #bfStudioTextValue{width:100%;resize:vertical;border:1px solid #d3d5dd;border-radius:7px;padding:7px;font:13px Arial;color:#191e31;min-height:55px}
+        #bfCoverStudio .bfc-text-format{display:flex;align-items:center;gap:3px;font-size:11px}
+        #bfCoverStudio .bfc-text-format button{padding:4px 7px;min-width:25px;font:14px Arial}
+        #bfCoverStudio .bfc-text-format input{width:29px;height:27px;padding:1px;border:1px solid #d3d5dd;background:white;border-radius:5px}
         #bfCoverStudio .bfc-key { font-size:11px; color:#646c83; }
         #bfCoverStudio .bfc-key kbd { background:white; border:1px solid #e1e3e9; border-radius:4px; padding:2px 4px; font:inherit; }
         #bfCoverStudio .bfc-workspace-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 2px; }
@@ -9575,6 +9586,11 @@
             </aside>
             <section class="bfc-workspace">
                 <div class="bfc-workspace-head"><h3>Prévia da capa</h3><p class="bfc-small" id="bfStudioSize"></p></div>
+                <div class="bfc-direct-tools" role="group" aria-label="Ferramentas rápidas da capa">
+                    <button type="button" class="bfc-btn" id="bfStudioAddText" title="Adicionar texto Arial" aria-label="Adicionar texto"><strong style="font:700 17px Arial">T</strong> Texto</button>
+                    <button type="button" class="bfc-btn" id="bfStudioErase" aria-pressed="false" title="Apagar partes do PNG selecionado"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l10-11a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H8zM7 11l8 8M12 21h9"/></svg> Borracha</button>
+                    <label id="bfStudioEraseSizeWrap" hidden>Traço <input type="range" id="bfStudioEraseSize" min="5" max="120" value="30" aria-label="Tamanho da borracha"><span id="bfStudioEraseSizeLabel">30 px</span></label>
+                </div>
                 <div class="bfc-canvas-wrap"><canvas id="bfStudioCanvas" width="1200" height="675" aria-label="Prévia da capa; arraste as camadas para posicioná-las"></canvas></div>
                 <p class="bfc-key">Arraste o PNG para mover · Arraste um canto para redimensionar · <kbd>[</kbd> atrás · <kbd>]</kbd> à frente · <kbd>Delete</kbd> para excluir</p>
             </section>
@@ -9586,6 +9602,10 @@
                 <div class="bfc-edit-tabs" role="tablist" aria-label="Ferramentas da camada"><button type="button" id="bfStudioTabAdjust" role="tab" aria-controls="bfStudioTabAdjustPanel" aria-selected="true">Ajustes</button><button type="button" id="bfStudioTabPosition" role="tab" aria-controls="bfStudioTabPositionPanel" aria-selected="false">Posição</button><button type="button" id="bfStudioTabShadow" role="tab" aria-controls="bfStudioTabShadowPanel" aria-selected="false">Sombra</button></div>
                 <div class="bfc-controls" id="bfStudioControls">
                     <div class="bfc-edit-tab" id="bfStudioTabAdjustPanel" role="tabpanel" aria-labelledby="bfStudioTabAdjust">
+                    <div id="bfStudioTextControls" hidden>
+                        <textarea id="bfStudioTextValue" rows="3" maxlength="300" placeholder="Digite seu texto" aria-label="Texto da camada"></textarea>
+                        <div class="bfc-text-format" role="group" aria-label="Formatação Arial"><span>Arial</span><button type="button" class="bfc-btn" id="bfStudioTextBold" title="Negrito" aria-label="Negrito" aria-pressed="false"><b>B</b></button><button type="button" class="bfc-btn" id="bfStudioTextItalic" title="Itálico" aria-label="Itálico" aria-pressed="false"><i>I</i></button><button type="button" class="bfc-btn" id="bfStudioTextUnderline" title="Sublinhado" aria-label="Sublinhado" aria-pressed="false"><u>U</u></button><input type="color" id="bfStudioTextColor" value="#191e31" aria-label="Cor do texto" title="Cor do texto"></div>
+                    </div>
                     <label>Tamanho <span id="bfStudioScaleLabel"></span><input id="bfStudioScale" type="range" min="5" max="250" step="1" value="85"></label>
                     <label>Rotação <span id="bfStudioRotationLabel"></span><input id="bfStudioRotation" type="range" min="-180" max="180" step="1" value="0"></label>
                     <div class="bfc-actions"><button type="button" class="bfc-btn" id="bfStudioUp" title="À frente" aria-label="À frente"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 12l5-5 5 5 M12 7v12 M5 4h14"/></svg><span>À frente</span></button><button type="button" class="bfc-btn" id="bfStudioDown" title="Atrás" aria-label="Atrás"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 12l5 5 5-5 M12 5v12 M5 20h14"/></svg><span>Atrás</span></button><button type="button" class="bfc-btn" id="bfStudioMirror" title="Espelhar" aria-label="Espelhar"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18 M9 6L3 18h6z M15 6l6 12h-6z"/></svg><span>Espelhar</span></button></div>
@@ -9719,13 +9739,38 @@
         function studioState(){return {bg,layers:layers.map(l=>({...l})),selected:layers.indexOf(selected),width:canvas.width,height:canvas.height,portal:$('bfStudioPortal').value};}
         function studioHistoryButtons(){const blocked=saving||pending>0||!!drag;$('bfStudioUndo').disabled=blocked||!studioUndo.length;$('bfStudioRedo').disabled=blocked||!studioRedo.length;}
         function rememberStudio(before=studioState()){studioUndo.push(before);if(studioUndo.length>30)studioUndo.shift();studioRedo=[];studioHistoryButtons();}
-        function restoreStudio(from,to){if(!from.length||saving||pending||drag)return;to.push(studioState());const state=from.pop();bg=state.bg;layers=state.layers.map(l=>({...l}));selected=layers[state.selected]||null;canvas.width=state.width;canvas.height=state.height;if($('bfStudioPortal').value!==state.portal){$('bfStudioPortal').value=state.portal;studioPreviousPortal=state.portal;loadBackgrounds();}for(const b of $('bfStudioBackgrounds').querySelectorAll('button'))b.setAttribute('aria-pressed',String(!!bg&&b.querySelector('img')?.src===bg.src));sync();msg('Histórico da capa atualizado.');}
+        function restoreStudio(from,to){if(!from.length||saving||pending||drag)return;setErase(false);textRecorded=null;to.push(studioState());const state=from.pop();bg=state.bg;layers=state.layers.map(l=>({...l}));selected=layers[state.selected]||null;canvas.width=state.width;canvas.height=state.height;if($('bfStudioPortal').value!==state.portal){$('bfStudioPortal').value=state.portal;studioPreviousPortal=state.portal;loadBackgrounds();}for(const b of $('bfStudioBackgrounds').querySelectorAll('button'))b.setAttribute('aria-pressed',String(!!bg&&b.querySelector('img')?.src===bg.src));sync();msg('Histórico da capa atualizado.');}
         $('bfStudioUndo').onclick=()=>restoreStudio(studioUndo,studioRedo);
         $('bfStudioRedo').onclick=()=>restoreStudio(studioRedo,studioUndo);
         
         function load(src) { return new Promise((resolve,reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('Imagem não encontrada ou inválida.')); img.src = src; }); }
         function fileImage(file) { const url = URL.createObjectURL(file); return load(url).finally(() => URL.revokeObjectURL(url)); }
-        function layerSize(l, c=canvas) { const factor = Math.min(c.width/l.img.naturalWidth,c.height/l.img.naturalHeight)*l.scale/100; return [l.img.naturalWidth*factor,l.img.naturalHeight*factor]; }
+        let eraseMode=false, eraseSize=30, textRecorded=null;
+        function studioRaster(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;Object.defineProperties(c,{naturalWidth:{get:()=>c.width},naturalHeight:{get:()=>c.height}});return c;}
+        function textRaster(l){
+            const font=`${l.textItalic?'italic ':''}${l.textBold?'bold ':''}100px Arial`,measure=studioRaster(1,1).getContext('2d');measure.font=font;
+            const lines=[];for(const para of String(l.textValue||'').split('\n')){let line='';for(const ch of Array.from(para)){if(line&&measure.measureText(line+ch).width>1000){lines.push(line);line=ch;}else line+=ch;}lines.push(line);}
+            const width=Math.max(32,...lines.map(line=>Math.ceil(measure.measureText(line).width)+24)),height=Math.max(130,lines.length*120+16);
+            const raster=studioRaster(width*2,height*2),c=raster.getContext('2d');c.scale(2,2);c.font=font;c.fillStyle=l.textColor;c.textAlign='center';c.textBaseline='alphabetic';
+            lines.forEach((line,i)=>{const y=100+i*120;c.fillText(line,width/2,y);if(l.textUnderline){const w=c.measureText(line).width;c.fillRect((width-w)/2,y+9,w,5);}});return raster;
+        }
+        function setErase(active){eraseMode=!!active&&!!selected&&!selected.textLayer;canvas.style.cursor=eraseMode?'crosshair':'grab';syncToolControls();}
+        function syncToolControls(){const blocked=saving||pending>0||aiBusy||!!drag,isText=!!selected?.textLayer;if(!selected||isText)eraseMode=false;
+            $('bfStudioAddText').disabled=blocked;$('bfStudioErase').disabled=blocked||!selected||isText;$('bfStudioErase').setAttribute('aria-pressed',String(eraseMode));$('bfStudioEraseSizeWrap').hidden=!eraseMode;$('bfStudioEraseSize').disabled=blocked;
+            $('bfStudioTextControls').hidden=!isText;for(const e of $('bfStudioTextControls').querySelectorAll('button,input,textarea'))e.disabled=blocked||!isText;
+            if(isText){const el=$('bfStudioTextValue');if(el.value!==selected.textValue)el.value=selected.textValue;$('bfStudioTextColor').value=selected.textColor;for(const [id,key] of [['bfStudioTextBold','textBold'],['bfStudioTextItalic','textItalic'],['bfStudioTextUnderline','textUnderline']])$(id).setAttribute('aria-pressed',String(!!selected[key]));}
+            $('bfStudioRemoveBg').disabled=blocked||!selected||isText;$('bfStudioQuality').disabled=blocked||!selected||isText;
+        }
+        function addStudioText(){if(saving||pending||drag||aiBusy)return;rememberStudio();setErase(false);const l={textLayer:true,textValue:'Seu texto',textBold:true,textItalic:false,textUnderline:false,textColor:'#191e31',name:'Texto: Seu texto',x:.5,y:.5,scale:70,angle:0,flip:false,...shadowDefaults};l.img=textRaster(l);layers.push(l);selected=l;editTab('Adjust');sync();$('bfStudioTextValue').focus();$('bfStudioTextValue').select();msg('Digite o texto e arraste para posicionar.');}
+        function updateStudioText(key,value,group=false){if(!selected?.textLayer||saving||pending||drag||aiBusy||selected[key]===value)return;if(!group||textRecorded!==selected){rememberStudio();textRecorded=group?selected:null;}selected[key]=value;selected.name='Texto: '+(selected.textValue.trim().replace(/\s+/g,' ').slice(0,65)||'(vazio)');selected.img=textRaster(selected);sync();}
+        $('bfStudioAddText').onclick=addStudioText;$('bfStudioErase').onclick=()=>{if(!selected||selected.textLayer||drag||pending||saving)return;setErase(!eraseMode);draw();msg(eraseMode?'Arraste sobre o PNG selecionado para apagar. Esc encerra.':'Borracha desativada.');};
+        $('bfStudioEraseSize').oninput=e=>{eraseSize=+e.target.value;$('bfStudioEraseSizeLabel').textContent=eraseSize+' px';};
+        $('bfStudioTextValue').oninput=e=>updateStudioText('textValue',e.target.value,true);$('bfStudioTextValue').onblur=()=>{textRecorded=null;};
+        $('bfStudioTextColor').oninput=e=>updateStudioText('textColor',e.target.value,true);$('bfStudioTextColor').onchange=()=>{textRecorded=null;};
+        for(const [id,key] of [['bfStudioTextBold','textBold'],['bfStudioTextItalic','textItalic'],['bfStudioTextUnderline','textUnderline']])$(id).onclick=()=>{if(selected?.textLayer)updateStudioText(key,!selected[key]);};
+        function eraseLocal(l,x,y){const [w,h]=layerSize(l),a=-l.angle*Math.PI/180,dx=x-l.x*canvas.width,dy=y-l.y*canvas.height;return [((dx*Math.cos(a)-dy*Math.sin(a))*(l.flip?-1:1)/w+.5)*l.img.naturalWidth,((dx*Math.sin(a)+dy*Math.cos(a))/h+.5)*l.img.naturalHeight];}
+        function eraseStroke(d,x,y){const p=eraseLocal(d.l,x,y),c=d.l.img.getContext('2d'),[w]=layerSize(d.l),radius=eraseSize*handleUnit()*d.l.img.naturalWidth/w/2;c.save();c.globalCompositeOperation='destination-out';c.lineWidth=radius*2;c.lineCap='round';c.lineJoin='round';c.strokeStyle=c.fillStyle='#000';c.beginPath();if(d.last){c.moveTo(...d.last);c.lineTo(...p);c.stroke();}else{c.arc(p[0],p[1],radius,0,Math.PI*2);c.fill();}c.restore();d.last=p;d.changed=true;}
+        function layerSize(l, c=canvas) { const factor = l.textLayer?c.width/1200*l.scale/200:  Math.min(c.width/l.img.naturalWidth,c.height/l.img.naturalHeight)*l.scale/100; return [l.img.naturalWidth*factor,l.img.naturalHeight*factor]; }
         // AABB da camada rotacionada, sem incluir a sombra decorativa.
         function alignStudioLayer(mode){
             if(!selected||saving||pending||drag||aiBusy)return;
@@ -9749,7 +9794,7 @@
             if(bg) context.drawImage(bg,0,0,c.width,c.height);
             else if(outline) { context.fillStyle='#f5f6fb'; context.fillRect(0,0,c.width,c.height); context.fillStyle='#77809b'; context.font=`${Math.max(14,Math.round(c.width/45))}px sans-serif`; context.textAlign='center'; context.fillText('Selecione um fundo',c.width/2,c.height/2); }
             for(const l of layers) { const [w,h]=layerSize(l,c); context.save(); context.translate(l.x*c.width,l.y*c.height); context.rotate(l.angle*Math.PI/180); context.scale(l.flip?-1:1,1); applyLayerShadow(context,l); context.drawImage(l.img,-w/2,-h/2,w,h); context.restore(); }
-            if(outline && selected) {
+            if(outline && selected && !eraseMode) {
                 const l=selected, [w,h]=layerSize(l,c), unit=handleUnit();
                 context.save(); context.translate(l.x*c.width,l.y*c.height); context.rotate(l.angle*Math.PI/180);
                 context.strokeStyle='#667eea'; context.lineWidth=1.5*unit; context.strokeRect(-w/2,-h/2,w,h);
@@ -9759,11 +9804,11 @@
             }
         }
         function handleUnit(){const rect=canvas.getBoundingClientRect();return canvas.width/(rect.width||canvas.width);}
-        function draw() { paint(canvas,ctx,true); $('bfStudioSize').textContent = bg ? `${canvas.width} × ${canvas.height} px` : 'Selecione um fundo para definir o tamanho da capa.'; $('bfStudioSave').disabled=!bg||saving||pending>0; $('bfStudioQuality').disabled=!selected||aiBusy||saving||pending>0; syncShadowControls(); for(const b of $('bfStudioPosition').querySelectorAll('button'))b.disabled=!selected||saving||pending>0||!!drag||aiBusy; studioHistoryButtons(); }
+        function draw() { paint(canvas,ctx,true); $('bfStudioSize').textContent = bg ? `${canvas.width} × ${canvas.height} px` : 'Selecione um fundo para definir o tamanho da capa.'; $('bfStudioSave').disabled=!bg||saving||pending>0||!!drag; $('bfStudioQuality').disabled=!selected||aiBusy||saving||pending>0; syncShadowControls(); for(const b of $('bfStudioPosition').querySelectorAll('button'))b.disabled=!selected||saving||pending>0||!!drag||aiBusy; studioHistoryButtons(); syncToolControls(); }
         function sync() {
             const list=$('bfStudioLayers'); list.replaceChildren();
-            for(const l of [...layers].reverse()) { const b=document.createElement('button'); b.type='button'; b.className='bfc-btn bfc-layer'; b.textContent=l.name; b.title=l.name; b.setAttribute('aria-pressed',String(l===selected)); b.onclick=()=>{ selected=l; sync(); }; list.append(b); }
-            if(!layers.length) { const p=document.createElement('p'); p.className='bfc-small'; p.textContent='Nenhum PNG adicionado.'; list.append(p); }
+            for(const l of [...layers].reverse()) { const b=document.createElement('button'); b.type='button'; b.className='bfc-btn bfc-layer'; b.textContent=l.name; b.title=l.name; b.setAttribute('aria-pressed',String(l===selected)); b.onclick=()=>{ if(drag||saving)return; selected=l;setErase(false); if(l.textLayer)editTab("Adjust");sync(); }; list.append(b); }
+            if(!layers.length) { const p=document.createElement('p'); p.className='bfc-small'; p.textContent='Nenhuma camada adicionada.'; list.append(p); }
             for(const el of $('bfStudioControls').querySelectorAll('button,input')) el.disabled=!selected;
             $('bfStudioRemoveBg').disabled=!selected||aiBusy||saving;
             $('bfStudioQuality').disabled=!selected||aiBusy||saving||pending>0;
@@ -9772,7 +9817,7 @@
             draw();
         }
         function setBackground(img, button) { rememberStudio(); bg=img; canvas.width=img.naturalWidth; canvas.height=img.naturalHeight; for(const b of $('bfStudioBackgrounds').querySelectorAll('button')) b.setAttribute('aria-pressed',String(b===button)); draw(); msg('Fundo selecionado. Adicione ou ajuste os PNGs.'); }
-        function addLayer(img,name) { rememberStudio(); const l={img,name,x:.5,y:.5,scale:layers.length?45:85,angle:0,flip:false,...shadowDefaults}; layers.push(l); selected=l; sync(); msg('PNG adicionado. Arraste para posicionar.'); }
+        function addLayer(img,name) { setErase(false);rememberStudio(); const l={img,name,x:.5,y:.5,scale:layers.length?45:85,angle:0,flip:false,...shadowDefaults}; layers.push(l); selected=l; sync(); msg('PNG adicionado. Arraste para posicionar.'); }
         function populate(container, status, paths, isBackground, ticket) {
             container.replaceChildren(); status.textContent='Carregando…'; let found=0, remaining=paths.length;
             const current=()=>dialog.open&&(isBackground?ticket===libraryRequest:ticket===bankTicket&&$('bfStudioBankDialog').open&&bankCategory==='legacy');
@@ -9786,7 +9831,7 @@
             }
         }
         function loadBackgrounds() { const portal=$('bfStudioPortal').value; const t=++libraryRequest; populate($('bfStudioBackgrounds'),$('bfStudioBgStatus'),bgNames.map((n,i)=>({src:`${root}${portal}-${n}`,label:`Fundo ${String(i+1).padStart(2,'0')}`})),true,t); }
-        function reset() { resetAiProgress();clearTimeout(studioPickerTimer);studioPickerActive=false;studioPickerUntil=0;studioUndo=[];studioRedo=[];aiAbort?.abort(); aiAbort=null; aiBusy=false; $('bfStudioRemoveBg').textContent='✦ Remover fundo com IA'; $('bfStudioAiSettings').hidden=true; $('bfStudioAiToken').value=''; bg=null; layers=[]; selected=null; drag=null; saving=false; pending=0; pastedCount=0; canvas.width=1200; canvas.height=675; sync(); }
+        function reset() { eraseMode=false;textRecorded=null;canvas.style.cursor='grab';resetAiProgress();clearTimeout(studioPickerTimer);studioPickerActive=false;studioPickerUntil=0;studioUndo=[];studioRedo=[];aiAbort?.abort(); aiAbort=null; aiBusy=false; $('bfStudioRemoveBg').textContent='✦ Remover fundo com IA'; $('bfStudioAiSettings').hidden=true; $('bfStudioAiToken').value=''; bg=null; layers=[]; selected=null; drag=null; saving=false; pending=0; pastedCount=0; canvas.width=1200; canvas.height=675; sync(); }
         // V32: título do artigo para consulta, sem alterar a nomenclatura original.
         const articleTranslations = new Map();
         let articleTranslationRequest=0;
@@ -10080,7 +10125,7 @@
         window.addEventListener('bf:google-account-change',()=>{if(dialog.open&&!$('bfPngOrganizer')?.open){const identity=window.bfPngDrive?.identity()||'';if(identity!==bankLoadedIdentity&&!bankLoading){if(identity&&bankCategory==='legacy')setBankCategory('all');void refreshBank();}}});
         $('bfPngOrganizer').addEventListener('close',()=>{if(dialog.open&&window.bfPngDrive?.connected())void refreshBank(true);});
         window.addEventListener('bf:png-bank-updated',()=>{if(dialog.open&&bankDialog.open&&!$('bfPngOrganizer').open&&!bankLoading&&bankCategory!=='legacy')void refreshBank(true,true);});
-        function editTab(name){for(const key of ['Adjust','Position','Shadow']){const active=key===name;$('bfStudioTab'+key).setAttribute('aria-selected',String(active));$('bfStudioTab'+key+'Panel').hidden=!active;}}
+        function editTab(name){if(eraseMode)setErase(false);for(const key of ['Adjust','Position','Shadow']){const active=key===name;$('bfStudioTab'+key).setAttribute('aria-selected',String(active));$('bfStudioTab'+key+'Panel').hidden=!active;}}
         $('bfStudioTabAdjust').onclick=()=>editTab('Adjust');$('bfStudioTabPosition').onclick=()=>editTab('Position');$('bfStudioTabShadow').onclick=()=>{
             editTab('Shadow');
             // V90: abrir a ferramenta ativa a sombra somente na camada atual.
@@ -10131,7 +10176,7 @@
             const orderKey=!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='['||e.key===']');
             if(!dialog.open||$('bfStock')?.open||$('bfQualityMode')?.open||$('bfQuality')?.open||(!orderKey&&!['Escape','Delete','Backspace'].includes(e.key)))return;
             e.stopImmediatePropagation();
-            if(e.key==='Escape'){e.preventDefault();if(!pickerProtected())saveOnExit();return;}
+            if(e.key==='Escape'){e.preventDefault();if(eraseMode){setErase(false);draw();return;}if(!pickerProtected())saveOnExit();return;}
             const target=e.target;
             if(target?.isContentEditable||target?.closest('textarea, [contenteditable="true"], input:not([type="range"]):not([type="file"]):not([type="button"])'))return;
             e.preventDefault();
@@ -10178,7 +10223,7 @@
         document.addEventListener('paste',e=>{
             if(!dialog.open||bankDialog.open||$('bfPngOrganizer')?.open||$('bfStock')?.open) return;
             e.stopImmediatePropagation();
-            if(e.target?.closest('#bfStudioAiSettings'))return;
+            if(e.target?.closest('#bfStudioAiSettings,#bfStudioTextControls'))return;
             e.preventDefault();
             if(saving) return;
             let files=Array.from(e.clipboardData?.items||[]).filter(item=>item.kind==='file' && item.type.startsWith('image/')).map(item=>item.getAsFile()).filter(Boolean);
@@ -10244,7 +10289,7 @@
         $('bfStudioAiApply').onclick=()=>{try{const token=$('bfStudioAiToken').value.trim();if(token.length<32)throw new Error('Informe o código de acesso de pelo menos 32 caracteres (não a chave Magnific).');aiToken=token;writeStore('localStorage',tokenKey,aiToken);$('bfStudioAiSettings').hidden=true;$('bfStudioAiToken').value='';msg('Acesso salvo neste navegador.');if(selected)void aiRemoveBackground();}catch(e){msg(e.message);}};
         $('bfStudioAiForget').onclick=()=>{aiToken=defaultAiToken;writeStore('localStorage',tokenKey,'');$('bfStudioAiToken').value='';msg('Acesso padrão restaurado.');};
         async function aiRemoveBackground(){
-            if(!selected||aiBusy||saving)return;
+            if(!selected||selected.textLayer||aiBusy||saving)return;
             if(!aiToken){showAiSettings();msg('Informe o código de acesso da equipe para usar a Magnific.');return;}
             const l=selected,t=session,original=l.img,controller=new AbortController();aiAbort=controller;
             aiBusy=true;pending++;$('bfStudioRemoveBg').textContent='Removendo fundo…';startAiProgress();sync();msg('Enviando imagem selecionada para a Magnific…');
@@ -10294,7 +10339,7 @@
             finally{releasePriority?.();clearTimeout(timer);if(t===session){finishAiProgress(progressOk,progressCached);aiAbort=null;aiBusy=false;pending--;$('bfStudioRemoveBg').textContent='✦ Remover fundo com IA';sync();}}
         }
         $('bfStudioRemoveBg').onclick=aiRemoveBackground;
-        $('bfStudioQuality').onclick=()=>{if(!selected||aiBusy||saving||pending)return;const l=selected,original=l.img,t=session;window.bfOpenQuality(original,im=>{if(t!==session||!dialog.open||!layers.includes(l)||l.img!==original)throw Error('Camada mudou. Reabra a ferramenta.');rememberStudio();l.img=im;sync();msg('Qualidade atualizada. Use desfazer para voltar ao original.');},{title:'Melhorar qualidade do PNG / camada'});};
+        $('bfStudioQuality').onclick=()=>{if(!selected||selected.textLayer||aiBusy||saving||pending||drag)return;const l=selected,original=l.img,t=session;window.bfOpenQuality(original,im=>{if(t!==session||!dialog.open||!layers.includes(l)||l.img!==original)throw Error('Camada mudou. Reabra a ferramenta.');rememberStudio();l.img=im;sync();msg('Qualidade atualizada. Use desfazer para voltar ao original.');},{title:'Melhorar qualidade do PNG / camada'});};
         function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height];}
         // Hit-test em coordenadas locais, respeitando rotação e transparência do PNG.
         const hitCanvas=document.createElement('canvas'); hitCanvas.width=hitCanvas.height=1; const hitCtx=hitCanvas.getContext('2d',{willReadFrequently:true});
@@ -10304,15 +10349,18 @@
         function handleAt(x,y){if(!selected)return null;const radius=10*handleUnit();return corners(selected).find(h=>Math.hypot(h.x-x,h.y-y)<=radius)||null;}
         function resizeCursor(h){const degrees=(Math.atan2(h.sy,h.sx)*180/Math.PI+selected.angle+360)%180;return ['ew-resize','nwse-resize','ns-resize','nesw-resize'][Math.round(degrees/45)%4];}
         canvas.addEventListener('pointerdown',e=>{
-            if(e.button!==0||drag||saving)return;const [x,y]=point(e),h=handleAt(x,y);
+            if(e.button!==0||drag||saving||pending||aiBusy)return;const [x,y]=point(e);
+            if(eraseMode){if(!selected||selected.textLayer)return;const l=selected,[w,h]=layerSize(l),p=eraseLocal(l,x,y);if(p[0]<0||p[1]<0||p[0]>l.img.naturalWidth||p[1]>l.img.naturalHeight)return;const before=studioState(),raster=studioRaster(l.img.naturalWidth,l.img.naturalHeight);raster.getContext('2d').drawImage(l.img,0,0);l.img=raster;drag={kind:'erase',l,id:e.pointerId,before,changed:false,last:null};eraseStroke(drag,x,y);canvas.setPointerCapture(e.pointerId);draw();e.preventDefault();return;}
+            const h=handleAt(x,y);
             if(h){const l=selected,op=corners(l).find(k=>k.sx===-h.sx&&k.sy===-h.sy),vx=h.x-op.x,vy=h.y-op.y;drag={kind:'resize',l,id:e.pointerId,op,vx,vy,scale:l.scale,px:x-h.x,py:y-h.y};canvas.style.cursor=resizeCursor(h);}
-            else {const l=[...layers].reverse().find(l=>hit(l,x,y));if(!l){selected=null;sync();return;}selected=l;drag={kind:'move',l,id:e.pointerId,dx:x/canvas.width-l.x,dy:y/canvas.height-l.y};canvas.style.cursor='grabbing';}
+            else {const l=[...layers].reverse().find(l=>hit(l,x,y));if(!l){selected=null;sync();return;}selected=l;if(l.textLayer)editTab('Adjust');drag={kind:'move',l,id:e.pointerId,dx:x/canvas.width-l.x,dy:y/canvas.height-l.y};canvas.style.cursor='grabbing';}
             drag.before=studioState();drag.changed=false;canvas.setPointerCapture(e.pointerId);sync();e.preventDefault();
         });
         canvas.addEventListener('pointermove',e=>{
             const [x,y]=point(e);
-            if(!drag){const h=handleAt(x,y);canvas.style.cursor=h?resizeCursor(h):'grab';return;}
+            if(!drag){if(eraseMode){canvas.style.cursor='crosshair';return;}const h=handleAt(x,y);canvas.style.cursor=h?resizeCursor(h):'grab';return;}
             if(drag.id!==e.pointerId)return;
+            if(drag.kind==='erase'){eraseStroke(drag,x,y);draw();return;}
             drag.changed=true;
             if(drag.kind==='resize'){
                 const {l,op,vx,vy,scale,px,py}=drag,ratio=((x-px-op.x)*vx+(y-py-op.y)*vy)/(vx*vx+vy*vy);
@@ -10322,10 +10370,10 @@
             }else{drag.l.x=x/canvas.width-drag.dx;drag.l.y=y/canvas.height-drag.dy;}
             draw();
         });
-        function stopDrag(e){if(drag&&drag.id===e.pointerId){const d=drag;drag=null;if(d.changed)rememberStudio(d.before);canvas.style.cursor='grab';sync();}}
+        function stopDrag(e){if(drag&&drag.id===e.pointerId){const d=drag;drag=null;if(d.changed)rememberStudio(d.before);canvas.style.cursor=eraseMode?'crosshair':'grab';sync();}}
         if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(dialog.open)draw();}).observe(canvas);
         for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,stopDrag);
-        async function saveCover(){if(!bg||saving||pending)return; saving=true; draw(); msg('Preparando a capa…'); try { const out=document.createElement('canvas'); out.width=canvas.width;out.height=canvas.height; paint(out,out.getContext('2d'),false);const blob=await new Promise(resolve=>out.toBlob(resolve,'image/jpeg',1));if(!blob)throw new Error('Não foi possível exportar a capa.');const dataUrl=out.toDataURL('image/jpeg',1);setCoverImageFromUrl(dataUrl,blob,studioState());saving=false;close();closeCoverModal();showNotification('Capa gerada com sucesso!', 'success'); } catch(err){msg(err.message||'Não foi possível salvar a capa.');} finally { saving=false;draw(); } }
+        async function saveCover(){if(!bg||saving||pending||drag)return; saving=true; draw(); msg('Preparando a capa…'); try { const out=document.createElement('canvas'); out.width=canvas.width;out.height=canvas.height; paint(out,out.getContext('2d'),false);const blob=await new Promise(resolve=>out.toBlob(resolve,'image/jpeg',1));if(!blob)throw new Error('Não foi possível exportar a capa.');const dataUrl=out.toDataURL('image/jpeg',1);setCoverImageFromUrl(dataUrl,blob,studioState());saving=false;close();closeCoverModal();showNotification('Capa gerada com sucesso!', 'success'); } catch(err){msg(err.message||'Não foi possível salvar a capa.');} finally { saving=false;draw(); } }
         $('bfStudioSave').onclick=saveCover;
     })();
     </script>
@@ -10466,6 +10514,7 @@
  // V91: defesa adicional usando apenas sinais explícitos dos metadados recebidos.
  // Não considera o assunto "inteligência artificial" uma indicação de origem.
  function stockMarkedAI(item){
+  if(item?.aiStatus==='ai')return true;
   const records=[item,item?.meta,item?.image,item?.metadata,item?.raw,item?.raw?.meta,item?.raw?.image].filter(v=>v&&typeof v==='object');
   const positive=v=>v===true||v===1||(typeof v==='string'&&/^(?:true|1|yes|sim|ai[-_ ]generated)$/i.test(v.trim()));
   const marker=/(?:\b(?:ai|ia)[\s_-]+generated\b|\bgenerated[\s_-]+(?:by|with)[\s_-]+(?:ai|artificial intelligence)\b|\bcreated[\s_-]+with[\s_-]+ai\b|\b(?:gerad[ao]s?|criad[ao]s?)[\s_-]+(?:por|com)[\s_-]+(?:ia|inteligência artificial)\b)/i;
@@ -10485,7 +10534,7 @@
    const hidden=items.length-shown.length;render();
    if(query.ai==='exclude'){
     if(!shown.length)empty(page<last?'Nenhuma foto elegível nesta página. Avance para a próxima.':'Nenhuma foto elegível nesta página. Tente outra busca.');
-    message(`${shown.length} nesta página · Sem IA por metadados${hidden?` · ${hidden} ocultada(s)`:''}. A origem não é garantida.`);
+    message(data.filterVersion==='v92'?`${shown.length} nesta página · Sem IA no servidor${(hidden+(data.filteredOut||0))?` · ${hidden+(data.filteredOut||0)} ocultada(s)`:''}. Origem conforme metadados.`:`${shown.length} nesta página · Worker antigo: atualize o Worker V92 para aplicar o filtro reforçado.`);
    }else message(`${data.total||shown.length} resultado(s) · selecione as imagens que deseja importar.`);
   }
   catch(e){shown=[];empty('Não foi possível pesquisar.');message(e.message);}
@@ -12121,6 +12170,9 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     'use strict';
     // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
+        {id:'v92-text-layer',version:'V92',scope:'bfCoverStudio',target:'bfStudioAddText',title:'Texto editável',copy:'Clique em Texto e comece a digitar. Use Arial, negrito, itálico, sublinhado, cor e os ajustes de camada.'},
+        {id:'v92-erase-layer',version:'V92',scope:'bfCoverStudio',target:'bfStudioErase',title:'Borracha do PNG',copy:'Selecione o PNG, clique em Borracha e arraste para apagar partes. Ajuste o traço e use Esc para voltar a mover. Desfazer recupera a imagem.'},
+        {id:'v92-stock-server',version:'V92',scope:'bfStock',target:'bfStockAI',title:'Filtro Sem IA no servidor',copy:'O Worker verifica os metadados originais e a categoria da página. A origem depende da identificação da Magnific.'},
         {id:'v91-stock-ai-filter',version:'V91',scope:'bfStock',target:'bfStockAI',title:'Filtro Sem IA atualizado',copy:'Ao trocar o filtro, a busca é atualizada automaticamente. O Beframe também oculta resultados sinalizados como gerados por IA nos metadados disponíveis. A origem depende das informações da Magnific.'},
         {id:'v90-shadow-one-click',version:'V90',scope:'bfCoverStudio',target:'bfStudioTabShadow',title:'Sombra com um clique',copy:'Clique em Sombra para ativar o efeito na camada selecionada. Ajuste os parâmetros ou desmarque Ativar sombra para desligar.'},
         {id:'v89-bg-shortcut',version:'V89',scope:'floatingSubpanel',target:'eyedropperBtn',title:'Conta-gotas pelo teclado',copy:'Pressione I durante a edição de corpo e clique na cor desejada para aplicá-la ao fundo da imagem selecionada. Esc cancela.'},
