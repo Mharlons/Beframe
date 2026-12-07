@@ -2679,7 +2679,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V93
+            Beframe by Beside Media © 2026 · V94
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -10290,9 +10290,11 @@
         $('bfStudioAiApply').onclick=()=>{try{const token=$('bfStudioAiToken').value.trim();if(token.length<32)throw new Error('Informe o código de acesso de pelo menos 32 caracteres (não a chave Magnific).');aiToken=token;writeStore('localStorage',tokenKey,aiToken);$('bfStudioAiSettings').hidden=true;$('bfStudioAiToken').value='';msg('Acesso salvo neste navegador.');if(selected)void aiRemoveBackground();}catch(e){msg(e.message);}};
         $('bfStudioAiForget').onclick=()=>{aiToken=defaultAiToken;writeStore('localStorage',tokenKey,'');$('bfStudioAiToken').value='';msg('Acesso padrão restaurado.');};
         async function aiRemoveBackground(){
-            if(!selected||selected.textLayer||aiBusy||saving)return;
+            if(!selected||selected.textLayer||aiBusy||saving||pending||drag)return;
             if(!aiToken){showAiSettings();msg('Informe o código de acesso da equipe para usar a Magnific.');return;}
             const l=selected,t=session,original=l.img,controller=new AbortController();aiAbort=controller;
+            // V94: o recorte termina no modo de movimento, sem ferramenta de pintura ativa.
+            setErase(false);
             aiBusy=true;pending++;$('bfStudioRemoveBg').textContent='Removendo fundo…';startAiProgress();sync();msg('Enviando imagem selecionada para a Magnific…');
             let progressOk=false,progressCached=false;
             const releasePriority=window.bfQualityBackgroundStart?.();
@@ -10335,15 +10337,28 @@
                 }
                 if(t!==session||!dialog.open||!layers.includes(l))return;
                 if(drag?.l===l){drag=null;canvas.style.cursor='grab';}
-                rememberStudio();l.img=finalImg;sync();progressOk=true;progressCached=!!cached;msg(cached?'Recorte recuperado sem nova chamada à API.':'Fundo removido com IA. A camada foi atualizada.');
+                rememberStudio();l.img=finalImg;selected=l;setErase(false);progressOk=true;progressCached=!!cached;msg(cached?'Recorte recuperado sem nova chamada à API. Arraste para posicionar.':'Fundo removido com IA. Arraste a camada para posicionar ou use os cantos para redimensionar.');
             }catch(e){if(t===session&&dialog.open)msg(e.name==='AbortError'?'Processamento interrompido. A imagem original foi mantida.':`${e.message||'Falha na remoção.'} A imagem original foi mantida.`);}
-            finally{releasePriority?.();clearTimeout(timer);if(t===session){finishAiProgress(progressOk,progressCached);aiAbort=null;aiBusy=false;pending--;$('bfStudioRemoveBg').textContent='✦ Remover fundo com IA';sync();}}
+            finally{
+                clearTimeout(timer);
+                try{releasePriority?.();}finally{
+                    if(t===session){
+                        // Desbloqueia a edição antes de atualizar indicadores e controles.
+                        aiAbort=null;aiBusy=false;pending=Math.max(0,pending-1);
+                        $('bfStudioRemoveBg').textContent='✦ Remover fundo com IA';
+                        try{finishAiProgress(progressOk,progressCached);}finally{sync();}
+                    }
+                }
+            }
         }
         $('bfStudioRemoveBg').onclick=aiRemoveBackground;
         $('bfStudioQuality').onclick=()=>{if(!selected||selected.textLayer||aiBusy||saving||pending||drag)return;const l=selected,original=l.img,t=session;window.bfOpenQuality(original,im=>{if(t!==session||!dialog.open||!layers.includes(l)||l.img!==original)throw Error('Camada mudou. Reabra a ferramenta.');rememberStudio();l.img=im;sync();msg('Qualidade atualizada. Use desfazer para voltar ao original.');},{title:'Melhorar qualidade do PNG / camada'});};
         function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height];}
         // Hit-test em coordenadas locais, respeitando rotação e transparência do PNG.
         const hitCanvas=document.createElement('canvas'); hitCanvas.width=hitCanvas.height=1; const hitCtx=hitCanvas.getContext('2d',{willReadFrequently:true});
+        // V94: a caixa da camada continua selecionável nas áreas transparentes.
+        function hitBounds(l,x,y){const [w,h]=layerSize(l),a=-l.angle*Math.PI/180,dx=x-l.x*canvas.width,dy=y-l.y*canvas.height;return Math.abs(dx*Math.cos(a)-dy*Math.sin(a))<=w/2&&Math.abs(dx*Math.sin(a)+dy*Math.cos(a))<=h/2;}
+        function layerAt(x,y){const ordered=[...layers].reverse();return ordered.find(l=>hit(l,x,y))||(selected&&hitBounds(selected,x,y)?selected:null)||ordered.find(l=>hitBounds(l,x,y))||null;}
         function hit(l,x,y){const [w,h]=layerSize(l),a=-l.angle*Math.PI/180,dx=x-l.x*canvas.width,dy=y-l.y*canvas.height; const u=(dx*Math.cos(a)-dy*Math.sin(a))*(l.flip?-1:1),v=dx*Math.sin(a)+dy*Math.cos(a); if(Math.abs(u)>w/2||Math.abs(v)>h/2)return false; const sx=Math.min(l.img.naturalWidth-1,Math.max(0,Math.floor((u/w+.5)*l.img.naturalWidth))),sy=Math.min(l.img.naturalHeight-1,Math.max(0,Math.floor((v/h+.5)*l.img.naturalHeight))); try{hitCtx.clearRect(0,0,1,1);hitCtx.drawImage(l.img,sx,sy,1,1,0,0,1,1);return hitCtx.getImageData(0,0,1,1).data[3]>12;}catch{return true;}}
         // Alças proporcionais: o canto oposto permanece fixo, inclusive em imagens giradas.
         function corners(l){const [w,h]=layerSize(l),a=l.angle*Math.PI/180,co=Math.cos(a),si=Math.sin(a),cx=l.x*canvas.width,cy=l.y*canvas.height;return [-1,1].flatMap(sx=>[-1,1].map(sy=>({sx,sy,x:cx+sx*w/2*co-sy*h/2*si,y:cy+sx*w/2*si+sy*h/2*co})));}
@@ -10354,7 +10369,7 @@
             if(eraseMode){if(!selected||selected.textLayer)return;const l=selected,[w,h]=layerSize(l),p=eraseLocal(l,x,y);if(p[0]<0||p[1]<0||p[0]>l.img.naturalWidth||p[1]>l.img.naturalHeight)return;const before=studioState(),raster=studioRaster(l.img.naturalWidth,l.img.naturalHeight);raster.getContext('2d').drawImage(l.img,0,0);l.img=raster;drag={kind:'erase',l,id:e.pointerId,before,changed:false,last:null};eraseStroke(drag,x,y);canvas.setPointerCapture(e.pointerId);draw();e.preventDefault();return;}
             const h=handleAt(x,y);
             if(h){const l=selected,op=corners(l).find(k=>k.sx===-h.sx&&k.sy===-h.sy),vx=h.x-op.x,vy=h.y-op.y;drag={kind:'resize',l,id:e.pointerId,op,vx,vy,scale:l.scale,px:x-h.x,py:y-h.y};canvas.style.cursor=resizeCursor(h);}
-            else {const l=[...layers].reverse().find(l=>hit(l,x,y));if(!l){selected=null;sync();return;}selected=l;if(l.textLayer)editTab('Adjust');drag={kind:'move',l,id:e.pointerId,dx:x/canvas.width-l.x,dy:y/canvas.height-l.y};canvas.style.cursor='grabbing';}
+            else {const l=layerAt(x,y);if(!l){selected=null;sync();return;}selected=l;if(l.textLayer)editTab('Adjust');drag={kind:'move',l,id:e.pointerId,dx:x/canvas.width-l.x,dy:y/canvas.height-l.y};canvas.style.cursor='grabbing';}
             drag.before=studioState();drag.changed=false;canvas.setPointerCapture(e.pointerId);sync();e.preventDefault();
         });
         canvas.addEventListener('pointermove',e=>{
@@ -12197,6 +12212,7 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     'use strict';
     // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
+        {id:'v94-cutout-move',version:'V94',scope:'bfCoverStudio',target:'bfStudioRemoveBg',title:'Recorte pronto para editar',copy:'Depois de remover o fundo, arraste a camada inclusive pela área transparente da sua caixa. Os controles são reativados automaticamente.'},
         {id:'v92-text-layer',version:'V92',scope:'bfCoverStudio',target:'bfStudioAddText',title:'Texto editável',copy:'Clique em Texto e comece a digitar. Use Arial, negrito, itálico, sublinhado, cor e os ajustes de camada.'},
         {id:'v92-erase-layer',version:'V92',scope:'bfCoverStudio',target:'bfStudioErase',title:'Borracha do PNG',copy:'Selecione o PNG, clique em Borracha e arraste para apagar partes. Ajuste o traço e use Esc para voltar a mover. Desfazer recupera a imagem.'},
         {id:'v93-stock-pager',version:'V93',scope:'bfStock',target:'bfStockNumbers',title:'Páginas diretas',copy:'Clique no número da página ou use Ir. A pesquisa continua aberta ao voltar à mesma edição.'},
@@ -12265,6 +12281,7 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
         const width=Math.min(300,right-l);tip.style.width=Math.max(0,width)+'px';
         const w=tip.offsetWidth,h=tip.offsetHeight;
         const blockers=[a];
+        if(scope.id==='bfCoverStudio'){const preview=visibleRect(document.getElementById('bfStudioCanvas'));if(preview)blockers.push(preview);}
         if(scope.tagName!=='DIALOG')for(const id of ['bfLastExport','bfLastExportImport','bfDriveTransfer','bfQuality','bfArticleActions','floatingToolbar','floatingSubpanel','portalContextMenu','bfCreditSummary','bf79ViewControls']){const el=document.getElementById(id),rect=visibleRect(el);if(rect&&!el.contains(target))blockers.push(rect);}
         const padded=blockers.map(b=>({left:b.left-8,right:b.right+8,top:b.top-8,bottom:b.bottom+8}));
         const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
