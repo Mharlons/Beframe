@@ -2495,7 +2495,7 @@
                         </div>
                         <div class="filename-group">
                             <label class="filename-label">Código do arquivo<span class="filename-label-desc">prefixo das imagens geradas</span></label>
-                            <input type="text" id="filePrefix" class="filename-input" placeholder="ex: IMG-10861" oninput="updateFilenamePreview()">
+                            <input type="text" id="filePrefix" class="filename-input" placeholder="IMG-10861 ou link do Monday" oninput="updateFilenamePreview()">
                         </div>
                         <div class="filename-group">
                             <label class="filename-label">Número inicial</label>
@@ -2679,7 +2679,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V96
+            Beframe by Beside Media © 2026 · V97
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -5349,8 +5349,24 @@
             return digits.padStart(2, '0');
         }
 
+        // V97: o código copiado do Monday pode vir como link ou Markdown.
+        function bfMondayImgCode(raw) {
+            const text = String(raw || '').trim();
+            const links = text.match(/https?:\/\/[^\s<>"'\[\]()]+/gi) || [];
+            const codes = new Set();
+            for (const link of links) {
+                try {
+                    const u = new URL(link.replace(/[.,;!?]+$/, ''));
+                    if (u.protocol !== 'https:' || u.hostname !== 'besidemedia.monday.com' || u.username || u.password || u.port) continue;
+                    const match = /^\/item\/IMG-(\d{1,16})\/?$/i.exec(u.pathname);
+                    if (match) codes.add('IMG-' + match[1]);
+                } catch {}
+            }
+            return codes.size === 1 ? [...codes][0] : null;
+        }
+
         function cleanCode(raw) {
-            return (raw || '').replace(/[^a-zA-Z0-9-_]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').toUpperCase();
+            return bfMondayImgCode(raw) || (raw || '').replace(/[^a-zA-Z0-9-_]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').toUpperCase();
         }
 
         function getArticleTitle() {
@@ -11265,7 +11281,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 </header>
 <div class="bf-docs-body" id="bfDocsBody">
 <label for="bfDocsLink">Link do documento</label><input id="bfDocsLink" type="url" placeholder="https://docs.google.com/document/d/…" autocomplete="off">
-<div class="bf-docs-formline"><div><label for="bfDocsCode">Código do artigo</label><input id="bfDocsCode" placeholder="IMG-10869" autocomplete="off"></div><div><label for="bfDocsFirst">Número inicial</label><input id="bfDocsFirst" type="number" min="1" max="9999" value="01"></div><button type="button" id="bfDocsAnalyze" class="bf-docs-primary">Analisar documento</button></div>
+<div class="bf-docs-formline"><div><label for="bfDocsCode">Código do artigo</label><input id="bfDocsCode" placeholder="IMG-10869 ou link do Monday" autocomplete="off"></div><div><label for="bfDocsFirst">Número inicial</label><input id="bfDocsFirst" type="number" min="1" max="9999" value="01"></div><button type="button" id="bfDocsAnalyze" class="bf-docs-primary">Analisar documento</button></div>
 <section id="bfDocsReview" hidden>
 <strong id="bfDocsDocTitle"></strong>
 <div class="bf-docs-review-fields"><div><label for="bfDocsTab">Aba do documento</label><select id="bfDocsTab"></select></div><div><label for="bfDocsTitle">Título principal (confirme)</label><select id="bfDocsTitle"></select></div></div>
@@ -11289,7 +11305,7 @@ const $=id=>document.getElementById(id), d=$('bfDocsDialog');
 const tag=/^#IMG-\d{1,16}-(?:capa|\d{1,4})$/i;
 const compact=s=>String(s||'').normalize('NFC').replace(/\s+/g,' ').trim();
 const canonical=s=>compact(s).toLowerCase();
-const codeOf=s=>{const m=/^#?(?:IMG[-\s]*)?(\d{1,16})-?$/i.exec(String(s||'').trim());if(!m)throw Error('Informe o código, por exemplo 10869 ou IMG-10869.');return 'IMG-'+m[1];};
+const codeOf=s=>{const linked=bfMondayImgCode(s);if(linked)return linked;const m=/^#?(?:IMG[-\s]*)?(\d{1,16})-?$/i.exec(String(s||'').trim());if(!m)throw Error('Informe o código, por exemplo 10869 ou IMG-10869.');return 'IMG-'+m[1];};
 function parseLink(value){let u;try{u=new URL(value.trim());}catch{throw Error('Cole o link completo do Google Docs.');}const m=/^\/document\/d\/([\w-]+)(?:\/|$)/.exec(u.pathname);if(u.protocol!=='https:'||u.hostname!=='docs.google.com'||!m||u.username||u.password||u.port)throw Error('Use um link https://docs.google.com/document/d/…');return {id:m[1],tab:u.searchParams.get('tab')||''};}
 const textOf=p=>(p?.elements||[]).map(e=>e.textRun?.content||'').join('');
 function flattenTabs(tabs,out=[]){for(const t of tabs||[]){if(t.documentTab?.body)out.push({id:t.tabProperties.tabId,title:t.tabProperties.title,body:t.documentTab.body,objects:t.documentTab.inlineObjects||{}});flattenTabs(t.childTabs,out);}return out;}
@@ -11706,6 +11722,19 @@ $('bfDocsImportLink').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preve
 <script>
 (()=>{
  const fields=['bfDocsImportLink','bfDocsLink','bfDocsCode','filePrefix','imageNumber','bfDocsFirst','bfStockLink','bfDriveClient'];
+ // Normalizar antes dos listeners de nomenclatura e da atualização das marcações.
+ for(const id of ['filePrefix','bfDocsCode']){
+  const field=document.getElementById(id);if(!field)continue;
+  field.addEventListener('paste',event=>{
+   if(field.disabled||field.readOnly)return;
+   const code=bfMondayImgCode(event.clipboardData?.getData('text/plain')||event.clipboardData?.getData('text/uri-list'));
+   if(!code)return;
+   event.preventDefault();field.value=code;
+   field.dispatchEvent(new Event('input',{bubbles:true}));
+   field.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  field.addEventListener('input',()=>{const code=bfMondayImgCode(field.value);if(code)field.value=code;},true);
+ }
  for(const id of fields){
   const input=document.getElementById(id);if(!input||input.closest('.bf-paste-field'))continue;
   const wrap=document.createElement('span');wrap.className='bf-paste-field';input.before(wrap);wrap.append(input);
@@ -11719,6 +11748,7 @@ $('bfDocsImportLink').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preve
    catch{value=window.prompt('O navegador não permitiu a colagem automática. Cole o conteúdo aqui:','');}
    if(value==null||!String(value).trim()||input.disabled||input.readOnly)return;
    value=String(value).trim().replace(/[\r\n]+/g,' ');
+   if(id==='filePrefix'||id==='bfDocsCode')value=bfMondayImgCode(value)||value;
    if(input.maxLength>0)value=value.slice(0,input.maxLength);
    input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));
    input.focus({preventScroll:true});
@@ -12231,6 +12261,7 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     'use strict';
     // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
+        {id:'v97-monday-code',version:'V97',scope:'bfDocsDialog',target:'bfDocsCode',title:'Cole o link do Monday',copy:'O Beframe extrai o código IMG automaticamente, tanto na importação do Docs quanto na Nomenclatura.'},
         {id:'v96-live-cutout',version:'V96',scope:'bfCoverStudio',target:'bfStudioRemoveBg',title:'Edite enquanto o fundo é removido',copy:'A camada continua móvel e redimensionável durante o recorte. A posição, a escala, a rotação e a sombra são mantidas quando o PNG chega.'},
         {id:'v95-article-languages',version:'V95',scope:'bfCoverStudio',target:'bfStudioArticleName',title:'Tradução focada em PT, EN e ES',copy:'Artigos em português ficam no original. Inglês e espanhol são traduzidos para português quando a tradução local está disponível. Título e resumo compartilham a detecção de idioma.'},
         {id:'v94-cutout-move',version:'V94',scope:'bfCoverStudio',target:'bfStudioRemoveBg',title:'Recorte pronto para editar',copy:'Depois de remover o fundo, arraste a camada inclusive pela área transparente da sua caixa. Os controles são reativados automaticamente.'},
