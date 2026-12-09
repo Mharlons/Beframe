@@ -2679,7 +2679,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V97
+            Beframe by Beside Media © 2026 · V98
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -11558,6 +11558,26 @@ function openFromImport(){
 }
 $('bfDocsImportStart').onclick=openFromImport;
 $('bfDocsImportLink').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();openFromImport();}});
+// V98: colar um link completo equivale a confirmar o campo, sem gravar nada no Docs.
+for(const fieldId of ['bfDocsImportLink','bfDocsLink']){
+ const field=$(fieldId);
+ const submit=()=>{
+  if(field.disabled||field.readOnly||busy||isProcessingPdf)return;
+  try{parseLink(field.value);}catch{return;}
+  if(fieldId==='bfDocsImportLink')openFromImport();
+  else if(d.open&&!$('bfDocsAnalyze').disabled)$('bfDocsAnalyze').click();
+ };
+ field.addEventListener('bf-docs-link-pasted',submit);
+ field.addEventListener('paste',e=>{
+  if(field.disabled||field.readOnly||busy||isProcessingPdf)return;
+  const value=(e.clipboardData?.getData('text/plain')||e.clipboardData?.getData('text/uri-list')||'').trim();
+  try{parseLink(value);}catch{return;}
+  e.preventDefault();field.value=value;
+  field.dispatchEvent(new Event('input',{bubbles:true}));
+  field.dispatchEvent(new Event('change',{bubbles:true}));
+  submit();
+ });
+}
 })();
 
 </script>
@@ -11753,6 +11773,7 @@ $('bfDocsImportLink').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preve
    input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));
    input.focus({preventScroll:true});
    if(id==='bfStockLink')input.dispatchEvent(new Event('paste',{bubbles:true}));
+   if(id==='bfDocsImportLink'||id==='bfDocsLink')input.dispatchEvent(new Event('bf-docs-link-pasted'));
   });
  }
 })();
@@ -12261,6 +12282,7 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     'use strict';
     // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
+        {id:'v98-docs-paste',version:'V98',scope:'bfDocsDialog',target:'bfDocsLink',title:'Link com confirmação automática',copy:'Cole o link do Google Docs e o Beframe abre o artigo sem Enter. Se colar diretamente neste campo, a análise inicia automaticamente. A atualização do documento ainda exige sua confirmação.'},
         {id:'v97-monday-code',version:'V97',scope:'bfDocsDialog',target:'bfDocsCode',title:'Cole o link do Monday',copy:'O Beframe extrai o código IMG automaticamente, tanto na importação do Docs quanto na Nomenclatura.'},
         {id:'v96-live-cutout',version:'V96',scope:'bfCoverStudio',target:'bfStudioRemoveBg',title:'Edite enquanto o fundo é removido',copy:'A camada continua móvel e redimensionável durante o recorte. A posição, a escala, a rotação e a sombra são mantidas quando o PNG chega.'},
         {id:'v95-article-languages',version:'V95',scope:'bfCoverStudio',target:'bfStudioArticleName',title:'Tradução focada em PT, EN e ES',copy:'Artigos em português ficam no original. Inglês e espanhol são traduzidos para português quando a tradução local está disponível. Título e resumo compartilham a detecção de idioma.'},
