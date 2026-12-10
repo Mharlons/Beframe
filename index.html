@@ -2681,7 +2681,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V100
+            Beframe by Beside Media © 2026 · V101
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -9596,8 +9596,8 @@
                 <div class="bfc-library-actions" id="bfStudioFixedActions">
                 <button type="button" class="bfc-btn bfc-wide" id="bfStudioOpenBank">▦ Banco de imagens</button>
                 <div class="bfc-bank-mini" id="bfStudioBankMini"><progress id="bfStudioBankMiniProgress" aria-label="Progresso da organização dos PNGs"></progress><span id="bfStudioBankAutoStatus" role="status">Verificando banco…</span></div>
-                <button type="button" class="bfc-btn bfc-wide bfs-studio-stock" onclick="openBfStock('studio')">⌕ Buscar na Magnific</button>
-                <button type="button" class="bfc-btn bfc-primary bfc-wide" id="bfStudioPngBtn">+ Adicionar PNGs</button>
+                <button type="button" class="bfc-btn bfc-primary bfc-wide bfs-studio-stock" id="bfStudioStockMain" onclick="openBfStock('studio')"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg> Buscar na Magnific</button>
+                <button type="button" class="bfc-btn bfc-wide" id="bfStudioPngBtn">+ Adicionar PNGs</button>
                 <input type="file" id="bfStudioPngUpload" accept="image/png,image/jpeg,image/webp" multiple>
                 <button type="button" class="bfc-btn bfc-wide" id="bfStudioPasteBtn">Colar PNG copiado</button>
                 <p class="bfc-small bfc-paste-hint" style="margin:0">Colar: Ctrl+V / ⌘+V</p>
@@ -9737,14 +9737,92 @@
           [l(a,.5,.39,100),l(MW_LIGHT,.62,.38,100)],
           [l(a,.25,.17,68,0,true),l(a,.83,.86,78,180,true),l(MW_LIGHT,.62,.7,100)]
         ][i%4];}
-        function mwLogoRect(c=canvas){const w=178*c.width/1200,h=61*c.height/675,m=58*c.width/1200;return {x:mwPosition%2?c.width-m-w:m,y:mwPosition<2?m:c.height-m-h,w,h,p:18*c.width/1200};}
+        function mwLogoRect(c=canvas,position=mwPosition){const w=178*c.width/1200,h=61*c.height/675,m=58*c.width/1200;return {x:position%2?c.width-m-w:m,y:position<2?m:c.height-m-h,w,h,p:18*c.width/1200};}
         function mwDrawLayer(c,g,l,shadow=true){const [w,h]=layerSize(l,c);g.save();g.translate(l.x*c.width,l.y*c.height);g.rotate(l.angle*Math.PI/180);g.scale(l.flip?-1:1,1);g.globalAlpha=(l.mwOpacity??100)/100;if(shadow)applyLayerShadow(g,l);g.drawImage(l.img,-w/2,-h/2,w,h);g.restore();}
         // Luz recortada à silhueta dos elementos anteriores; não afeta fotografias nem a logo.
         const mwLightCanvas=document.createElement('canvas'),mwMaskCanvas=document.createElement('canvas'),mwCheckCanvas=document.createElement('canvas');
         function mwPaintLight(c,g,l,index,collection=layers){const a=mwLightCanvas,b=mwMaskCanvas;if(a.width!==c.width||a.height!==c.height){a.width=b.width=c.width;a.height=b.height=c.height;}const ac=a.getContext('2d'),bc=b.getContext('2d');ac.clearRect(0,0,c.width,c.height);bc.clearRect(0,0,c.width,c.height);for(const other of collection.slice(0,index)){if(other.mwKey===MW_LIGHT)continue;bc.globalCompositeOperation=other.mwKey?'source-over':'destination-out';mwDrawLayer(c,bc,other,false);}bc.globalCompositeOperation='source-over';mwDrawLayer(c,ac,l,false);ac.globalCompositeOperation='destination-in';ac.drawImage(b,0,0);ac.globalCompositeOperation='source-over';g.drawImage(a,0,0);}
-        function mwOverlap(c=canvas){if(!mwActive()||!mwReady)return false;const r=mwLogoRect(c),w=Math.ceil(r.w+2*r.p),h=Math.ceil(r.h+2*r.p);if(mwCheckCanvas.width!==w||mwCheckCanvas.height!==h){mwCheckCanvas.width=w;mwCheckCanvas.height=h;}const g=mwCheckCanvas.getContext('2d',{willReadFrequently:true});g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.translate(-r.x+r.p,-r.y+r.p);try{for(const l of layers)if(l.mwKey!==MW_LIGHT)mwDrawLayer(c,g,l);const p=g.getImageData(0,0,w,h).data;for(let i=3;i<p.length;i+=4)if(p[i]>24)return true;return false;}catch{return true;}finally{g.setTransform(1,0,0,1,0,0);}}
+        function mwOverlap(c=canvas,collection=layers,position=mwPosition){if(!mwActive()||!mwReady)return false;const r=mwLogoRect(c,position),w=Math.ceil(r.w+2*r.p),h=Math.ceil(r.h+2*r.p);if(mwCheckCanvas.width!==w||mwCheckCanvas.height!==h){mwCheckCanvas.width=w;mwCheckCanvas.height=h;}const g=mwCheckCanvas.getContext('2d',{willReadFrequently:true});g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.translate(-r.x+r.p,-r.y+r.p);try{for(const l of collection)if(l.mwKey!==MW_LIGHT)mwDrawLayer(c,g,l);const p=g.getImageData(0,0,w,h).data;for(let i=3;i<p.length;i+=4)if(p[i]>24)return true;return false;}catch{return true;}finally{g.setTransform(1,0,0,1,0,0);}}
         function mwDrawLogo(c,g,outline){if(!mwReady||!mwLogo)return;const r=mwLogoRect(c);g.save();if(mwBgColor!==MW_COLORS[3]){g.fillStyle=MW_COLORS[3];g.fillRect(r.x-r.p/2,r.y-r.p/2,r.w+r.p,r.h+r.p);}g.drawImage(mwLogo,r.x,r.y,r.w,r.h);if(outline){mwConflict=mwOverlap(c);g.strokeStyle=mwConflict?'#d92c36':'#3fab39';g.lineWidth=2*handleUnit();g.setLineDash([5*handleUnit(),4*handleUnit()]);g.strokeRect(r.x-r.p,r.y-r.p,r.w+2*r.p,r.h+2*r.p);}g.restore();}
-        function mwChangeModel(i,random=false,initial=false){if(!mwReady||(!initial&&(saving||pending||drag)))return;if(!initial)rememberStudio();setErase(false);const free=layers.filter(l=>!l.mwKey);mwBackground(MW_COLORS[3]);mwPosition=[0,1,2,2][i%4];layers=[...mwRecipe(i),...free];if(random){const colors=MW_COLORS.slice(0,3);for(const l of layers.filter(l=>l.mwKey&&l.mwKey!==MW_LIGHT)){l.mwColor=colors[Math.floor(Math.random()*colors.length)];l.img=mwImage(l.mwKey,l.mwColor);l.scale=Math.round(l.scale*(.9+Math.random()*.19));l.x+=(Math.random()-.5)*.035;l.y+=(Math.random()-.5)*.035;}const positions=[0,1,2,3].sort(()=>Math.random()-.5);for(const p of positions){mwPosition=p;if(!mwOverlap())break;}if(mwOverlap()){layers=[...mwRecipe(i),...free];mwPosition=[0,1,2,2][i%4];}}selected=null;sync();msg(random?'Composição gerada. Os elementos continuam editáveis.':'Modelo carregado. Personalize os elementos.');}
+        // V101: composicoes por familias, com avaliacao raster de ocupacao e seguranca da marca.
+        const mwSample=studioRaster(160,90),mwSampleCtx=mwSample.getContext('2d',{willReadFrequently:true});
+        let mwLastFamily=-1;
+        const mwRange=(a,b)=>a+Math.random()*(b-a);
+        function mwComposition(family){
+            const a=MW_SHAPES[0][0],b=MW_SHAPES[1][0],c=MW_SHAPES[2][0],purple=MW_COLORS[0];
+            const accent=Math.random()<.5?MW_COLORS[1]:MW_COLORS[2],withAccent=Math.random()<.28;
+            const l=(k,x,y,s,r=0,f=false,col=purple)=>mwLayer(k,x,y,s,r,f,col);
+            let shapes;
+            switch(family){
+                case 0: // Ondas paralelas: mesmo eixo, passo e escala.
+                    {const x=mwRange(.48,.52),y=mwRange(.65,.76),size=mwRange(100,114),gap=.32*size/100;shapes=[l(b,x,y,size),l(b,x,y+gap,size)];break;}
+                case 1: // Arco amplo: base para o assunto principal.
+                    shapes=[l(c,mwRange(.40,.60),mwRange(.91,1.01),mwRange(100,120))];break;
+                case 2: // Moldura assimetrica continua.
+                    shapes=[l(a,mwRange(.48,.54),mwRange(.30,.40),mwRange(99,112))];break;
+                case 3: // Cantos diagonais com um acento menor opcional.
+                    shapes=[l(a,mwRange(.22,.32),mwRange(.19,.28),mwRange(88,105),0,true),l(a,mwRange(.75,.86),mwRange(.74,.83),mwRange(78,93),180,true,withAccent?accent:purple)];break;
+                default: // Onda unica mais ampla, mantendo area central livre.
+                    shapes=[l(b,mwRange(.48,.52),mwRange(.78,.88),mwRange(112,140))];
+            }
+            // Espelhar a composicao inteira, sem perder a relacao entre as formas.
+            const flipX=Math.random()<.5,flipY=Math.random()<.32;
+            for(const item of shapes){if(flipX){item.x=1-item.x;item.angle=-item.angle;item.flip=!item.flip;}if(flipY){item.y=1-item.y;item.angle=180-item.angle;item.flip=!item.flip;}item.angle=((item.angle+180)%360+360)%360-180;}
+            return shapes;
+        }
+        function mwEvaluate(shapes,family){
+            const g=mwSampleCtx,w=mwSample.width,h=mwSample.height;g.clearRect(0,0,w,h);
+            for(const l of shapes)mwDrawLayer(mwSample,g,l,false);
+            const p=g.getImageData(0,0,w,h).data;let area=0,center=0,centerTotal=0,accent=0,xSum=0,ySum=0;
+            for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+                const i=(y*w+x)*4,inside=x>w*.24&&x<w*.76&&y>h*.20&&y<h*.73;
+                if(inside)centerTotal++;
+                if(p[i+3]<80)continue;
+                area++;xSum+=x;ySum+=y;if(inside)center++;
+                if(p[i+1]>p[i]+25)accent++;
+            }
+            const coverage=area/(w*h),central=center/centerTotal;
+            if(coverage<.14||coverage>.57||central>.64||accent>area*.34)return null;
+            const score=1-Math.abs(coverage-(family===1?.34:family===3?.23:.29))*2.3-Math.max(0,central-(family===1?.42:.19))*1.6-(accent/Math.max(1,area))*.08;
+            const light=mwLayer(MW_LIGHT,xSum/area/w,Math.max(.08,Math.min(.92,ySum/area/h+(family===1?-.10:0))),mwRange(88,111));light.mwOpacity=Math.round(mwRange(68,86));
+            const safe=[];
+            for(let pos=0;pos<4;pos++){
+                const r=mwLogoRect(mwSample,pos);let occupied=false;
+                for(let y=Math.max(0,Math.floor(r.y-r.p));y<Math.min(h,Math.ceil(r.y+r.h+r.p))&&!occupied;y++)for(let x=Math.max(0,Math.floor(r.x-r.p));x<Math.min(w,Math.ceil(r.x+r.w+r.p));x++)if(p[(y*w+x)*4+3]>24){occupied=true;break;}
+                if(!occupied)safe.push(pos);
+            }
+            if(!safe.length)return null;
+            return {family,shapes:[...shapes,light],safe,score:score+Math.random()*.13};
+        }
+        function mwGenerate(free){
+            const candidates=[];
+            for(let family=0;family<5;family++)for(let j=0;j<5;j++){
+                const c=mwEvaluate(mwComposition(family),family);if(c)candidates.push(c);
+            }
+            // Modelos oficiais como alternativas, sem aceitar conflitos de logo.
+            for(let i=0;i<4;i++){const c=mwEvaluate(mwRecipe(i).filter(l=>l.mwKey!==MW_LIGHT),i);if(c)candidates.push(c);}
+            // Sortear entre as melhores familias viaveis, nao apenas entre pequenas variacoes.
+            const best=new Map();for(const c of candidates)best.set(c.family,Math.max(best.get(c.family)??-Infinity,c.score));
+            const families=[...best.keys()].filter(f=>f!==mwLastFamily&&best.get(f)>=.57);
+            const preferred=families[Math.floor(Math.random()*families.length)];
+            const rank=c=>c.score+(c.family===preferred?.65:0)-(c.family===mwLastFamily?.38:0);
+            candidates.sort((a,b)=>rank(b)-rank(a));
+            for(const candidate of candidates){
+                const collection=[...candidate.shapes,...free],safe=candidate.safe.slice();
+                for(let i=safe.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[safe[i],safe[j]]=[safe[j],safe[i]];}
+                for(const pos of safe)if(!mwOverlap(canvas,collection,pos))return {...candidate,collection,pos};
+            }
+            return null;
+        }
+        function mwChangeModel(i,random=false,initial=false){
+            if(!mwReady||(!initial&&(saving||pending||drag)))return;
+            const free=layers.filter(l=>!l.mwKey),candidate=random?mwGenerate(free):null;
+            if(random&&!candidate){msg('Nenhuma composição deixou a logo livre com as camadas atuais. Reposicione as imagens e tente novamente.');return;}
+            if(!initial)rememberStudio();setErase(false);mwBackground(MW_COLORS[3]);
+            if(candidate){layers=candidate.collection;mwPosition=candidate.pos;mwLastFamily=candidate.family;}
+            else{mwPosition=[0,1,2,2][i%4];layers=[...mwRecipe(i),...free];mwLastFamily=i%4;}
+            selected=null;sync();msg(random?'Composição refinada · logo livre · elementos editáveis.':'Modelo carregado. Personalize os elementos.');
+        }
         function mwPalette(id,handler){const el=$(id);el.replaceChildren();for(const color of MW_COLORS){const b=document.createElement('button');b.type='button';b.className='mw99-swatch';b.style.background=color;b.dataset.color=color;b.title=color.toUpperCase();b.setAttribute('aria-label',color.toUpperCase());b.onclick=()=>handler(color);el.append(b);}}
         function mwSetLayerColor(color){if(!selected?.mwKey||selected.mwKey===MW_LIGHT||saving||pending||drag||selected.mwColor===color)return;rememberStudio();selected.mwColor=color;selected.img=mwImage(selected.mwKey,color);draw();}
         function mwUi(){const active=mwActive();$('bfMwPanel').hidden=!active;$('bfMwLogoTools').hidden=!active;$('bfStudioBackgrounds').hidden=active;$('bfStudioBgUploadBtn').hidden=active;const block=saving||pending>0||!!drag||!mwReady;const brand=active&&!!selected?.mwKey,light=brand&&selected.mwKey===MW_LIGHT;
@@ -9758,7 +9836,7 @@
         function mwInitUi(){for(let i=0;i<4;i++){const b=document.createElement('button');b.type='button';b.className='bfc-btn';b.dataset.pos=i;b.title=['Superior esquerdo','Superior direito','Inferior esquerdo','Inferior direito'][i];b.setAttribute('aria-label',b.title);b.innerHTML=`<svg width="25" height="18" viewBox="0 0 28 20" aria-hidden="true"><rect x="1" y="1" width="26" height="18" rx="2" fill="none" stroke="currentColor"/><rect x="${i%2?17:4}" y="${i<2?4:12}" width="7" height="4" rx="1" fill="currentColor"/></svg>`;b.onclick=()=>{if(!mwActive()||saving||pending||drag||mwPosition===i)return;rememberStudio();mwPosition=i;draw();};$('bfMwPositions').append(b);const m=document.createElement('button');m.type='button';m.className='bfc-btn';m.textContent='Modelo 0'+(i+1);m.dataset.model=i;m.onclick=()=>mwChangeModel(i);$('bfMwModels').append(m);}
           for(const [key,name] of [...MW_SHAPES,[MW_LIGHT,'Luz']]){const b=document.createElement('button');b.type='button';b.className='bfc-btn';const im=document.createElement('img');im.src=key===MW_LIGHT?MW_ASSETS[key]:mwSvg(key,MW_COLORS[0]);im.alt='';b.append(im,document.createTextNode(name));b.onclick=()=>{if(!mwReady||saving||pending||drag)return;rememberStudio();setErase(false);const l=mwLayer(key);layers.push(l);selected=l;editTab('Adjust');sync();};$('bfMwElements').append(b);}
           mwPalette('bfMwBgPalette',color=>{if(!mwReady||saving||pending||drag||mwBgColor===color)return;rememberStudio();mwBackground(color);draw();});mwPalette('bfMwLayerPalette',mwSetLayerColor);mwPalette('bfMwTextPalette',color=>updateStudioText('textColor',color));mwPalette('bfMwShadowPalette',color=>{if(!selected||saving||pending||drag)return;rememberStudio();selected.shadowColor=color;draw();});
-          $('bfMwReady').onclick=()=>{$('bfMwModels').hidden=false;$('bfMwModels').querySelector('button')?.focus();};$('bfMwRandom').onclick=()=>mwChangeModel(Math.floor(Math.random()*4),true);$('bfMwDuplicate').onclick=()=>{if(!selected?.mwKey||saving||pending||drag)return;rememberStudio();const l={...selected,x:selected.x+.035,y:selected.y+.035};layers.splice(layers.indexOf(selected)+1,0,l);selected=l;sync();};let recorded=false;$('bfMwOpacity').oninput=e=>{if(selected?.mwKey!==MW_LIGHT||saving||pending||drag)return;if(!recorded){rememberStudio();recorded=true;}selected.mwOpacity=+e.target.value;draw();};$('bfMwOpacity').onchange=()=>{recorded=false;};$('bfMwOpacity').onblur=()=>{recorded=false;};
+          $('bfMwReady').onclick=()=>{$('bfMwModels').hidden=false;$('bfMwModels').querySelector('button')?.focus();};$('bfMwRandom').onclick=()=>mwChangeModel(0,true);$('bfMwDuplicate').onclick=()=>{if(!selected?.mwKey||saving||pending||drag)return;rememberStudio();const l={...selected,x:selected.x+.035,y:selected.y+.035};layers.splice(layers.indexOf(selected)+1,0,l);selected=l;sync();};let recorded=false;$('bfMwOpacity').oninput=e=>{if(selected?.mwKey!==MW_LIGHT||saving||pending||drag)return;if(!recorded){rememberStudio();recorded=true;}selected.mwOpacity=+e.target.value;draw();};$('bfMwOpacity').onchange=()=>{recorded=false;};$('bfMwOpacity').onblur=()=>{recorded=false;};
         }
         async function mwOpen(init=false){const ticket=++libraryRequest,t=session;$('bfStudioBackgrounds').replaceChildren();$('bfStudioBgStatus').textContent='Identidade dinâmica · Manual da Web';mwUi();try{await mwLoad();if(t!==session||ticket!==libraryRequest||!dialog.open||!mwActive())return;const models=$('bfMwModels').children;for(let i=0;i<4;i++){const preview=studioRaster(1200,675),g=preview.getContext('2d');g.fillStyle=MW_COLORS[3];g.fillRect(0,0,1200,675);const recipe=mwRecipe(i);for(const [j,l] of recipe.entries())if(l.mwKey===MW_LIGHT)mwPaintLight(preview,g,l,j,recipe);else mwDrawLayer(preview,g,l,false);const pos=[0,1,2,2][i];g.drawImage(mwLogo,pos%2?964:58,pos<2?58:556,178,61);const img=document.createElement('img');img.src=preview.toDataURL('image/png');img.alt='';models[i].replaceChildren(img,document.createTextNode('Modelo 0'+(i+1)));}if(init||!bg){for(const l of layers){l.shadowColor=mwColor(l.shadowColor);if(l.textLayer){l.textColor=mwColor(l.textColor);l.img=textRaster(l);}}mwChangeModel(0,false,true);}else sync();}catch(e){msg('Não foi possível carregar os elementos do Manual da Web: '+e.message);draw();}}
         
@@ -12332,6 +12410,8 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     const features=[
         {id:'v98-docs-paste',version:'V98',scope:'bfDocsDialog',target:'bfDocsLink',title:'Link com confirmação automática',copy:'Cole o link do Google Docs e o Beframe abre o artigo sem Enter. Se colar diretamente neste campo, a análise inicia automaticamente. A atualização do documento ainda exige sua confirmação.'},
         {id:'v97-monday-code',version:'V97',scope:'bfDocsDialog',target:'bfDocsCode',title:'Cole o link do Monday',copy:'O Beframe extrai o código IMG automaticamente, tanto na importação do Docs quanto na Nomenclatura.'},
+        {id:'v101-stock-main',version:'V101',scope:'bfCoverStudio',target:'bfStudioStockMain',title:'Magnific em destaque',copy:'A busca principal agora ocupa toda a largura do painel, acima das outras opções de inserção.'},
+        {id:'v101-refined-random',version:'V101',scope:'bfCoverStudio',target:'bfMwRandom',title:'Composições mais refinadas',copy:'O gerador avalia famílias de composição, equilíbrio, área central e proteção da logo. As fotos existentes são preservadas.'},
         {id:'v100-cover-toolbar',version:'V100',scope:'bfCoverStudio',target:'bfStudioAddText',title:'Editor de capas mais compacto',copy:'Modelos e elementos com uma só rolagem, importação em duas colunas, posições da logo na barra rápida e camadas sem cortes.'},
         {id:'v99-manual-dynamic',version:'V99',scope:'bfCoverStudio',target:'bfMwRandom',title:'Manual da Web · capas dinâmicas',copy:'Escolha um modelo ou gere uma composição. Edite os SVGs com a paleta do portal. A logo tem quatro posições e sua área protegida bloqueia a exportação se invadida.'},
         {id:'v96-live-cutout',version:'V96',scope:'bfCoverStudio',target:'bfStudioRemoveBg',title:'Edite enquanto o fundo é removido',copy:'A camada continua móvel e redimensionável durante o recorte. A posição, a escala, a rotação e a sombra são mantidas quando o PNG chega.'},
@@ -12614,11 +12694,11 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
  #bfCoverStudio .bfc-layout{grid-template-columns:minmax(205px,clamp(215px,20vw,295px)) minmax(0,1fr) minmax(195px,clamp(205px,15vw,245px))}
  #bfCoverStudio .bfc-library-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:4px;padding-top:7px}
  #bfCoverStudio .bfc-library-actions button{font-size:10px;padding:6px 3px;min-height:31px;width:100%;white-space:normal;line-height:1.2}
- #bfCoverStudio #bfStudioOpenBank{grid-column:1;grid-row:1}
- #bfCoverStudio .bfs-studio-stock{grid-column:2;grid-row:1}
- #bfCoverStudio #bfStudioPngBtn{grid-column:1;grid-row:2}
- #bfCoverStudio #bfStudioPasteBtn{grid-column:2;grid-row:2}
- #bfCoverStudio #bfStudioBankMini{grid-column:1/-1;grid-row:3;gap:2px;font-size:9px;line-height:1.25}
+ #bfCoverStudio #bfStudioStockMain{grid-column:1/-1;grid-row:1}
+ #bfCoverStudio #bfStudioOpenBank{grid-column:1/-1;grid-row:2}
+ #bfCoverStudio #bfStudioPngBtn{grid-column:1;grid-row:3}
+ #bfCoverStudio #bfStudioPasteBtn{grid-column:2;grid-row:3}
+ #bfCoverStudio #bfStudioBankMini{grid-column:1/-1;grid-row:4;gap:2px;font-size:9px;line-height:1.25}
  #bfCoverStudio #bfStudioBankMiniProgress{height:4px}
  #bfCoverStudio .bfc-paste-hint{grid-column:1/-1;text-align:center;font-size:9px}
 }
@@ -12630,6 +12710,10 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
  #bfCoverStudio #bfMwModels img{height:56px}
 }
 @media(max-width:480px){#bfCoverStudio .bfc-top-tools{gap:4px}#bfCoverStudio .mw99-logo-row{gap:4px}#bfCoverStudio #bfMwLogoTools{flex:1 1 100%}#bfCoverStudio .bfc-workspace>.bfc-key{font-size:9px}}
+/* V101 — ação principal do painel de inserção */
+#bfCoverStudio #bfStudioStockMain{display:flex;align-items:center;justify-content:center;gap:7px;margin:0;min-height:46px;padding:10px 7px;font-size:13px;font-weight:800;line-height:1.2;flex:1 1 100%;order:-1;border-radius:8px;box-shadow:0 2px 6px #191e311a}
+#bfCoverStudio #bfStudioStockMain svg{flex:none}
+#bfCoverStudio #bfStudioStockMain:focus-visible{outline:2px solid #191e31;outline-offset:2px}
 </style>
 </body>
 </html>
