@@ -2681,7 +2681,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V99
+            Beframe by Beside Media © 2026 · V100
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -9584,7 +9584,7 @@
         <div class="bfc-layout">
             <aside class="bfc-panel bfc-library">
                 <div class="bfc-library-scroll">
-                <h3>Fundos dos portais</h3>
+                <h3>Portal e modelos</h3>
                 <select id="bfStudioPortal" aria-label="Portal dos fundos"></select>
                 <p id="bfStudioBgStatus" class="bfc-small" role="status"></p>
                 <div id="bfStudioBackgrounds" class="bfc-grid"></div>
@@ -9600,17 +9600,17 @@
                 <button type="button" class="bfc-btn bfc-primary bfc-wide" id="bfStudioPngBtn">+ Adicionar PNGs</button>
                 <input type="file" id="bfStudioPngUpload" accept="image/png,image/jpeg,image/webp" multiple>
                 <button type="button" class="bfc-btn bfc-wide" id="bfStudioPasteBtn">Colar PNG copiado</button>
-                <p class="bfc-small" style="margin:0">Cole também com Ctrl+V / ⌘+V.</p>
+                <p class="bfc-small bfc-paste-hint" style="margin:0">Colar: Ctrl+V / ⌘+V</p>
                 </div>
             </aside>
             <section class="bfc-workspace">
                 <div class="bfc-workspace-head"><h3>Prévia da capa</h3><p class="bfc-small" id="bfStudioSize"></p></div>
-                <div class="bfc-direct-tools" role="group" aria-label="Ferramentas rápidas da capa">
+                <div class="bfc-top-tools"><div class="bfc-direct-tools" role="group" aria-label="Ferramentas rápidas da capa">
                     <button type="button" class="bfc-btn" id="bfStudioAddText" title="Adicionar texto Arial" aria-label="Adicionar texto"><strong style="font:700 17px Arial">T</strong> Texto</button>
                     <button type="button" class="bfc-btn" id="bfStudioErase" aria-pressed="false" title="Apagar partes do PNG selecionado"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l10-11a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H8zM7 11l8 8M12 21h9"/></svg> Borracha</button>
                     <label id="bfStudioEraseSizeWrap" hidden>Traço <input type="range" id="bfStudioEraseSize" min="5" max="120" value="30" aria-label="Tamanho da borracha"><span id="bfStudioEraseSizeLabel">30 px</span></label>
                 </div>
-                <div id="bfMwLogoTools" hidden><div class="mw99-logo-row"><span>🔒 Posição da logo</span><div id="bfMwPositions"></div></div><p id="bfMwWarning" role="status" aria-live="polite"></p></div><div class="bfc-canvas-wrap"><canvas id="bfStudioCanvas" width="1200" height="675" aria-label="Prévia da capa; arraste as camadas para posicioná-las"></canvas></div>
+                <div id="bfMwLogoTools" hidden><div class="mw99-logo-row"><span>🔒 Posição da logo</span><div id="bfMwPositions"></div></div><p id="bfMwWarning" role="status" aria-live="polite"></p></div></div><div class="bfc-canvas-wrap"><canvas id="bfStudioCanvas" width="1200" height="675" aria-label="Prévia da capa; arraste as camadas para posicioná-las"></canvas></div>
                 <p class="bfc-key">Arraste o PNG para mover · Arraste um canto para redimensionar · <kbd>[</kbd> atrás · <kbd>]</kbd> à frente · <kbd>Delete</kbd> para excluir</p>
             </section>
             <aside class="bfc-panel bfc-edit-panel">
@@ -12332,6 +12332,7 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     const features=[
         {id:'v98-docs-paste',version:'V98',scope:'bfDocsDialog',target:'bfDocsLink',title:'Link com confirmação automática',copy:'Cole o link do Google Docs e o Beframe abre o artigo sem Enter. Se colar diretamente neste campo, a análise inicia automaticamente. A atualização do documento ainda exige sua confirmação.'},
         {id:'v97-monday-code',version:'V97',scope:'bfDocsDialog',target:'bfDocsCode',title:'Cole o link do Monday',copy:'O Beframe extrai o código IMG automaticamente, tanto na importação do Docs quanto na Nomenclatura.'},
+        {id:'v100-cover-toolbar',version:'V100',scope:'bfCoverStudio',target:'bfStudioAddText',title:'Editor de capas mais compacto',copy:'Modelos e elementos com uma só rolagem, importação em duas colunas, posições da logo na barra rápida e camadas sem cortes.'},
         {id:'v99-manual-dynamic',version:'V99',scope:'bfCoverStudio',target:'bfMwRandom',title:'Manual da Web · capas dinâmicas',copy:'Escolha um modelo ou gere uma composição. Edite os SVGs com a paleta do portal. A logo tem quatro posições e sua área protegida bloqueia a exportação se invadida.'},
         {id:'v96-live-cutout',version:'V96',scope:'bfCoverStudio',target:'bfStudioRemoveBg',title:'Edite enquanto o fundo é removido',copy:'A camada continua móvel e redimensionável durante o recorte. A posição, a escala, a rotação e a sombra são mantidas quando o PNG chega.'},
         {id:'v95-article-languages',version:'V95',scope:'bfCoverStudio',target:'bfStudioArticleName',title:'Tradução focada em PT, EN e ES',copy:'Artigos em português ficam no original. Inglês e espanhol são traduzidos para português quando a tradução local está disponível. Título e resumo compartilham a detecção de idioma.'},
@@ -12565,6 +12566,70 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
 #bfCoverStudio #bfStudioPosition .bf-position-btn svg{width:15px;height:15px;flex:none;}
 #bfCoverStudio #bfStudioPosition .bf-position-btn[data-align=center]{grid-column:auto;background:#f5f5e5;}
 @media(max-width:520px){#floatingSubpanel .bf87-option{min-height:39px;}}
+</style>
+<style id="bfV100CoverLayout">
+
+/* V100 — somente layout e apresentação do editor de capas. */
+#bfCoverStudio .bfc-header,#bfCoverStudio .bfc-footer{padding:10px 15px;gap:8px}
+#bfCoverStudio .bfc-layout{padding:10px;gap:10px}
+#bfCoverStudio .bfc-panel{padding:10px;scrollbar-width:thin}
+#bfCoverStudio .bfc-library-scroll{padding-right:3px;overscroll-behavior:contain}
+#bfCoverStudio .bfc-library-scroll>h3{margin:0 0 5px;font-size:13px}
+#bfCoverStudio #bfStudioPortal{padding:6px 8px;font-size:12px}
+#bfCoverStudio #bfStudioBgStatus{margin:5px 0;font-size:10px}
+#bfCoverStudio #bfMwPanel h3{margin:8px 0 4px;font-size:11px}
+#bfCoverStudio #bfMwPanel .mw99-modes{margin:3px 0 5px;gap:4px}
+#bfCoverStudio #bfMwPanel .mw99-modes button{padding:6px 3px;font-size:11px;min-height:30px}
+#bfCoverStudio #bfMwModels,#bfCoverStudio #bfMwElements{max-height:none;overflow:visible;padding:2px;gap:5px;grid-auto-rows:max-content;align-items:stretch}
+#bfCoverStudio #bfMwModels{grid-template-columns:repeat(2,minmax(0,1fr))}
+#bfCoverStudio #bfMwElements{grid-template-columns:repeat(4,minmax(0,1fr))}
+#bfCoverStudio #bfMwModels button,#bfCoverStudio #bfMwElements button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:3px;font-size:10px;line-height:1.2;white-space:normal;overflow-wrap:anywhere;text-align:center;border-radius:7px}
+#bfCoverStudio #bfMwModels img{height:clamp(38px,7vh,65px);width:100%;aspect-ratio:auto;padding:0;object-fit:contain}
+#bfCoverStudio #bfMwElements img{height:36px;width:100%;aspect-ratio:auto;padding:1px;object-fit:contain}
+#bfCoverStudio #bfMwBgPalette{margin:4px 0 5px;gap:6px}
+#bfCoverStudio #bfMwPanel>p{margin:4px 0;font-size:10px;line-height:1.3}
+#bfCoverStudio .mw99-swatch{width:25px;height:25px;flex:none}
+#bfCoverStudio .bfc-workspace{gap:5px}
+#bfCoverStudio .bfc-top-tools{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;flex:none;padding:2px 0}
+#bfCoverStudio .bfc-direct-tools{justify-content:flex-start;gap:4px}
+#bfCoverStudio .bfc-direct-tools button{padding:4px 7px;min-height:30px;font-size:11px}
+#bfCoverStudio #bfMwLogoTools{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:3px 8px;min-width:0;margin-left:auto}
+#bfCoverStudio .mw99-logo-row{justify-content:flex-end;gap:5px;font-size:10px;white-space:nowrap}
+#bfCoverStudio #bfMwPositions{gap:3px}
+#bfCoverStudio #bfMwPositions button{padding:4px;min-height:30px;min-width:31px;border-radius:6px}
+#bfCoverStudio #bfMwPositions svg{width:22px;height:16px}
+#bfCoverStudio #bfMwWarning{margin:0;font-size:10px;text-align:right;line-height:1.25;max-width:100%}
+#bfCoverStudio #bfMwWarning.mw99-error{flex:1 1 100%;text-align:right;font-size:11px}
+#bfCoverStudio .bfc-canvas-wrap{padding:8px}
+#bfCoverStudio .bfc-workspace>.bfc-key{margin:0;font-size:10px;line-height:1.35}
+#bfCoverStudio .bfc-edit-panel .bfc-layers{max-height:clamp(112px,19vh,184px);gap:3px;overscroll-behavior:contain;padding:1px 2px 2px 0}
+#bfCoverStudio .bfc-edit-panel .bfc-layers>*{flex:0 0 auto}
+#bfCoverStudio .bfc-edit-panel .bfc-layer{min-height:28px;padding:5px 7px;line-height:1.3}
+#bfCoverStudio #bfStudioLayers>p{margin:1px 0 3px}
+#bfCoverStudio .bfc-edit-panel .bfc-divider{margin:6px 0}
+#bfCoverStudio .bfc-edit-panel .bfc-edit-tabs{margin-bottom:6px}
+#bfCoverStudio .bfc-edit-panel #bfMwLayerTools{margin-bottom:3px}
+#bfCoverStudio .bfc-edit-panel #bfMwLayerTools .mw99-palette{margin:4px 0 6px}
+@media(min-width:851px){
+ #bfCoverStudio .bfc-layout{grid-template-columns:minmax(205px,clamp(215px,20vw,295px)) minmax(0,1fr) minmax(195px,clamp(205px,15vw,245px))}
+ #bfCoverStudio .bfc-library-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:4px;padding-top:7px}
+ #bfCoverStudio .bfc-library-actions button{font-size:10px;padding:6px 3px;min-height:31px;width:100%;white-space:normal;line-height:1.2}
+ #bfCoverStudio #bfStudioOpenBank{grid-column:1;grid-row:1}
+ #bfCoverStudio .bfs-studio-stock{grid-column:2;grid-row:1}
+ #bfCoverStudio #bfStudioPngBtn{grid-column:1;grid-row:2}
+ #bfCoverStudio #bfStudioPasteBtn{grid-column:2;grid-row:2}
+ #bfCoverStudio #bfStudioBankMini{grid-column:1/-1;grid-row:3;gap:2px;font-size:9px;line-height:1.25}
+ #bfCoverStudio #bfStudioBankMiniProgress{height:4px}
+ #bfCoverStudio .bfc-paste-hint{grid-column:1/-1;text-align:center;font-size:9px}
+}
+@media(max-width:850px){
+ #bfCoverStudio .bfc-top-tools{justify-content:center}
+ #bfCoverStudio #bfMwLogoTools{margin-left:0;justify-content:center}
+ #bfCoverStudio #bfMwWarning.mw99-error{text-align:center}
+ #bfCoverStudio .bfc-edit-panel .bfc-layers{max-height:160px}
+ #bfCoverStudio #bfMwModels img{height:56px}
+}
+@media(max-width:480px){#bfCoverStudio .bfc-top-tools{gap:4px}#bfCoverStudio .mw99-logo-row{gap:4px}#bfCoverStudio #bfMwLogoTools{flex:1 1 100%}#bfCoverStudio .bfc-workspace>.bfc-key{font-size:9px}}
 </style>
 </body>
 </html>
