@@ -2682,7 +2682,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V115
+            Beframe by Beside Media © 2026 · V116
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -2908,6 +2908,17 @@
  <div class="bf-last-count"><span><b data-last-count></b> <span data-last-count-label>imagens enviadas</span></span><button type="button" class="batch-action-btn" data-last-copy="count" aria-label="Copiar quantidade de imagens"><span data-copy-label>Copiar nº</span></button></div>
  <small data-last-note></small>
 </section>
+    <section id="bfDailyDashboard" class="bf-daily-dashboard" aria-label="Produção de hoje">
+      <header class="bf-daily-head"><span class="bf-last-kicker">Produção de hoje</span><time id="bfDailyDate"></time></header>
+      <div class="bf-daily-kpis">
+        <div><strong id="bfDailyTotal">—</strong><span>Artigos enviados</span></div>
+        <div><strong id="bfDailyImages">—</strong><span>Imagens enviadas</span></div>
+      </div>
+      <div class="bf-daily-subhead"><strong>Por portal</strong><span id="bfDailyPortalCount"></span></div>
+      <div id="bfDailyPortals" class="bf-daily-portals" aria-live="polite"></div>
+      <p id="bfDailyEmpty">Conecte a conta Google para acompanhar sua produção.</p>
+      <small id="bfDailyNote">Envios completos ao Drive · neste navegador.</small>
+    </section>
     </div><!-- /side-tools-column -->
     </div><!-- /page-layout -->
 
@@ -11211,6 +11222,41 @@ const lastExportCache=new Map();
 const lastExportKey=()=>account?'bfLastExportV1:'+account.trim().toLowerCase():'';
 function getLastExport(){const key=lastExportKey();if(!key)return null;if(lastExportCache.has(key))return lastExportCache.get(key);try{const v=JSON.parse(localStorage.getItem(key)||'null');if(v&&typeof v.title==='string'&&/^https:\/\/drive\.google\.com\/drive\/folders\/[A-Za-z0-9_-]+$/.test(v.url)&&Number.isInteger(v.count)&&v.count>0){lastExportCache.set(key,v);return v;}}catch{}return null;}
 function renderLastExport(){const last=getLastExport();for(const id of ['bfLastExport','bfLastExportImport']){const card=$(id);card.hidden=!last;if(!last)continue;card.querySelector('[data-last-title]').textContent=last.title;const link=card.querySelector('[data-last-link]');link.href=last.url;link.textContent=last.url;link.title='Abrir pasta: '+last.url;card.querySelector('[data-last-count]').textContent=String(last.count);card.querySelector('[data-last-count-label]').textContent=last.count===1?'imagem enviada':'imagens enviadas';card.querySelector('[data-last-note]').textContent=last.partial?'Envio parcial · quantidade deste envio.':last.cover?'Total enviado, incluindo a capa.':'Total enviado neste artigo.';}}
+// V116 — histórico diário local, por conta e por código IMG, sem contar reenvios.
+const dailyPrefix='bfDailyExportV1:',dailyCache=new Map();
+const dailyDay=(d=new Date())=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);const f=t=>parts.find(p=>p.type===t).value;return f('year')+'-'+f('month')+'-'+f('day');};
+const dailyScope=(day=dailyDay())=>account?dailyPrefix+encodeURIComponent(account.trim().toLowerCase())+':'+day+':':'';
+const dailyNames={manualweb:'Manual da Web',embarkei:'Embarkei',bemotors:'BeMotors',credhelper:'CredHelper',guiadin:'Guiadin',insiderbits:'Insider Bits',stonkstutors:'Stonks Tutors',syne:'Syne',tuguiasocial:'Tu Guia Social',tutorsya:'TutorsYa',yacuenta:'YaCuenta',cursya:'Cursya',carreiraemcurso:'Carreira em Curso',pasofacil:'Paso Fácil'};
+const dailyColors={manualweb:'#62149e',guiadin:'#05d16e',credhelper:'#024466',stonkstutors:'#3566f2'};
+function dailyEntries(day=dailyDay()){
+ const prefix=dailyScope(day),found=new Map();if(!prefix)return [];
+ const accept=(key,v)=>{if(!key.startsWith(prefix)||!v||!Object.hasOwn(dailyNames,v.portal)||!/^IMG-\d+$/.test(v.code)||key!==prefix+v.code||!Number.isInteger(v.count)||v.count<1||!Number.isFinite(v.at))return;const prev=found.get(v.code);if(!prev||v.at>=prev.at)found.set(v.code,v);};
+ for(const [key,value] of dailyCache)accept(key,value);
+ try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key?.startsWith(prefix))continue;try{accept(key,JSON.parse(localStorage.getItem(key)));}catch{}}}catch{}
+ return [...found.values()];
+}
+function rememberDailyExport({code,portal,count,partial}){
+ if(partial||!account||!Object.hasOwn(dailyNames,portal)||!Number.isInteger(count)||count<1)return;
+ code=String(code||'').trim().toUpperCase();if(!/^IMG-\d+$/.test(code))return;
+ const at=Date.now(),key=dailyScope(dailyDay(new Date(at)))+code,entry={code,portal,count,at};
+ dailyCache.set(key,entry);try{localStorage.setItem(key,JSON.stringify(entry));}catch{}renderDailyDashboard();
+}
+let dailySignature='';
+function renderDailyDashboard(){
+ const panel=$('bfDailyDashboard');if(!panel)return;
+ const day=dailyDay(),entries=dailyEntries(day),summary=new Map();let count=0;
+ for(const e of entries){count+=e.count;const row=summary.get(e.portal)||{articles:0,images:0};row.articles++;row.images+=e.count;summary.set(e.portal,row);}
+ const rows=[...summary.entries()].sort((a,b)=>b[1].articles-a[1].articles||dailyNames[a[0]].localeCompare(dailyNames[b[0]],'pt-BR'));
+ const signature=JSON.stringify([day,account,entries.length,count,rows]);if(signature===dailySignature)return;dailySignature=signature;
+ $('bfDailyDate').dateTime=day;$('bfDailyDate').textContent=day.slice(8,10)+'/'+day.slice(5,7);
+ $('bfDailyTotal').textContent=account?String(entries.length):'—';$('bfDailyImages').textContent=account?String(count):'—';
+ $('bfDailyPortalCount').textContent=rows.length?rows.length+' '+(rows.length===1?'portal':'portais'):'';
+ const list=$('bfDailyPortals');list.replaceChildren();
+ for(const [portal,v] of rows){const row=document.createElement('div');row.className='bf-daily-row';const dot=document.createElement('span');dot.className='bf-daily-dot';dot.style.background=dailyColors[portal]||'#6a738d';const name=document.createElement('span');name.className='bf-daily-name';name.textContent=dailyNames[portal];const total=document.createElement('b');total.textContent=String(v.articles);total.title=v.images+' imagens';const track=document.createElement('span');track.className='bf-daily-track';const bar=document.createElement('i');bar.style.width=(v.articles/entries.length*100)+'%';bar.style.background=dailyColors[portal]||'#6a738d';track.append(bar);row.append(dot,name,total,track);list.append(row);}
+ $('bfDailyEmpty').hidden=!!rows.length;$('bfDailyEmpty').textContent=account?'Nenhum artigo enviado hoje.':'Conecte a conta Google para acompanhar sua produção.';
+ $('bfDailyNote').textContent='Envios completos ao Drive · neste navegador.';
+}
+window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(dailyPrefix))renderDailyDashboard();});
 function rememberLastExport(entry){const key=lastExportKey();if(!key)return;lastExportCache.set(key,entry);try{localStorage.setItem(key,JSON.stringify(entry));}catch{}renderLastExport();}
 for(const id of ['bfLastExport','bfLastExportImport']) $(id).addEventListener('click',e=>{const button=e.target.closest('[data-last-copy]');if(!button)return;const last=getLastExport();if(!last)return;const link=button.dataset.lastCopy==='link';void copyText(link?last.url:String(last.count),button.querySelector('[data-copy-label]'),link?'Link copiado!':'Número copiado!');});
 function noteOtherWork(event){
@@ -11450,6 +11496,7 @@ function syncGoogleAccount(){
  $('bfGoogleAccountClose').disabled=authBusy;
  $('bfGoogleAccountStatus').textContent=busy?'Aguarde a conclusão do envio para trocar ou desconectar a conta.':accountStatus;
  renderLastExport();
+ renderDailyDashboard();
  window.dispatchEvent(new Event('bf:google-account-change'));
 }
 function setAccountStatus(value){accountStatus=value;syncGoogleAccount();}
@@ -11588,7 +11635,7 @@ dialog.addEventListener('click',e=>{if(backdropDown&&driveBackdrop(e)){e.prevent
 dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeDrive();}e.stopPropagation();});
 dialog.addEventListener('close',renderTransfer);
 ['bfDriveYear','bfDrivePortal'].forEach(id=>$(id).addEventListener('change',resetChoice));['bfDriveArticle','bfDriveMonth','bfDriveFolderChoice'].forEach(id=>$(id).addEventListener('input',pathPreview));
-$('bfDriveSend').onclick=async()=>{if(busy||!valid())return;busy=true;sending=false;job=null;otherWork=false;setFolderLink('');controls();let completed=0,total=0,success=false,before=null;const full=!partial;try{if(frameChangePending||editingBusy||isProcessingPdf||editingPdfResultIndex!==null)throw Error('Conclua a edição antes de exportar.');const title=$('bfDriveArticle').value.trim();if(!title||title==='Artigo'||title.length>240||/[\x00-\x1f]/.test(title))throw Error('Informe o nome correto do artigo.');if(!/^IMG-\d+$/i.test(cleanCode($('filePrefix').value)))throw Error('Preencha o código IMG na nomenclatura antes de exportar.');renamePdfResults();const selectedPortal=$('bfDrivePortal').value;if(exportPlan.some(x=>x.result?.portal&&x.result.portal!==selectedPortal)||selectedPortal!==activePortal){if(!confirm('O portal de destino difere do portal de uma ou mais molduras. Confirma o envio mesmo assim?'))throw Error('Envio cancelado.');}const files=[];const code=cleanCode($('filePrefix').value);for(const item of exportPlan){if(item.cover){if(item.cover!==coverImage)throw Error('A capa mudou. Feche e abra a exportação novamente.');const b=await getCoverBlob(item.cover);if(!b||item.cover!==coverImage)throw Error('Não foi possível preparar a capa. Confira a capa no editor.');files.push({name:plannedName(item,code),blob:b});}else{if(!pdfResults.includes(item.result)||item.result.name+'.jpg'!==item.name)throw Error('As imagens mudaram. Feche e abra a exportação novamente.');files.push({name:plannedName(item,code),blob:item.result.blob});}}if(!files.length)throw Error('Não existem imagens para salvar.');if(new Set(files.map(x=>x.name)).size!==files.length||files.some(x=>!(x.blob instanceof Blob)||!x.blob.size))throw Error('Há imagens inválidas ou nomes repetidos.');total=files.length;before=articleSnapshot();job={title,path:'',total,completed:0,url:'',status:''};msg('Localizando pasta de destino…');const dest=await destination(title);job.url='https://drive.google.com/drive/folders/'+encodeURIComponent(dest.id);job.path=$('bfDrivePath').textContent;setFolderLink(job.url);const existing=await list(dest.id);const replace=files.map(f=>({file:f,old:one(existing,f.name)}));if(replace.some(x=>x.old&&x.old.mimeType!=='image/jpeg'))throw Error('Existe um arquivo de outro formato com o mesmo nome. Não será substituído.');const conflicts=replace.filter(x=>x.old);if(conflicts.length&&!confirm('Já existem '+conflicts.length+' imagens com a mesma nomenclatura:\n'+conflicts.map(x=>x.file.name).join('\n')+'\nDeseja substituir somente essas imagens? Os demais arquivos permanecerão intactos.'))throw Error('Envio cancelado. Nenhuma imagem substituída.');sending=true;controls();autoCopyFolder(job.url,job);for(const x of replace){msg(`Enviando ${completed+1} de ${total}: ${x.file.name} — você pode continuar trabalhando.`);await upload(dest.id,x.file.name,x.file.blob,x.old);completed++;job.completed=completed;renderTransfer();}msg(`${completed} de ${total} imagens confirmadas no Google Drive. Os demais arquivos foram preservados.`);success=true;job.success=true;rememberLastExport({title,url:job.url,count:completed,partial:!full,cover:files.some(f=>/-capa\.jpg$/i.test(f.name))});showNotification('Imagens salvas no Google Drive!', 'success',5000);}catch(e){msg((completed?`${completed} de ${total} imagens confirmadas. `:'')+(e.message||'Falha no envio.')+(completed?' Confira a pasta; o envio não foi revertido.':''));}finally{busy=false;sending=false;controls();if(success&&full&&completed===total&&canAdvanceArticle(before))advanceArticle();}};
+$('bfDriveSend').onclick=async()=>{if(busy||!valid())return;busy=true;sending=false;job=null;otherWork=false;setFolderLink('');controls();let completed=0,total=0,success=false,before=null;const full=!partial;try{if(frameChangePending||editingBusy||isProcessingPdf||editingPdfResultIndex!==null)throw Error('Conclua a edição antes de exportar.');const title=$('bfDriveArticle').value.trim();if(!title||title==='Artigo'||title.length>240||/[\x00-\x1f]/.test(title))throw Error('Informe o nome correto do artigo.');if(!/^IMG-\d+$/i.test(cleanCode($('filePrefix').value)))throw Error('Preencha o código IMG na nomenclatura antes de exportar.');renamePdfResults();const selectedPortal=$('bfDrivePortal').value;if(exportPlan.some(x=>x.result?.portal&&x.result.portal!==selectedPortal)||selectedPortal!==activePortal){if(!confirm('O portal de destino difere do portal de uma ou mais molduras. Confirma o envio mesmo assim?'))throw Error('Envio cancelado.');}const files=[];const code=cleanCode($('filePrefix').value);for(const item of exportPlan){if(item.cover){if(item.cover!==coverImage)throw Error('A capa mudou. Feche e abra a exportação novamente.');const b=await getCoverBlob(item.cover);if(!b||item.cover!==coverImage)throw Error('Não foi possível preparar a capa. Confira a capa no editor.');files.push({name:plannedName(item,code),blob:b});}else{if(!pdfResults.includes(item.result)||item.result.name+'.jpg'!==item.name)throw Error('As imagens mudaram. Feche e abra a exportação novamente.');files.push({name:plannedName(item,code),blob:item.result.blob});}}if(!files.length)throw Error('Não existem imagens para salvar.');if(new Set(files.map(x=>x.name)).size!==files.length||files.some(x=>!(x.blob instanceof Blob)||!x.blob.size))throw Error('Há imagens inválidas ou nomes repetidos.');total=files.length;before=articleSnapshot();job={title,path:'',total,completed:0,url:'',status:''};msg('Localizando pasta de destino…');const dest=await destination(title);job.url='https://drive.google.com/drive/folders/'+encodeURIComponent(dest.id);job.path=$('bfDrivePath').textContent;setFolderLink(job.url);const existing=await list(dest.id);const replace=files.map(f=>({file:f,old:one(existing,f.name)}));if(replace.some(x=>x.old&&x.old.mimeType!=='image/jpeg'))throw Error('Existe um arquivo de outro formato com o mesmo nome. Não será substituído.');const conflicts=replace.filter(x=>x.old);if(conflicts.length&&!confirm('Já existem '+conflicts.length+' imagens com a mesma nomenclatura:\n'+conflicts.map(x=>x.file.name).join('\n')+'\nDeseja substituir somente essas imagens? Os demais arquivos permanecerão intactos.'))throw Error('Envio cancelado. Nenhuma imagem substituída.');sending=true;controls();autoCopyFolder(job.url,job);for(const x of replace){msg(`Enviando ${completed+1} de ${total}: ${x.file.name} — você pode continuar trabalhando.`);await upload(dest.id,x.file.name,x.file.blob,x.old);completed++;job.completed=completed;renderTransfer();}msg(`${completed} de ${total} imagens confirmadas no Google Drive. Os demais arquivos foram preservados.`);success=true;job.success=true;rememberLastExport({title,url:job.url,count:completed,partial:!full,cover:files.some(f=>/-capa\.jpg$/i.test(f.name))});rememberDailyExport({code,portal:selectedPortal,count:completed,partial:!full});showNotification('Imagens salvas no Google Drive!', 'success',5000);}catch(e){msg((completed?`${completed} de ${total} imagens confirmadas. `:'')+(e.message||'Falha no envio.')+(completed?' Confira a pasta; o envio não foi revertido.':''));}finally{busy=false;sending=false;controls();if(success&&full&&completed===total&&canAdvanceArticle(before))advanceArticle();}};
 window.openBfDrive=(selection=null)=>{if(dialog.open||authBusy)return;if(window.bfQualityPending?.()){showNotification('Aguarde a melhoria de qualidade terminar antes de enviar ao Drive.','info');return;}if(busy){if(sending){dialog.showModal();renderTransfer();}return;}if(!coverImage&&!pdfResults.length)return;if(frameChangePending||editingBusy||isProcessingPdf||editingPdfResultIndex!==null){showNotification('Conclua a edição antes de exportar.','error');return;}partial=!!selection;exportPlan=filePlan(selection);if(!exportPlan.length)return;renderPlan();const now=new Date();$('bfDriveArticle').value=getArticleTitle();$('bfDriveYear').value=now.getFullYear();$('bfDriveMonth').value=String(now.getMonth()+1);$('bfDrivePortal').value=activePortal in portals?activePortal:'manualweb';$('bfDriveClient').value=stored();$('bfDriveConfig').hidden=!!stored();setFolderLink('');resetChoice();controls();msg(valid()?'Confira o destino e salve as imagens.':'Conecte a conta Google que tem acesso à pasta.');dialog.showModal();renderTransfer();loadGIS().then(controls).catch(e=>msg(e.message));};
 })();
 </script>
@@ -12699,6 +12746,7 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     'use strict';
     // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
+        {id:'v116-daily-dashboard',version:'V116',scope:'bfDailyDashboard',target:'bfDailyDashboard',title:'Produção diária por portal',copy:'Os envios completos ao Drive são contados por código IMG, sem duplicar reenvios. O painel é local e aparece apenas na página inicial.'},
         {id:'v115-docs-externos',version:'V115',scope:'bfDocsDialog',target:'bfDocsImportAfter',title:'Artigos sem imagens e links externos',copy:'A capa pode ser preparada sem imagens de corpo. Referências externas recebem códigos e ficam disponíveis para inclusão manual.'},
         {id:'v115-credhelper-contornos',portal:'credhelper',version:'V115',scope:'bfCoverStudio',target:'bfMwElements',title:'CredHelper · contornos paralelos',copy:'Blocos e contornos com afastamento constante e curva concêntrica nas novas composições.'},
         {id:'v114-credhelper-curvas',portal:'credhelper',version:'V114',scope:'bfCoverStudio',target:'bfMwElements',title:'CredHelper · curvas e logo',copy:'Blocos e contornos com arredondamento harmonizado, e detalhe da logo clara recuperado.'},
@@ -12794,7 +12842,7 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
         const w=tip.offsetWidth,h=tip.offsetHeight;
         const blockers=[a];
         if(scope.id==='bfCoverStudio'){const preview=visibleRect(document.getElementById('bfStudioCanvas'));if(preview)blockers.push(preview);}
-        if(scope.tagName!=='DIALOG')for(const id of ['bfLastExport','bfLastExportImport','bfDriveTransfer','bfQuality','bfArticleActions','floatingToolbar','floatingSubpanel','portalContextMenu','bfCreditSummary','bf79ViewControls']){const el=document.getElementById(id),rect=visibleRect(el);if(rect&&!el.contains(target))blockers.push(rect);}
+        if(scope.tagName!=='DIALOG')for(const id of ['bfDailyDashboard','bfLastExport','bfLastExportImport','bfDriveTransfer','bfQuality','bfArticleActions','floatingToolbar','floatingSubpanel','portalContextMenu','bfCreditSummary','bf79ViewControls']){const el=document.getElementById(id),rect=visibleRect(el);if(rect&&!el.contains(target))blockers.push(rect);}
         const padded=blockers.map(b=>({left:b.left-8,right:b.right+8,top:b.top-8,bottom:b.bottom+8}));
         const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
         const cx=a.left+a.width/2,cy=a.top+a.height/2;
@@ -12825,7 +12873,7 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     const observer=new MutationObserver(records=>{syncDialogs(records);if(records.some(r=>!tip.contains(r.target)))schedule();});
     observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','class','style','disabled']});
     document.addEventListener('scroll',schedule,true);window.addEventListener('resize',schedule);document.addEventListener('close',schedule,true);
-    if(typeof ResizeObserver==='function'){const resize=new ResizeObserver(schedule);for(const entry of entries){resize.observe(entry.scope);resize.observe(entry.target);}for(const id of ['bfLastExport','bfLastExportImport','bfDriveTransfer','bfQuality','bfArticleActions','floatingToolbar','floatingSubpanel']){const el=document.getElementById(id);if(el)resize.observe(el);}}
+    if(typeof ResizeObserver==='function'){const resize=new ResizeObserver(schedule);for(const entry of entries){resize.observe(entry.scope);resize.observe(entry.target);}for(const id of ['bfDailyDashboard','bfLastExport','bfLastExportImport','bfDriveTransfer','bfQuality','bfArticleActions','floatingToolbar','floatingSubpanel']){const el=document.getElementById(id);if(el)resize.observe(el);}}
     window.addEventListener('storage',e=>{if(e.key?.startsWith(prefix)&&e.newValue==='1'){const id=e.key.slice(prefix.length);seen.add(id);if(current?.id===id)hide();schedule();}});
     syncDialogs();schedule();
 })();
@@ -13039,6 +13087,31 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
 #bfCoverStudio .bfc-layer-row .bfc-layer-lock{padding:0;min-width:0;display:grid;place-items:center;min-height:28px;color:#69738b}
 #bfCoverStudio .bfc-layer-lock[aria-pressed=true]{background:#191e31;color:#fff;border-color:#191e31}
 #bfCoverStudio .bfc-layer-lock:focus-visible{outline:2px solid #191e31;outline-offset:1px}
+</style>
+<style id="bf-v116-daily">
+/* Painel exclusivo da tela inicial; não altera o editor nem as ações existentes. */
+#bfDailyDashboard{width:260px;max-width:100%;min-width:0;box-sizing:border-box;background:#fff;border:1px solid #dfe1e7;border-radius:15px;padding:13px;display:flex;flex-direction:column;gap:10px;box-shadow:0 5px 18px #191e3110;color:#191e31;font-size:12px;line-height:1.35}
+#bfDailyDashboard[hidden],.page-layout:has(#welcomeHero[style*="display: none"]) #bfDailyDashboard,.page-layout:has(#previewSection.active) #bfDailyDashboard,.side-tools-column:has(#bfArticleActions:not([hidden])) #bfDailyDashboard,.side-tools-column:has(#floatingSubpanel.visible) #bfDailyDashboard,.side-tools-column:has(#floatingToolbar.visible) #bfDailyDashboard,.page-layout:has(#manualCreateSection[style*="display: block"]) #bfDailyDashboard,.page-layout:has(#manualCreateSection[style*="display: flex"]) #bfDailyDashboard{display:none!important}
+.bf-daily-head,.bf-daily-subhead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.bf-daily-head time,.bf-daily-subhead>span{color:#626776;font-size:11px;font-variant-numeric:tabular-nums}
+.bf-daily-kpis{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.bf-daily-kpis>div{background:#f4f5f8;border-radius:9px;min-width:0;padding:9px 8px;display:flex;flex-direction:column;gap:2px}
+.bf-daily-kpis>div:first-child{background:#e4e51b}
+.bf-daily-kpis strong{font-size:28px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.bf-daily-kpis span{font-size:10px;font-weight:700}
+.bf-daily-subhead{border-top:1px solid #e1e3e9;padding-top:8px}
+.bf-daily-portals{display:flex;flex-direction:column;gap:8px;max-height:200px;overflow:auto;scrollbar-width:thin}
+.bf-daily-portals:empty{display:none}
+.bf-daily-row{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:4px 7px;font-size:12px}
+.bf-daily-dot{height:8px;width:8px;border-radius:50%}
+.bf-daily-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+.bf-daily-row b{font-variant-numeric:tabular-nums}
+.bf-daily-track{grid-column:2/-1;height:3px;background:#eceef2;border-radius:10px;overflow:hidden}
+.bf-daily-track i{display:block;height:100%;border-radius:10px}
+#bfDailyEmpty,#bfDailyNote{font-size:11px;color:#626776;margin:0}
+#bfDailyNote{border-top:1px solid #e1e3e9;padding-top:7px}
+@media(min-width:1081px){.page-layout:has(#welcomeHero:not([style*="display: none"])) .side-tools-column:has(#bfArticleActions[hidden]):not(:has(#floatingSubpanel.visible)):not(:has(#floatingToolbar.visible)){display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;justify-content:end;gap:12px;max-height:none} .side-tools-column #bfDailyDashboard{grid-column:1/-1;justify-self:center}}
+@media(max-width:1080px){#bfDailyDashboard{width:min(340px,100%);flex-shrink:0}.page-layout:has(#welcomeHero:not([style*="display: none"])) .side-tools-column:has(#bfArticleActions[hidden]){flex-wrap:wrap}}
 </style>
 </body>
 </html>
