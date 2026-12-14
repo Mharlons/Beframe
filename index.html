@@ -2311,7 +2311,20 @@
 </style>
 <style>
 #bfCoverStudio [hidden]{display:none!important} #bfMwPanel h3{margin:10px 0 6px;font-size:12px} .mw99-modes{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:5px 0} .mw99-modes button{font-size:11px;padding:6px 3px} #bfMwModels,#bfMwElements{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px} #bfMwModels button,#bfMwElements button{display:grid;gap:4px;padding:3px;font-size:9px;min-width:0;overflow-wrap:anywhere;line-height:1.2} #bfMwModels img,#bfMwElements img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#fef8ea;border-radius:3px} .mw99-palette{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 8px} .mw99-swatch{width:27px;height:27px;border:1px solid #9ca3af;border-radius:5px;cursor:pointer} .mw99-swatch[aria-pressed=true]{outline:2px solid #191e31;outline-offset:2px} .mw99-logo-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600} #bfMwPositions{display:flex;gap:4px} #bfMwPositions button{display:grid;place-items:center;padding:4px 6px} #bfMwPositions button[aria-pressed=true]{background:#191e31;color:#fff} #bfMwWarning{font-size:11px;margin:4px 0;color:#26804b} #bfMwWarning.mw99-error{color:#c92336;font-weight:700} #bfMwLayerTools{margin-bottom:8px} #bfMwLayerTools label{font-size:11px}
-</style></head>
+</style><style>
+#bfCoverStudio #bfMaskTools{display:grid;gap:5px;border-top:1px solid #e1e3e9;border-bottom:1px solid #e1e3e9;padding:6px 0;margin:2px 0}
+#bfCoverStudio #bfMaskTools[hidden],#bfCoverStudio #bfMaskAdjust[hidden],#bfCoverStudio #bfMaskRemove[hidden],#bfCoverStudio #bfMwOpacityWrap[hidden]{display:none!important}
+#bfCoverStudio .bf-mask-heading,#bfCoverStudio .bf-mask-file{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px}
+#bfCoverStudio .bf-mask-file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#646c83;min-width:0}
+#bfCoverStudio .bf-mask-actions{display:grid;grid-template-columns:1fr 1.7fr;gap:4px}
+#bfCoverStudio #bfMaskTools button{font-size:10px;padding:5px 4px;min-height:27px}
+#bfCoverStudio #bfMaskStock{background:#e4e51b;border-color:#c9ca18;font-weight:800}
+#bfCoverStudio #bfMaskAdjust{display:grid;gap:4px}
+#bfCoverStudio #bfMaskAdjust label,#bfCoverStudio #bfMwOpacityWrap{display:grid;grid-template-columns:1fr auto;gap:2px;font-size:11px}
+#bfCoverStudio #bfMaskAdjust input[type=range],#bfCoverStudio #bfMwOpacity{grid-column:1/-1;margin:0}
+#bfCoverStudio #bfMaskUpload{display:none!important}
+</style>
+</head>
 <body>
     <div class="notification-container" id="notificationContainer"></div>
     
@@ -2682,7 +2695,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V116
+            Beframe by Beside Media © 2026 · V118
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -9650,7 +9663,19 @@
                 <div class="bfc-edit-tabs" role="tablist" aria-label="Ferramentas da camada"><button type="button" id="bfStudioTabAdjust" role="tab" aria-controls="bfStudioTabAdjustPanel" aria-selected="true">Ajustes</button><button type="button" id="bfStudioTabPosition" role="tab" aria-controls="bfStudioTabPositionPanel" aria-selected="false">Posição</button><button type="button" id="bfStudioTabShadow" role="tab" aria-controls="bfStudioTabShadowPanel" aria-selected="false">Sombra</button></div>
                 <div class="bfc-controls" id="bfStudioControls">
                     <div class="bfc-edit-tab" id="bfStudioTabAdjustPanel" role="tabpanel" aria-labelledby="bfStudioTabAdjust">
-                    <div id="bfMwLayerTools" hidden><p class="bfc-small" id="bfMwLayerLabel"></p><div id="bfMwLayerPalette" class="mw99-palette"></div><label id="bfMwOpacityWrap" hidden>Opacidade <span id="bfMwOpacityValue"></span><input id="bfMwOpacity" type="range" min="0" max="100" value="100"></label><button type="button" id="bfMwDuplicate" class="bfc-btn bfc-wide">Duplicar elemento</button></div><div id="bfMwTextPalette" class="mw99-palette" hidden></div><div id="bfStudioTextControls" hidden>
+                    <div id="bfMwLayerTools" hidden><p class="bfc-small" id="bfMwLayerLabel"></p><div id="bfMwLayerPalette" class="mw99-palette"></div><button type="button" id="bfMwDuplicate" class="bfc-btn bfc-wide">Duplicar elemento</button></div><section id="bfMaskTools" hidden aria-label="Máscara de imagem">
+                      <div class="bf-mask-heading"><strong>Máscara de imagem</strong><button type="button" class="bfc-btn" id="bfMaskRemove" hidden title="Remover máscara e restaurar a cor original" aria-label="Remover máscara">✕</button></div>
+                      <div class="bf-mask-actions"><button type="button" class="bfc-btn" id="bfMaskFile">+ Foto</button><button type="button" class="bfc-btn" id="bfMaskStock">Buscar na Magnific</button></div>
+                      <input type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" id="bfMaskUpload" hidden>
+                      <div id="bfMaskAdjust" hidden>
+                        <div class="bf-mask-file"><span id="bfMaskName"></span><button type="button" class="bfc-btn" id="bfMaskReset" title="Restaurar enquadramento" aria-label="Restaurar enquadramento">↺</button></div>
+                        <label>Zoom da foto <span id="bfMaskZoomValue"></span><input id="bfMaskZoom" type="range" min="100" max="300" value="100"></label>
+                        <label>Horizontal <span id="bfMaskXValue"></span><input id="bfMaskX" type="range" min="-100" max="100" value="0"></label>
+                        <label>Vertical <span id="bfMaskYValue"></span><input id="bfMaskY" type="range" min="-100" max="100" value="0"></label>
+                      </div>
+                    </section>
+                    <label id="bfMwOpacityWrap" hidden>Preenchimento <span id="bfMwOpacityValue"></span><input id="bfMwOpacity" type="range" min="0" max="100" value="100" aria-label="Opacidade do preenchimento"></label>
+                    <div id="bfMwTextPalette" class="mw99-palette" hidden></div><div id="bfStudioTextControls" hidden>
                         <textarea id="bfStudioTextValue" rows="3" maxlength="300" placeholder="Digite seu texto" aria-label="Texto da camada"></textarea>
                         <div class="bfc-text-format" role="group" aria-label="Formatação Arial"><span>Arial</span><button type="button" class="bfc-btn" id="bfStudioTextBold" title="Negrito" aria-label="Negrito" aria-pressed="false"><b>B</b></button><button type="button" class="bfc-btn" id="bfStudioTextItalic" title="Itálico" aria-label="Itálico" aria-pressed="false"><i>I</i></button><button type="button" class="bfc-btn" id="bfStudioTextUnderline" title="Sublinhado" aria-label="Sublinhado" aria-pressed="false"><u>U</u></button><input type="color" id="bfStudioTextColor" value="#191e31" aria-label="Cor do texto" title="Cor do texto"></div>
                     </div>
@@ -9906,7 +9931,7 @@
             try{for(const l of [...collection].reverse()){
                 g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.translate(-r.x+r.p,-r.y+r.p);mwDrawLayer(c,g,l);const p=g.getImageData(0,0,w,h).data;let touched=false,solid=true,lo=255,hi=0;
                 for(let j=0;j<p.length;j+=4){if(p[j+3]>24)touched=true;if(p[j+3]<248)solid=false;const lum=.2126*p[j]+.7152*p[j+1]+.0722*p[j+2];lo=Math.min(lo,lum);hi=Math.max(hi,lum);}
-                if(touched){if(l.stLogoBase&&solid&&l.mwKey==='st-6.svg')return {conflict:false,variant:hi<155?'white':lo>145?'black':'white',base: true};return {conflict:true,variant};}
+                if(touched){if(l.stLogoBase&&!l.maskImage&&solid&&l.mwKey==='st-6.svg')return {conflict:false,variant:hi<155?'white':lo>145?'black':'white',base: true};return {conflict:true,variant};}
             }return {conflict:false,variant};}catch{return {conflict:true,variant:'color'};}finally{g.setTransform(1,0,0,1,0,0);}
         }
         function stLogoBlack(){return mwBgColor===ST_COLORS[3]&&layers.some(l=>l.mwKey==="st-5.svg");}
@@ -9980,11 +10005,46 @@
         }
         const mwModelPos=i=>mwCh()?chPos(i):mwSt()?stModelPos(i):mwGui()?0:[0,1,2,2][i%4];
         function mwLogoRect(c=canvas,position=mwPosition){const w=(mwCh()?245:mwSt()?230:mwGui()?245:178)*c.width/1200,h=(mwCh()?48:mwSt()?119:mwGui()?53:61)*c.height/675,m=58*c.width/1200;return {x:position%2?c.width-m-w:m,y:position<2?m:c.height-m-h,w,h,p:18*c.width/1200};}
-        function mwDrawLayer(c,g,l,shadow=true){const [w,h]=layerSize(l,c);g.save();g.translate(l.x*c.width,l.y*c.height);g.rotate(l.angle*Math.PI/180);g.scale(l.flip?-1:1,1);g.globalAlpha=(l.mwOpacity??100)/100;if(shadow)applyLayerShadow(g,l);if(l.chGeometry){const q=l.chGeometry;g.scale(w/q.w,h/q.h);const t=q.stroke/2;g.beginPath();g.roundRect(-q.w/2+t,-q.h/2+t,q.w-2*t,q.h-2*t,q.radius);if(q.stroke){g.lineWidth=q.stroke;g.strokeStyle=l.mwColor;g.stroke();}else{g.fillStyle=l.mwColor;g.fill();}}else g.drawImage(l.img,-w/2,-h/2,w,h);g.restore();}
+        // V118: a fotografia fica recortada pelo alfa da geometria, sem substituir o vetor original.
+        const bfMaskCache=new WeakMap();
+        const maskEligible=l=>mwActive()&&!!l?.mwKey&&l.mwKey!==MW_LIGHT&&!l.textLayer;
+        function drawLayerContent(g,l,w,h){
+            if(l.chGeometry){const q=l.chGeometry;g.save();g.scale(w/q.w,h/q.h);const t=q.stroke/2;g.beginPath();g.roundRect(-q.w/2+t,-q.h/2+t,q.w-2*t,q.h-2*t,q.radius);if(q.stroke){g.lineWidth=q.stroke;g.strokeStyle=l.mwColor;g.stroke();}else{g.fillStyle=l.mwColor;g.fill();}g.restore();}
+            else g.drawImage(l.img,-w/2,-h/2,w,h);
+        }
+        function maskRaster(l,w,h){
+            if(!l.maskImage)return null;
+            // Cache by rendered dimensions and immutable image references; keep exports sharp.
+            const k=Math.min(2,2400/Math.max(1,w,h)),rw=Math.max(1,Math.round(w*k)),rh=Math.max(1,Math.round(h*k));
+            const zoom=l.maskZoom??100,x=l.maskX??0,y=l.maskY??0;
+            const old=bfMaskCache.get(l);
+            if(old&&old.photo===l.maskImage&&old.shape===l.img&&old.geometry===l.chGeometry&&old.color===l.mwColor&&old.rw===rw&&old.rh===rh&&old.zoom===zoom&&old.x===x&&old.y===y)return old.raster;
+            const raster=studioRaster(rw,rh),g=raster.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+            g.save();g.translate(rw/2,rh/2);drawLayerContent(g,l,rw,rh);g.restore();
+            const photo=l.maskImage,iw=photo.naturalWidth,ih=photo.naturalHeight,fit=Math.max(rw/iw,rh/ih)*zoom/100,pw=iw*fit,ph=ih*fit;
+            g.globalCompositeOperation='source-in';g.drawImage(photo,(rw-pw)/2+x/100*(pw-rw)/2,(rh-ph)/2+y/100*(ph-rh)/2,pw,ph);g.globalCompositeOperation='source-over';
+            bfMaskCache.set(l,{photo,shape:l.img,geometry:l.chGeometry,color:l.mwColor,rw,rh,zoom,x,y,raster});return raster;
+        }
+        function drawLayerAt(c,g,l,w,h,raster,offset=0){g.save();g.translate(l.x*c.width-offset,l.y*c.height);g.rotate(l.angle*Math.PI/180);g.scale(l.flip?-1:1,1);if(raster)g.drawImage(raster,-w/2,-h/2,w,h);else drawLayerContent(g,l,w,h);g.restore();}
+        const bfFillShadowCanvas=document.createElement('canvas');
+        function mwDrawLayer(c,g,l,shadow=true){
+            const [w,h]=layerSize(l,c),opacity=Math.max(0,Math.min(1,(l.mwOpacity??100)/100));if(!(w>0&&h>0))return;
+            const raster=l.maskImage?maskRaster(l,w,h):null;
+            g.save();
+            // Fill opacity does not reduce the shadow. Cast only the shadow from a source
+            // translated outside the scratch canvas; compensate with the shadow offset.
+            if(shadow&&opacity<1&&shadowValue(l,'shadowEnabled')&&shadowValue(l,'shadowOpacity')>0){
+                const a=bfFillShadowCanvas;if(a.width!==c.width||a.height!==c.height){a.width=c.width;a.height=c.height;}
+                const q=a.getContext('2d');q.clearRect(0,0,a.width,a.height);q.save();applyLayerShadow(q,l);
+                const offset=Math.max(0,l.x*c.width)+Math.hypot(w,h)+a.width+1024;q.shadowOffsetX+=offset;
+                drawLayerAt(c,q,l,w,h,raster,offset);q.restore();g.drawImage(a,0,0);
+            }else if(shadow)applyLayerShadow(g,l);
+            g.globalAlpha*=opacity;drawLayerAt(c,g,l,w,h,raster);g.restore();
+        }
         // Luz recortada à silhueta dos elementos anteriores; não afeta fotografias nem a logo.
         const mwLightCanvas=document.createElement('canvas'),mwMaskCanvas=document.createElement('canvas'),mwCheckCanvas=document.createElement('canvas');
         function mwPaintLight(c,g,l,index,collection=layers){const a=mwLightCanvas,b=mwMaskCanvas;if(a.width!==c.width||a.height!==c.height){a.width=b.width=c.width;a.height=b.height=c.height;}const ac=a.getContext('2d'),bc=b.getContext('2d');ac.clearRect(0,0,c.width,c.height);bc.clearRect(0,0,c.width,c.height);for(const other of collection.slice(0,index)){if(other.mwKey===MW_LIGHT)continue;bc.globalCompositeOperation=other.mwKey?'source-over':'destination-out';mwDrawLayer(c,bc,other,false);}bc.globalCompositeOperation='source-over';mwDrawLayer(c,ac,l,false);ac.globalCompositeOperation='destination-in';ac.drawImage(b,0,0);ac.globalCompositeOperation='source-over';g.drawImage(a,0,0);}
-        function guiInspect(c=canvas,collection=layers,position=mwPosition,bgColor=mwBgColor){const r=mwLogoRect(c,position),w=Math.ceil(r.w+2*r.p),h=Math.ceil(r.h+2*r.p);if(mwCheckCanvas.width!==w||mwCheckCanvas.height!==h){mwCheckCanvas.width=w;mwCheckCanvas.height=h;}const g=mwCheckCanvas.getContext('2d',{willReadFrequently:true});try{for(const l of [...collection].reverse()){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.translate(-r.x+r.p,-r.y+r.p);mwDrawLayer(c,g,l);const p=g.getImageData(0,0,w,h).data;let touched=false,solid=true;for(let j=0;j<p.length;j+=4){if(p[j+3]>24)touched=true;if(p[j+3]<250||Math.abs(p[j]-2)>3||Math.abs(p[j+1]-70)>3||Math.abs(p[j+2]-83)>3)solid=false;}if(touched){if(l.guiLogoBase&&l.mwColor===GUI_COLORS[0]&&solid)return {conflict:false,dark:true};return {conflict:true,dark:bgColor===GUI_COLORS[0]};}}return {conflict:false,dark:bgColor===GUI_COLORS[0]};}catch{return {conflict:true,dark:false};}finally{g.setTransform(1,0,0,1,0,0);}}
+        function guiInspect(c=canvas,collection=layers,position=mwPosition,bgColor=mwBgColor){const r=mwLogoRect(c,position),w=Math.ceil(r.w+2*r.p),h=Math.ceil(r.h+2*r.p);if(mwCheckCanvas.width!==w||mwCheckCanvas.height!==h){mwCheckCanvas.width=w;mwCheckCanvas.height=h;}const g=mwCheckCanvas.getContext('2d',{willReadFrequently:true});try{for(const l of [...collection].reverse()){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.translate(-r.x+r.p,-r.y+r.p);mwDrawLayer(c,g,l);const p=g.getImageData(0,0,w,h).data;let touched=false,solid=true;for(let j=0;j<p.length;j+=4){if(p[j+3]>24)touched=true;if(p[j+3]<250||Math.abs(p[j]-2)>3||Math.abs(p[j+1]-70)>3||Math.abs(p[j+2]-83)>3)solid=false;}if(touched){if(l.guiLogoBase&&!l.maskImage&&l.mwColor===GUI_COLORS[0]&&solid)return {conflict:false,dark:true};return {conflict:true,dark:bgColor===GUI_COLORS[0]};}}return {conflict:false,dark:bgColor===GUI_COLORS[0]};}catch{return {conflict:true,dark:false};}finally{g.setTransform(1,0,0,1,0,0);}}
         function guiDrawLogo(c,g,collection=layers,pos=mwPosition,bgColor=mwBgColor){const r=mwLogoRect(c,pos),check=guiInspect(c,collection,pos,bgColor);const dark=check.dark||bgColor===GUI_COLORS[0];if(!dark&&bgColor!==GUI_COLORS[3]){g.fillStyle=GUI_COLORS[3];g.fillRect(r.x-r.p/2,r.y-r.p/2,r.w+r.p,r.h+r.p);}g.drawImage(dark?mwConfig().logoDark:mwConfig().logo,r.x,r.y,r.w,r.h);return check.conflict;}
         function mwOverlap(c=canvas,collection=layers,position=mwPosition){if(!mwActive()||!mwReady())return false;if(mwSt())return stInspect(c,collection,position).conflict;if(mwGui())return guiInspect(c,collection,position).conflict;const r=mwLogoRect(c,position),w=Math.ceil(r.w+2*r.p),h=Math.ceil(r.h+2*r.p);if(mwCheckCanvas.width!==w||mwCheckCanvas.height!==h){mwCheckCanvas.width=w;mwCheckCanvas.height=h;}const g=mwCheckCanvas.getContext('2d',{willReadFrequently:true});g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.translate(-r.x+r.p,-r.y+r.p);try{for(const l of collection)if(l.mwKey!==MW_LIGHT)mwDrawLayer(c,g,l);const p=g.getImageData(0,0,w,h).data;for(let i=3;i<p.length;i+=4)if(p[i]>24)return true;return false;}catch{return true;}finally{g.setTransform(1,0,0,1,0,0);}}
         function mwDrawLogo(c,g,outline){if(!mwReady()||!mwConfig().logo)return;const r=mwLogoRect(c);g.save();if(mwCh()){const conflict=chLogo(c,g);if(outline)mwConflict=conflict;}else if(mwSt()){const conflict=stDrawLogo(c,g,layers,mwPosition,mwBgColor,stLogoBlack());if(outline)mwConflict=conflict;}else if(mwGui()){const conflict=guiDrawLogo(c,g);if(outline)mwConflict=conflict;}else{if(mwBgColor!==mwConfig().colors[3]){g.fillStyle=mwConfig().colors[3];g.fillRect(r.x-r.p/2,r.y-r.p/2,r.w+r.p,r.h+r.p);}g.drawImage(mwConfig().logo,r.x,r.y,r.w,r.h);if(outline)mwConflict=mwOverlap(c);}if(outline){g.strokeStyle=mwConflict?'#d92c36':'#3fab39';g.lineWidth=2*handleUnit();g.setLineDash([5*handleUnit(),4*handleUnit()]);g.strokeRect(r.x-r.p,r.y-r.p,r.w+2*r.p,r.h+2*r.p);}g.restore();}
@@ -10117,11 +10177,11 @@
         function mwPalette(id,handler){const el=$(id);el.replaceChildren();for(const color of [...(mwCh()&&id==='bfMwBgPalette'?[CH_WHITE]:[]),...mwConfig().colors,...(mwSt()&&id==='bfMwLayerPalette'?ST_PRESETS:[])]){const b=document.createElement('button');b.type='button';b.className='mw99-swatch';const preset=ST_PRESETS.indexOf(color);b.style.background=preset<0?color:["linear-gradient(90deg,#3566f2,#3587f1,#41f2a0)","linear-gradient(90deg,#41f2a0,#3587f1,#3566f2)","linear-gradient(90deg,#3566f2,#3587f1)","linear-gradient(180deg,#3566f2,#3587f1,#41f2a0)"][preset];b.dataset.color=color;b.title=preset<0?color.toUpperCase():["Degradê original","Inverter degradê","Degradê azul","Degradê vertical"][preset];b.setAttribute('aria-label',b.title);b.onclick=()=>handler(color);el.append(b);}}
         function mwSetLayerColor(color){if(!selected?.mwKey||locked()||selected.mwKey===MW_LIGHT||saving||pending||drag||selected.mwColor===color)return;rememberStudio();selected.mwColor=color;if(mwGui()&&selected.mwKey==='gui-l-shadow.svg'){selected.mwKey='gui-l.svg';selected.name='Canto sólido';}selected.img=selected.chGeometry?chGeometryImage(selected.chGeometry,color):mwImage(selected.mwKey,color);draw();}
         function mwUi(){const active=mwActive();if(active)mwRefreshLibrary();$('bfMwPanel').hidden=!active;$('bfMwLogoTools').hidden=!active;$('bfStudioBackgrounds').hidden=active;$('bfStudioBgUploadBtn').hidden=active;const block=saving||pending>0||!!drag||!mwReady();const brand=active&&!!selected?.mwKey,light=brand&&selected.mwKey===MW_LIGHT;
-          $('bfMwLayerTools').hidden=!brand;$('bfMwLayerPalette').hidden=!brand||light;$('bfMwOpacityWrap').hidden=!light;$('bfMwLayerLabel').textContent=light?'Luz · recortada aos vetores':mwSt()?'Cor ou degradê institucional':'Cor institucional';$('bfMwOpacity').value=selected?.mwOpacity??100;$('bfMwOpacityValue').textContent=(selected?.mwOpacity??100)+'%';
+          $('bfMwLayerTools').hidden=!brand;$('bfMwLayerPalette').hidden=!brand||light;$('bfMwOpacityWrap').hidden=!selected;syncMaskControls();$('bfMwLayerLabel').textContent=light?'Luz · recortada aos vetores':mwSt()?'Cor ou degradê institucional':'Cor institucional';$('bfMwOpacity').value=selected?.mwOpacity??100;$('bfMwOpacityValue').textContent=(selected?.mwOpacity??100)+'%';
           $('bfMwTextPalette').hidden=!(active&&selected?.textLayer);$('bfStudioTextColor').hidden=active;$('bfStudioShadowColor').hidden=false;
           for(const [id,value] of [['bfMwLayerPalette',selected?.mwColor],['bfMwBgPalette',mwBgColor],['bfMwTextPalette',selected?.textColor]]){const el=$(id);if(!el)continue;for(const b of el.children){b.setAttribute('aria-pressed',String(b.dataset.color===value));b.disabled=block;}}
           $('bfMwShadowPalette').hidden=true;for(const b of $('bfMwPositions').children){b.setAttribute('aria-pressed',String(+b.dataset.pos===mwPosition));b.disabled=block;}
-          for(const b of $('bfMwPanel').querySelectorAll('button'))b.disabled=block; $('bfMwDuplicate').disabled=block||!brand;$('bfMwOpacity').disabled=block||!light;
+          for(const b of $('bfMwPanel').querySelectorAll('button'))b.disabled=block; $('bfMwDuplicate').disabled=block||!brand;$('bfMwOpacity').disabled=!selected||saving||pending>0||!!drag||locked();
           if(active){const warn=$('bfMwWarning');warn.textContent=!mwReady()?'Carregando identidade…':mwConflict?'⚠ Área da logo invadida — mova a camada ou a logo para salvar.':'✓ Logo protegida';warn.classList.toggle('mw99-error',mwConflict);$('bfStudioSave').disabled||=!mwReady()||mwConflict;if(brand){$('bfStudioErase').disabled=true;$('bfStudioRemoveBg').disabled=true;$('bfStudioQuality').disabled=true;}}
         }
         let mwUiPortal='';
@@ -10131,7 +10191,34 @@
           mwPalette('bfMwBgPalette',color=>{if(!mwReady()||saving||pending||drag||mwBgColor===color)return;rememberStudio();mwBackground(color);draw();});mwPalette('bfMwLayerPalette',mwSetLayerColor);mwPalette('bfMwTextPalette',color=>updateStudioText('textColor',color));
         }
         function mwInitUi(){for(let i=0;i<4;i++){const b=document.createElement('button');b.type='button';b.className='bfc-btn';b.dataset.pos=i;b.title=['Superior esquerdo','Superior direito','Inferior esquerdo','Inferior direito'][i];b.setAttribute('aria-label',b.title);b.innerHTML=`<svg width="25" height="18" viewBox="0 0 28 20" aria-hidden="true"><rect x="1" y="1" width="26" height="18" rx="2" fill="none" stroke="currentColor"/><rect x="${i%2?17:4}" y="${i<2?4:12}" width="7" height="4" rx="1" fill="currentColor"/></svg>`;b.onclick=()=>{if(!mwActive()||saving||pending||drag||mwPosition===i)return;rememberStudio();mwPosition=i;draw();};$('bfMwPositions').append(b);const m=document.createElement('button');m.type='button';m.className='bfc-btn';m.textContent='Modelo 0'+(i+1);m.dataset.model=i;m.onclick=()=>mwChangeModel(i);$('bfMwModels').append(m);}
-          $('bfMwReady').onclick=()=>{$('bfMwModels').hidden=false;$('bfMwModels').querySelector('button')?.focus();};$('bfMwRandom').onclick=()=>mwChangeModel(0,true);$('bfMwDuplicate').onclick=()=>{if(!selected?.mwKey||locked()||saving||pending||drag)return;rememberStudio();const l={...selected,x:selected.x+.035,y:selected.y+.035};layers.splice(layers.indexOf(selected)+1,0,l);selected=l;sync();};let recorded=false;$('bfMwOpacity').oninput=e=>{if(selected?.mwKey!==MW_LIGHT||locked()||saving||pending||drag)return;if(!recorded){rememberStudio();recorded=true;}selected.mwOpacity=+e.target.value;draw();};$('bfMwOpacity').onchange=()=>{recorded=false;};$('bfMwOpacity').onblur=()=>{recorded=false;};
+          $('bfMwReady').onclick=()=>{$('bfMwModels').hidden=false;$('bfMwModels').querySelector('button')?.focus();};$('bfMwRandom').onclick=()=>mwChangeModel(0,true);$('bfMwDuplicate').onclick=()=>{if(!selected?.mwKey||locked()||saving||pending||drag)return;rememberStudio();const l={...selected,x:selected.x+.035,y:selected.y+.035};layers.splice(layers.indexOf(selected)+1,0,l);selected=l;sync();};bindMaskSlider('bfMwOpacity','mwOpacity',100);for(const [id,key,def] of [['bfMaskZoom','maskZoom',100],['bfMaskX','maskX',0],['bfMaskY','maskY',0]])bindMaskSlider(id,key,def);initMaskTools();
+        }
+        // V118: state lives on the layer, so undo, saved cover and session models preserve masks.
+        let localMaskTarget=null,stockMaskTarget=null;
+        function maskTarget(){return {layer:selected,session,portal:$('bfStudioPortal').value};}
+        function maskTargetValid(t){return !!t&&t.session===session&&dialog.open&&t.portal===$('bfStudioPortal').value&&layers.includes(t.layer)&&maskEligible(t.layer)&&!t.layer.locked&&!saving;}
+        function syncMaskControls(){
+            const ok=maskEligible(selected),has=ok&&!!selected.maskImage,block=!ok||locked()||saving||pending>0||!!drag;
+            $('bfMaskTools').hidden=!ok;$('bfMaskAdjust').hidden=!has;$('bfMaskRemove').hidden=!has;
+            for(const id of ['bfMaskFile','bfMaskStock','bfMaskRemove','bfMaskReset','bfMaskZoom','bfMaskX','bfMaskY'])$(id).disabled=block;
+            $('bfMaskFile').textContent=has?'Trocar foto':'+ Foto';$('bfMaskName').textContent=has?selected.maskName||'Foto da máscara':'';
+            for(const [id,key,def] of [['bfMaskZoom','maskZoom',100],['bfMaskX','maskX',0],['bfMaskY','maskY',0]]){const v=has?selected[key]??def:def;$(id).value=v;$(id+'Value').textContent=v+'%';}
+        }
+        function bindMaskSlider(id,key,def){const el=$(id);let recordedLayer=null;el.onpointerdown=()=>{recordedLayer=null;};el.oninput=()=>{if(!selected||locked()||saving||pending||drag||el.disabled||(key!=='mwOpacity'&&(!maskEligible(selected)||!selected.maskImage)))return;const v=Number(el.value);if(v===(selected[key]??def))return;if(recordedLayer!==selected){rememberStudio();recordedLayer=selected;}selected[key]=v;draw();};el.onchange=()=>{recordedLayer=null;};el.onblur=()=>{recordedLayer=null;};}
+        async function setMaskFile(t,file,name){
+            if(!maskTargetValid(t)||pending||drag)throw Error('Selecione uma forma desbloqueada antes de anexar a foto.');
+            if(!file||!/^image\/(?:png|jpeg|webp|avif|gif)$/i.test(file.type)||file.size>40*1024*1024)throw Error('Escolha uma imagem PNG, JPG, WEBP, AVIF ou GIF de até 40 MB.');
+            pending++;draw();
+            try{const im=await fileImage(file);if(!maskTargetValid(t))throw Error('A camada ou a sessão mudou.');if(!im.naturalWidth||!im.naturalHeight)throw Error('Imagem inválida.');rememberStudio();Object.assign(t.layer,{maskImage:im,maskName:name||file.name,maskZoom:100,maskX:0,maskY:0});selected=t.layer;editTab('Adjust');msg('Foto aplicada à forma. Ajuste o enquadramento sem alterar o elemento.');}
+            finally{if(t.session===session){pending=Math.max(0,pending-1);sync();}}
+        }
+        function initMaskTools(){
+            $('bfMaskFile').onclick=()=>{if(!maskEligible(selected)||locked()||saving||pending||drag)return;localMaskTarget=maskTarget();$('bfMaskUpload').value='';openStudioPicker('bfMaskUpload');};
+            $('bfMaskUpload').onchange=async e=>{const file=e.target.files[0],t=localMaskTarget;localMaskTarget=null;releaseStudioPicker();if(!file)return;try{await setMaskFile(t,file);}catch(err){msg(err.message);}};
+            $('bfMaskStock').onclick=()=>{if(!maskEligible(selected)||locked()||saving||pending||drag)return;stockMaskTarget=maskTarget();window.openBfStock('studio-mask');};
+            window.bfStudioImportMask=async(file,title)=>setMaskFile(stockMaskTarget,file,title);
+            $('bfMaskRemove').onclick=()=>{if(!maskEligible(selected)||!selected.maskImage||locked()||saving||pending||drag)return;rememberStudio();for(const key of ['maskImage','maskName','maskZoom','maskX','maskY'])delete selected[key];sync();msg('Máscara removida. Preenchimento original restaurado.');};
+            $('bfMaskReset').onclick=()=>{if(!maskEligible(selected)||!selected.maskImage||locked()||saving||pending||drag)return;rememberStudio();Object.assign(selected,{maskZoom:100,maskX:0,maskY:0});draw();};
         }
         async function mwOpen(init=false){const ticket=++libraryRequest,t=session;$('bfStudioBackgrounds').replaceChildren();$('bfStudioBgStatus').textContent='Identidade dinâmica · '+mwConfig().name;mwUi();try{await mwLoad();if(t!==session||ticket!==libraryRequest||!dialog.open||!mwActive())return;const models=$('bfMwModels').children;for(let i=0;i<mwModelCount();i++){const preview=studioRaster(1200,675),g=preview.getContext('2d');g.fillStyle=mwCh()?chModelBg(i):mwConfig().colors[3];g.fillRect(0,0,1200,675);const recipe=mwRecipe(i);for(const [j,l] of recipe.entries())if(l.mwKey===MW_LIGHT)mwPaintLight(preview,g,l,j,recipe);else mwDrawLayer(preview,g,l,mwGui());const pos=mwModelPos(i);if(mwCh())chLogo(preview,g,recipe,pos,chModelBg(i));else if(mwSt())stDrawLogo(preview,g,recipe,pos,ST_COLORS[3],i===1);else if(mwGui())guiDrawLogo(preview,g,recipe,pos,mwConfig().colors[3]);else g.drawImage(mwConfig().logo,pos%2?964:58,pos<2?58:556,178,61);const img=document.createElement('img');img.src=preview.toDataURL('image/png');img.alt='';models[i].replaceChildren(img,document.createTextNode('Modelo 0'+(i+1)));}if(init||!bg){for(const l of layers){if(l.textLayer){l.textColor=mwColor(l.textColor);l.img=textRaster(l);}}mwChangeModel(0,false,true);}else sync();}catch(e){msg('Não foi possível carregar os elementos de '+mwConfig().name+': '+e.message);draw();}}
         
@@ -10247,7 +10334,7 @@
         function draw() { paint(canvas,ctx,true); $('bfStudioSize').textContent = bg ? `${canvas.width} × ${canvas.height} px` : 'Selecione um fundo para definir o tamanho da capa.'; $('bfStudioSave').disabled=!bg||saving||pending>0||!!drag; $('bfStudioQuality').disabled=!selected||aiBusy||saving||pending>0; syncShadowControls(); for(const b of $('bfStudioPosition').querySelectorAll('button'))b.disabled=!selected||transformBlocked()||!!drag; studioHistoryButtons(); syncToolControls(); mwUi(); renderSessionModels(); syncLockControls(); }
         function sync() {
             const list=$('bfStudioLayers'); list.replaceChildren();if(mwActive()){const label=document.createElement('p');label.className='bfc-small';label.textContent='🔒 Logo · fixa no topo';list.append(label);}
-            for(const l of [...layers].reverse()) { const b=document.createElement('button'); b.type='button'; b.className='bfc-btn bfc-layer'; b.textContent=l.name; b.title=l.name; b.setAttribute('aria-pressed',String(l===selected)); b.onclick=()=>{ if(drag||saving)return; selected=l;setErase(false); if(l.textLayer)editTab("Adjust");sync(); }; const row=document.createElement('div');row.className='bfc-layer-row';const lock=document.createElement('button');lock.type='button';lock.className='bfc-btn bfc-layer-lock';lock.setAttribute('aria-pressed',String(!!l.locked));lock.title=(l.locked?'Destravar ':'Travar ')+l.name;lock.setAttribute('aria-label',lock.title);lock.innerHTML=lockIcon(!!l.locked);lock.onclick=()=>toggleLayerLock(l);row.append(b,lock);list.append(row); }
+            for(const l of [...layers].reverse()) { const b=document.createElement('button'); b.type='button'; b.className='bfc-btn bfc-layer'; b.textContent=(l.maskImage?'▧ ':'')+l.name; b.title=l.maskImage?l.name+' · foto: '+(l.maskName||'Máscara'):l.name; b.setAttribute('aria-pressed',String(l===selected)); b.onclick=()=>{ if(drag||saving)return; selected=l;setErase(false); if(l.textLayer)editTab("Adjust");sync(); }; const row=document.createElement('div');row.className='bfc-layer-row';const lock=document.createElement('button');lock.type='button';lock.className='bfc-btn bfc-layer-lock';lock.setAttribute('aria-pressed',String(!!l.locked));lock.title=(l.locked?'Destravar ':'Travar ')+l.name;lock.setAttribute('aria-label',lock.title);lock.innerHTML=lockIcon(!!l.locked);lock.onclick=()=>toggleLayerLock(l);row.append(b,lock);list.append(row); }
             if(!layers.length) { const p=document.createElement('p'); p.className='bfc-small'; p.textContent='Nenhuma camada adicionada.'; list.append(p); }
             for(const el of $('bfStudioControls').querySelectorAll('button,input')) el.disabled=!selected;
             $('bfStudioRemoveBg').disabled=!selected||aiBusy||saving;
@@ -10922,7 +11009,7 @@
  let dest=null, max=1, page=1, last=1, query=null, busy=false, selected=new Map(), shown=[], controller=null, ticket=0;
  const message=t=>status.textContent=t;
  let stockContext='',stockScroll=0,block=0,numberSignature='';
- const contextKey=(kind,index)=>JSON.stringify([kind,index??null,activePortal,$('articleTitle')?.value||'',kind==='studio'?window.bfStudioStockSession?.():null]);
+ const contextKey=(kind,index)=>JSON.stringify([kind==='studio-mask'?'studio':kind,index??null,activePortal,$('articleTitle')?.value||'',kind.startsWith('studio')?window.bfStudioStockSession?.():null]);
  function drawPager(){
   const wrap=$('bfStockNumbers'),start=block*50+1,end=Math.min(last,start+49),enabled=!!query&&!busy;
   $('bfStockJump').max=last;$('bfStockJump').disabled=!enabled;$('bfStockGo').disabled=!enabled;
@@ -10937,7 +11024,7 @@
   $('bfStockNext').disabled=busy||!query||page>=last;
   $('bfStockImport').disabled=busy||!selected.size;
   $('bfStockSelected').textContent=`${selected.size} selecionada(s)${max===1?' · escolha 1 imagem':''}`;
-  $('bfStockImport').textContent=max===1?'Importar imagem':`Importar ${selected.size||''} imagem(ns)`.replace('  ',' ');
+  $('bfStockImport').textContent=dest?.kind==='studio-mask'?'Aplicar à máscara':max===1?'Importar imagem':`Importar ${selected.size||''} imagem(ns)`.replace('  ',' ');
   $('bfStockPage').textContent=`Página ${page}${query?' / '+last:''}`;drawPager();
   for(const el of results.querySelectorAll('button'))el.disabled=busy;
  }
@@ -11082,6 +11169,7 @@
  async function use(item){
   if(dest.kind==='cover'){setCoverImage(item.img.src);return;}
   if(dest.kind==='studio'){await window.bfStudioImportStock(item.file,item.item.title);return;}
+   if(dest.kind==='studio-mask'){await window.bfStudioImportMask(item.file,item.item.title);return;}
   if(dest.kind==='slot'){
    if(!frames[dest.index])throw Error('O espaço da imagem não está mais disponível.');
    await loadImageIntoFrameSlot(dest.index,item.img);createMultipleUploadBoxes();updateUploadBoxesStatus();renderFinalCanvas();return;
@@ -11098,7 +11186,7 @@
    for(let i=0;i<items.length&&!stop;i+=3){
     const batch=items.slice(i,i+3);
     message(`Baixando ${i+1}–${i+batch.length} de ${items.length}…`);
-    const decode=dest.kind!=='manual'&&dest.kind!=='studio';
+    const decode=dest.kind!=='manual'&&!dest.kind.startsWith('studio');
     const settled=await Promise.allSettled(batch.map(item=>download(item,decode)));
     for(let j=0;j<batch.length;j++){
      const item=batch[j],result=settled[j];
@@ -11112,7 +11200,7 @@
    }
    if(manualFiles.length)handleManualBulkUpload(manualFiles);
    if(failed.length){render();message(`${done} importada(s). ${failed.join(' · ')}`);}
-   else{stockScroll=results.scrollTop;for(const el of results.querySelectorAll('.bfs-card'))el.setAttribute('aria-pressed',String(selected.has(el.dataset.id)));dialog.close();if(dest.kind!=='studio')showNotification(`${done} imagem(ns) importada(s) da Magnific.`, 'success');}
+   else{stockScroll=results.scrollTop;for(const el of results.querySelectorAll('.bfs-card'))el.setAttribute('aria-pressed',String(selected.has(el.dataset.id)));dialog.close();if(!dest.kind.startsWith('studio'))showNotification(`${done} imagem(ns) importada(s) da Magnific.`, 'success');}
   }finally{
    busy=false;controls();
    if(paymentBlocked){
@@ -11126,9 +11214,9 @@
  dialog.addEventListener('keydown',e=>e.stopPropagation());
  window.openBfStock=(kind,index)=>{
   if(dialog.open)return;
-  const key=contextKey(kind,index),resume=key===stockContext;stockContext=key;dest={kind,index};max=kind==='manual'?20:kind==='studio'?10:1;busy=false;
+  const key=contextKey(kind,index),resume=key===stockContext;stockContext=key;dest={kind,index};max=kind==='manual'?20:kind==='studio'?10:1;busy=false;if(resume&&selected.size>max){selected.clear();for(const el of results.querySelectorAll('.bfs-card'))el.setAttribute('aria-pressed','false');}
   if(!resume){page=last=1;block=0;query=null;selected.clear();shown=[];stockScroll=0;$('bfStockTerm').value='';$('bfStockLink').value='';$('bfStockJump').value='';empty('Busque fotos sem sair do BeFrame.');message('Pesquise uma imagem ou cole o link de um recurso stock.');}
-  $('bfStockDestination').textContent=kind==='cover'?'Capa do artigo · uma imagem':kind==='studio'?'Editor de capa · adicionar camadas':kind==='manual'?'Corpo do artigo · selecionar várias imagens':`Corpo do artigo · imagem ${index+1}`;
+  $('bfStockDestination').textContent=kind==='cover'?'Capa do artigo · uma imagem':kind==='studio'?'Editor de capa · adicionar camadas':kind==='studio-mask'?'Editor de capa · foto dentro da forma':kind==='manual'?'Corpo do artigo · selecionar várias imagens':`Corpo do artigo · imagem ${index+1}`;
   controls();dialog.showModal();if(resume){results.scrollTop=stockScroll;for(const box of results.querySelectorAll('.bfs-preview'))if(box.querySelector('img')?.hidden&&!box.dataset.bfsFailed){previewObserver?.unobserve(box);if(previewObserver)previewObserver.observe(box);else box.bfsLoad?.();}pumpPreviews();}else $('bfStockTerm').focus();
  };
 })();
@@ -12746,6 +12834,8 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     'use strict';
     // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
+        {id:'v118-masks',version:'V118',scope:'bfCoverStudio',target:'bfMaskTools',title:'Fotos dentro dos elementos',copy:'Selecione uma forma e anexe uma foto ou busque na Magnific. Ajuste o enquadramento sem alterar o vetor; remova a máscara para voltar à cor original.'},
+        {id:'v118-fill',version:'V118',scope:'bfCoverStudio',target:'bfMwOpacityWrap',title:'Preenchimento da camada',copy:'Controle a transparência de qualquer camada de 0 a 100%, independentemente da intensidade da sombra.'},
         {id:'v116-daily-dashboard',version:'V116',scope:'bfDailyDashboard',target:'bfDailyDashboard',title:'Produção diária por portal',copy:'Os envios completos ao Drive são contados por código IMG, sem duplicar reenvios. O painel é local e aparece apenas na página inicial.'},
         {id:'v115-docs-externos',version:'V115',scope:'bfDocsDialog',target:'bfDocsImportAfter',title:'Artigos sem imagens e links externos',copy:'A capa pode ser preparada sem imagens de corpo. Referências externas recebem códigos e ficam disponíveis para inclusão manual.'},
         {id:'v115-credhelper-contornos',portal:'credhelper',version:'V115',scope:'bfCoverStudio',target:'bfMwElements',title:'CredHelper · contornos paralelos',copy:'Blocos e contornos com afastamento constante e curva concêntrica nas novas composições.'},
