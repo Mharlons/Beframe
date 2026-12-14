@@ -2695,7 +2695,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V118
+            Beframe by Beside Media © 2026 · V121
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -9665,13 +9665,13 @@
                     <div class="bfc-edit-tab" id="bfStudioTabAdjustPanel" role="tabpanel" aria-labelledby="bfStudioTabAdjust">
                     <div id="bfMwLayerTools" hidden><p class="bfc-small" id="bfMwLayerLabel"></p><div id="bfMwLayerPalette" class="mw99-palette"></div><button type="button" id="bfMwDuplicate" class="bfc-btn bfc-wide">Duplicar elemento</button></div><section id="bfMaskTools" hidden aria-label="Máscara de imagem">
                       <div class="bf-mask-heading"><strong>Máscara de imagem</strong><button type="button" class="bfc-btn" id="bfMaskRemove" hidden title="Remover máscara e restaurar a cor original" aria-label="Remover máscara">✕</button></div>
-                      <div class="bf-mask-actions"><button type="button" class="bfc-btn" id="bfMaskFile">+ Foto</button><button type="button" class="bfc-btn" id="bfMaskStock">Buscar na Magnific</button></div>
+                      <div class="bf-mask-actions"><button type="button" class="bfc-btn" id="bfMaskFile">+ Foto</button><button type="button" class="bfc-btn" id="bfMaskStock" title="Buscar foto na Magnific">Magnific</button></div>
                       <input type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" id="bfMaskUpload" hidden>
                       <div id="bfMaskAdjust" hidden>
                         <div class="bf-mask-file"><span id="bfMaskName"></span><button type="button" class="bfc-btn" id="bfMaskReset" title="Restaurar enquadramento" aria-label="Restaurar enquadramento">↺</button></div>
-                        <label>Zoom da foto <span id="bfMaskZoomValue"></span><input id="bfMaskZoom" type="range" min="100" max="300" value="100"></label>
-                        <label>Horizontal <span id="bfMaskXValue"></span><input id="bfMaskX" type="range" min="-100" max="100" value="0"></label>
-                        <label>Vertical <span id="bfMaskYValue"></span><input id="bfMaskY" type="range" min="-100" max="100" value="0"></label>
+                        <div class="bf-mask-zoom-row"><span>Zoom da foto</span><div class="bf-mask-zoom-actions"><button type="button" class="bfc-btn" id="bfMaskZoomOut" aria-label="Reduzir zoom da foto" title="Reduzir zoom">−</button><output id="bfMaskZoomValue" aria-live="polite">100%</output><button type="button" class="bfc-btn" id="bfMaskZoomIn" aria-label="Ampliar zoom da foto" title="Ampliar zoom">+</button></div></div>
+                        <button type="button" class="bfc-btn bf-mask-pan" id="bfMaskPan" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span id="bfMaskPanText">Reposicionar foto</span></button>
+                        <p id="bfMaskPanHint" class="bfc-small" aria-live="polite">Arraste a foto na capa, sem mover a forma.</p>
                       </div>
                     </section>
                     <label id="bfMwOpacityWrap" hidden>Preenchimento <span id="bfMwOpacityValue"></span><input id="bfMwOpacity" type="range" min="0" max="100" value="100" aria-label="Opacidade do preenchimento"></label>
@@ -10191,28 +10191,47 @@
           mwPalette('bfMwBgPalette',color=>{if(!mwReady()||saving||pending||drag||mwBgColor===color)return;rememberStudio();mwBackground(color);draw();});mwPalette('bfMwLayerPalette',mwSetLayerColor);mwPalette('bfMwTextPalette',color=>updateStudioText('textColor',color));
         }
         function mwInitUi(){for(let i=0;i<4;i++){const b=document.createElement('button');b.type='button';b.className='bfc-btn';b.dataset.pos=i;b.title=['Superior esquerdo','Superior direito','Inferior esquerdo','Inferior direito'][i];b.setAttribute('aria-label',b.title);b.innerHTML=`<svg width="25" height="18" viewBox="0 0 28 20" aria-hidden="true"><rect x="1" y="1" width="26" height="18" rx="2" fill="none" stroke="currentColor"/><rect x="${i%2?17:4}" y="${i<2?4:12}" width="7" height="4" rx="1" fill="currentColor"/></svg>`;b.onclick=()=>{if(!mwActive()||saving||pending||drag||mwPosition===i)return;rememberStudio();mwPosition=i;draw();};$('bfMwPositions').append(b);const m=document.createElement('button');m.type='button';m.className='bfc-btn';m.textContent='Modelo 0'+(i+1);m.dataset.model=i;m.onclick=()=>mwChangeModel(i);$('bfMwModels').append(m);}
-          $('bfMwReady').onclick=()=>{$('bfMwModels').hidden=false;$('bfMwModels').querySelector('button')?.focus();};$('bfMwRandom').onclick=()=>mwChangeModel(0,true);$('bfMwDuplicate').onclick=()=>{if(!selected?.mwKey||locked()||saving||pending||drag)return;rememberStudio();const l={...selected,x:selected.x+.035,y:selected.y+.035};layers.splice(layers.indexOf(selected)+1,0,l);selected=l;sync();};bindMaskSlider('bfMwOpacity','mwOpacity',100);for(const [id,key,def] of [['bfMaskZoom','maskZoom',100],['bfMaskX','maskX',0],['bfMaskY','maskY',0]])bindMaskSlider(id,key,def);initMaskTools();
+          $('bfMwReady').onclick=()=>{$('bfMwModels').hidden=false;$('bfMwModels').querySelector('button')?.focus();};$('bfMwRandom').onclick=()=>mwChangeModel(0,true);$('bfMwDuplicate').onclick=()=>{if(!selected?.mwKey||locked()||saving||pending||drag)return;rememberStudio();const l={...selected,x:selected.x+.035,y:selected.y+.035};layers.splice(layers.indexOf(selected)+1,0,l);selected=l;sync();};bindMaskSlider('bfMwOpacity','mwOpacity',100);initMaskTools();
         }
         // V118: state lives on the layer, so undo, saved cover and session models preserve masks.
         let localMaskTarget=null,stockMaskTarget=null;
         function maskTarget(){return {layer:selected,session,portal:$('bfStudioPortal').value};}
         function maskTargetValid(t){return !!t&&t.session===session&&dialog.open&&t.portal===$('bfStudioPortal').value&&layers.includes(t.layer)&&maskEligible(t.layer)&&!t.layer.locked&&!saving;}
+        let maskPanLayer=null;
+        function maskPanActive(){return !!selected&&maskPanLayer===selected&&maskEligible(selected)&&!!selected.maskImage&&!locked();}
         function syncMaskControls(){
             const ok=maskEligible(selected),has=ok&&!!selected.maskImage,block=!ok||locked()||saving||pending>0||!!drag;
             $('bfMaskTools').hidden=!ok;$('bfMaskAdjust').hidden=!has;$('bfMaskRemove').hidden=!has;
-            for(const id of ['bfMaskFile','bfMaskStock','bfMaskRemove','bfMaskReset','bfMaskZoom','bfMaskX','bfMaskY'])$(id).disabled=block;
-            $('bfMaskFile').textContent=has?'Trocar foto':'+ Foto';$('bfMaskName').textContent=has?selected.maskName||'Foto da máscara':'';
-            for(const [id,key,def] of [['bfMaskZoom','maskZoom',100],['bfMaskX','maskX',0],['bfMaskY','maskY',0]]){const v=has?selected[key]??def:def;$(id).value=v;$(id+'Value').textContent=v+'%';}
+            for(const id of ['bfMaskFile','bfMaskStock','bfMaskRemove','bfMaskReset','bfMaskZoomOut','bfMaskZoomIn','bfMaskPan'])$(id).disabled=block;
+            if(!has||maskPanLayer!==selected||locked())maskPanLayer=null;
+            const active=maskPanActive();$('bfMaskPan').setAttribute('aria-pressed',String(active));$('bfMaskPanText').textContent=active?'Concluir enquadramento':'Reposicionar foto';$('bfMaskPanHint').textContent=active?'Arraste para enquadrar · Scroll para ampliar ou reduzir · Esc para concluir.':'Duplo clique na forma para enquadrar. Use o scroll para o zoom.';
+            if(!drag&&!eraseMode)canvas.style.cursor=active?'move':'grab';
+            $('bfMaskFile').textContent=has?'Trocar foto':'+ Foto';$('bfMaskName').textContent=has?selected.maskName||'Foto da máscara':'';$('bfMaskName').title=$('bfMaskName').textContent;
+            const v=has?selected.maskZoom??100:100;$('bfMaskZoomValue').textContent=v+'%';$('bfMaskZoomOut').disabled=block||!has||v<=100;$('bfMaskZoomIn').disabled=block||!has||v>=300;
         }
         function bindMaskSlider(id,key,def){const el=$(id);let recordedLayer=null;el.onpointerdown=()=>{recordedLayer=null;};el.oninput=()=>{if(!selected||locked()||saving||pending||drag||el.disabled||(key!=='mwOpacity'&&(!maskEligible(selected)||!selected.maskImage)))return;const v=Number(el.value);if(v===(selected[key]??def))return;if(recordedLayer!==selected){rememberStudio();recordedLayer=selected;}selected[key]=v;draw();};el.onchange=()=>{recordedLayer=null;};el.onblur=()=>{recordedLayer=null;};}
         async function setMaskFile(t,file,name){
             if(!maskTargetValid(t)||pending||drag)throw Error('Selecione uma forma desbloqueada antes de anexar a foto.');
             if(!file||!/^image\/(?:png|jpeg|webp|avif|gif)$/i.test(file.type)||file.size>40*1024*1024)throw Error('Escolha uma imagem PNG, JPG, WEBP, AVIF ou GIF de até 40 MB.');
             pending++;draw();
-            try{const im=await fileImage(file);if(!maskTargetValid(t))throw Error('A camada ou a sessão mudou.');if(!im.naturalWidth||!im.naturalHeight)throw Error('Imagem inválida.');rememberStudio();Object.assign(t.layer,{maskImage:im,maskName:name||file.name,maskZoom:100,maskX:0,maskY:0});selected=t.layer;editTab('Adjust');msg('Foto aplicada à forma. Ajuste o enquadramento sem alterar o elemento.');}
+            try{const im=await fileImage(file);if(!maskTargetValid(t))throw Error('A camada ou a sessão mudou.');if(!im.naturalWidth||!im.naturalHeight)throw Error('Imagem inválida.');rememberStudio();Object.assign(t.layer,{maskImage:im,maskName:name||file.name,maskZoom:100,maskX:0,maskY:0});selected=t.layer;editTab('Adjust');maskPanLayer=selected;msg('Foto aplicada. Arraste para enquadrar e use o scroll para o zoom. Esc para concluir.');}
             finally{if(t.session===session){pending=Math.max(0,pending-1);sync();}}
         }
+        // V121: scroll zoom affects only the photo in an active mask. Group a continuous wheel gesture into one undo.
+        let maskWheelGesture=null;
+        function changeMaskZoom(value,source='button'){
+            if(!maskEligible(selected)||!selected.maskImage||locked()||saving||pending||drag||aiBusy)return false;
+            const l=selected,old=l.maskZoom??100,next=Math.max(100,Math.min(300,Math.round(value)));
+            if(next===old)return false;
+            const now=performance.now(),g=maskWheelGesture;
+            if(source!=='wheel'||!g||g.layer!==l||now-g.time>300||g.snapshot!==studioUndo[studioUndo.length-1]||g.zoom!==old){rememberStudio();}
+            maskWheelGesture=source==='wheel'?{layer:l,time:now,snapshot:studioUndo[studioUndo.length-1],zoom:next}:null;
+            l.maskZoom=next;draw();return true;
+        }
         function initMaskTools(){
+            $('bfMaskZoomOut').onclick=()=>changeMaskZoom((selected?.maskZoom??100)-10);
+            $('bfMaskZoomIn').onclick=()=>changeMaskZoom((selected?.maskZoom??100)+10);
+            $('bfMaskPan').onclick=()=>{if(!maskEligible(selected)||!selected.maskImage||locked()||saving||pending||drag)return;maskPanLayer=maskPanActive()?null:selected;setErase(false);draw();msg(maskPanActive()?'Arraste a foto e use o scroll para ampliar ou reduzir. Esc para concluir.':'Enquadramento concluído. Arraste para mover a camada.');};
             $('bfMaskFile').onclick=()=>{if(!maskEligible(selected)||locked()||saving||pending||drag)return;localMaskTarget=maskTarget();$('bfMaskUpload').value='';openStudioPicker('bfMaskUpload');};
             $('bfMaskUpload').onchange=async e=>{const file=e.target.files[0],t=localMaskTarget;localMaskTarget=null;releaseStudioPicker();if(!file)return;try{await setMaskFile(t,file);}catch(err){msg(err.message);}};
             $('bfMaskStock').onclick=()=>{if(!maskEligible(selected)||locked()||saving||pending||drag)return;stockMaskTarget=maskTarget();window.openBfStock('studio-mask');};
@@ -10324,9 +10343,9 @@
             if(outline && selected && !selected.locked && !eraseMode) {
                 const l=selected, [w,h]=layerSize(l,c), unit=handleUnit();
                 context.save(); context.translate(l.x*c.width,l.y*c.height); context.rotate(l.angle*Math.PI/180);
-                context.strokeStyle='#667eea'; context.lineWidth=1.5*unit; context.strokeRect(-w/2,-h/2,w,h);
+                context.strokeStyle=maskPanActive()?'#098a69':'#667eea'; context.lineWidth=1.5*unit;if(maskPanActive())context.setLineDash([5*unit,4*unit]); context.strokeRect(-w/2,-h/2,w,h);context.setLineDash([]);
                 context.fillStyle='#fff'; context.lineWidth=1.5*unit;
-                for(const sx of [-1,1]) for(const sy of [-1,1]) { const x=sx*w/2,y=sy*h/2,r=4.5*unit; context.fillRect(x-r,y-r,2*r,2*r); context.strokeRect(x-r,y-r,2*r,2*r); }
+                if(!maskPanActive())for(const sx of [-1,1]) for(const sy of [-1,1]) { const x=sx*w/2,y=sy*h/2,r=4.5*unit; context.fillRect(x-r,y-r,2*r,2*r); context.strokeRect(x-r,y-r,2*r,2*r); }
                 context.restore();
             }
         }
@@ -10358,7 +10377,7 @@
             }
         }
         function loadBackgrounds() { if(mwActive()){void mwOpen();return;}mwUi();const portal=$('bfStudioPortal').value; const t=++libraryRequest; populate($('bfStudioBackgrounds'),$('bfStudioBgStatus'),bgNames.map((n,i)=>({src:`${root}${portal}-${n}`,label:`Fundo ${String(i+1).padStart(2,'0')}`})),true,t); }
-        function reset() { mwPosition=1;mwBgColor=mwConfig().colors[3];mwConflict=false;transformGestures.clear();eraseMode=false;textRecorded=null;canvas.style.cursor='grab';resetAiProgress();clearTimeout(studioPickerTimer);studioPickerActive=false;studioPickerUntil=0;studioUndo=[];studioRedo=[];aiAbort?.abort(); aiAbort=null; aiBusy=false; $('bfStudioRemoveBg').textContent='✦ Remover fundo com IA'; $('bfStudioAiSettings').hidden=true; $('bfStudioAiToken').value=''; bg=null; layers=[]; selected=null; drag=null; saving=false; pending=0; pastedCount=0; canvas.width=1200; canvas.height=675; sync(); }
+        function reset() { maskPanLayer=null;mwPosition=1;mwBgColor=mwConfig().colors[3];mwConflict=false;transformGestures.clear();eraseMode=false;textRecorded=null;canvas.style.cursor='grab';resetAiProgress();clearTimeout(studioPickerTimer);studioPickerActive=false;studioPickerUntil=0;studioUndo=[];studioRedo=[];aiAbort?.abort(); aiAbort=null; aiBusy=false; $('bfStudioRemoveBg').textContent='✦ Remover fundo com IA'; $('bfStudioAiSettings').hidden=true; $('bfStudioAiToken').value=''; bg=null; layers=[]; selected=null; drag=null; saving=false; pending=0; pastedCount=0; canvas.width=1200; canvas.height=675; sync(); }
         // V32: título do artigo para consulta, sem alterar a nomenclatura original.
         const articleTranslations = new Map();
         let articleTranslationRequest=0;
@@ -10658,7 +10677,7 @@
         window.addEventListener('bf:google-account-change',()=>{if(dialog.open&&!$('bfPngOrganizer')?.open){const identity=window.bfPngDrive?.identity()||'';if(identity!==bankLoadedIdentity&&!bankLoading){if(identity&&bankCategory==='legacy')setBankCategory('all');void refreshBank();}}});
         $('bfPngOrganizer').addEventListener('close',()=>{if(dialog.open&&window.bfPngDrive?.connected())void refreshBank(true);});
         window.addEventListener('bf:png-bank-updated',()=>{if(dialog.open&&bankDialog.open&&!$('bfPngOrganizer').open&&!bankLoading&&bankCategory!=='legacy')void refreshBank(true,true);});
-        function editTab(name){if(eraseMode)setErase(false);for(const key of ['Adjust','Position','Shadow']){const active=key===name;$('bfStudioTab'+key).setAttribute('aria-selected',String(active));$('bfStudioTab'+key+'Panel').hidden=!active;}}
+        function editTab(name){const wasPan=maskPanActive();if(name!=='Adjust')maskPanLayer=null;if(eraseMode)setErase(false);for(const key of ['Adjust','Position','Shadow']){const active=key===name;$('bfStudioTab'+key).setAttribute('aria-selected',String(active));$('bfStudioTab'+key+'Panel').hidden=!active;}if(wasPan&&!maskPanActive())draw();}
         $('bfStudioTabAdjust').onclick=()=>editTab('Adjust');$('bfStudioTabPosition').onclick=()=>editTab('Position');$('bfStudioTabShadow').onclick=()=>{
             editTab('Shadow');
             // V90: abrir a ferramenta ativa a sombra somente na camada atual.
@@ -10694,7 +10713,7 @@
             close();
         }
         $('bfStudioClose').onclick=saveOnExit; $('bfStudioCancel').onclick=close;
-        dialog.addEventListener('cancel',e=>{if(e.target!==dialog)return;e.preventDefault();if(!pickerProtected())saveOnExit();});
+        dialog.addEventListener('cancel',e=>{if(e.target!==dialog)return;e.preventDefault();if(maskPanActive()){if(!drag){maskPanLayer=null;draw();}return;}if(!pickerProtected())saveOnExit();});
         // O backdrop do dialog recebe eventos com o próprio dialog como alvo.
         // Verifica as coordenadas e exige que o clique tenha começado fora, evitando salvar ao arrastar.
         let backdropDown=false;
@@ -10710,7 +10729,7 @@
             const orderKey=!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='['||e.key===']');
             if(!dialog.open||$('bfStock')?.open||$('bfQualityMode')?.open||$('bfQuality')?.open||(!orderKey&&!['Escape','Delete','Backspace'].includes(e.key)))return;
             e.stopImmediatePropagation();
-            if(e.key==='Escape'){e.preventDefault();if(eraseMode){setErase(false);draw();return;}if(!pickerProtected())saveOnExit();return;}
+            if(e.key==='Escape'){e.preventDefault();if(maskPanActive()){if(!drag){maskPanLayer=null;draw();msg('Enquadramento concluído.');}return;}if(eraseMode){setErase(false);draw();return;}if(!pickerProtected())saveOnExit();return;}
             const target=e.target;
             if(target?.isContentEditable||target?.closest('textarea, [contenteditable="true"], input:not([type="range"]):not([type="file"]):not([type="button"])'))return;
             e.preventDefault();
@@ -10905,11 +10924,32 @@
         function hit(l,x,y){const [w,h]=layerSize(l),a=-l.angle*Math.PI/180,dx=x-l.x*canvas.width,dy=y-l.y*canvas.height; const u=(dx*Math.cos(a)-dy*Math.sin(a))*(l.flip?-1:1),v=dx*Math.sin(a)+dy*Math.cos(a); if(Math.abs(u)>w/2||Math.abs(v)>h/2)return false; const sx=Math.min(l.img.naturalWidth-1,Math.max(0,Math.floor((u/w+.5)*l.img.naturalWidth))),sy=Math.min(l.img.naturalHeight-1,Math.max(0,Math.floor((v/h+.5)*l.img.naturalHeight))); try{hitCtx.clearRect(0,0,1,1);hitCtx.drawImage(l.img,sx,sy,1,1,0,0,1,1);return hitCtx.getImageData(0,0,1,1).data[3]>12;}catch{return true;}}
         // Alças proporcionais: o canto oposto permanece fixo, inclusive em imagens giradas.
         function corners(l){const [w,h]=layerSize(l),a=l.angle*Math.PI/180,co=Math.cos(a),si=Math.sin(a),cx=l.x*canvas.width,cy=l.y*canvas.height;return [-1,1].flatMap(sx=>[-1,1].map(sy=>({sx,sy,x:cx+sx*w/2*co-sy*h/2*si,y:cy+sx*w/2*si+sy*h/2*co})));}
-        function handleAt(x,y){if(!selected||locked())return null;const radius=10*handleUnit();return corners(selected).find(h=>Math.hypot(h.x-x,h.y-y)<=radius)||null;}
+        function handleAt(x,y){if(!selected||locked()||maskPanActive())return null;const radius=10*handleUnit();return corners(selected).find(h=>Math.hypot(h.x-x,h.y-y)<=radius)||null;}
         function resizeCursor(h){const degrees=(Math.atan2(h.sy,h.sx)*180/Math.PI+selected.angle+360)%180;return ['ew-resize','nwse-resize','ns-resize','nesw-resize'][Math.round(degrees/45)%4];}
+        canvas.addEventListener('wheel',e=>{
+            if(!dialog.open||!maskPanActive()||drag||transformBlocked()||aiBusy||e.ctrlKey||e.metaKey||!e.deltaY)return;
+            const [x,y]=point(e);if(!hitBounds(selected,x,y))return;
+            e.preventDefault();
+            const old=selected.maskZoom??100,delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1);
+            const raw=old*Math.exp(-Math.max(-240,Math.min(240,delta))*.0014);
+            changeMaskZoom(delta<0?Math.max(old+1,raw):Math.min(old-1,raw),'wheel');
+        },{passive:false});
+        canvas.addEventListener('dblclick',e=>{
+            if(!dialog.open||drag||transformBlocked()||aiBusy||eraseMode||e.button!==0)return;
+            const [x,y]=point(e),l=maskPanActive()&&hitBounds(selected,x,y)?selected:layerAt(x,y);
+            if(!maskEligible(l)||!l.maskImage||l.locked)return;
+            e.preventDefault();selected=l;editTab('Adjust');maskPanLayer=l;maskWheelGesture=null;setErase(false);sync();msg('Arraste a foto e use o scroll para o zoom. Esc para concluir.');
+        });
         canvas.addEventListener('pointerdown',e=>{
+            maskWheelGesture=null;
             if(e.button!==0||drag||transformBlocked())return;const [x,y]=point(e);
             if(eraseMode){if(aiBusy||!selected||locked()||selected.textLayer||selected.mwKey)return;const l=selected,[w,h]=layerSize(l),p=eraseLocal(l,x,y);if(p[0]<0||p[1]<0||p[0]>l.img.naturalWidth||p[1]>l.img.naturalHeight)return;const before=studioState(),raster=studioRaster(l.img.naturalWidth,l.img.naturalHeight);raster.getContext('2d').drawImage(l.img,0,0);l.img=raster;drag={kind:'erase',l,id:e.pointerId,before,changed:false,last:null};eraseStroke(drag,x,y);canvas.setPointerCapture(e.pointerId);draw();e.preventDefault();return;}
+            if(maskPanActive()&&hitBounds(selected,x,y)){
+                const l=selected,[w,h]=layerSize(l),iw=l.maskImage.naturalWidth,ih=l.maskImage.naturalHeight,fit=Math.max(w/iw,h/ih)*(l.maskZoom??100)/100;
+                drag={kind:'mask',l,id:e.pointerId,x,y,startX:l.maskX??0,startY:l.maskY??0,roomX:Math.max(0,(iw*fit-w)/2),roomY:Math.max(0,(ih*fit-h)/2),before:studioState(),changed:false};
+                canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';draw();e.preventDefault();return;
+            }
+            if(maskPanActive())maskPanLayer=null;
             const h=handleAt(x,y);
             if(h){const l=selected,op=corners(l).find(k=>k.sx===-h.sx&&k.sy===-h.sy),vx=h.x-op.x,vy=h.y-op.y;drag={kind:'resize',l,id:e.pointerId,op,vx,vy,scale:l.scale,px:x-h.x,py:y-h.y};canvas.style.cursor=resizeCursor(h);}
             else {const l=layerAt(x,y);if(!l){selected=null;sync();return;}selected=l;if(l.textLayer)editTab('Adjust');drag={kind:'move',l,id:e.pointerId,dx:x/canvas.width-l.x,dy:y/canvas.height-l.y};canvas.style.cursor='grabbing';}
@@ -10917,9 +10957,15 @@
         });
         canvas.addEventListener('pointermove',e=>{
             const [x,y]=point(e);
-            if(!drag){if(eraseMode){canvas.style.cursor='crosshair';return;}const h=handleAt(x,y);canvas.style.cursor=h?resizeCursor(h):'grab';return;}
+            if(!drag){if(eraseMode){canvas.style.cursor='crosshair';return;}if(maskPanActive()&&hitBounds(selected,x,y)){canvas.style.cursor='move';return;}const h=handleAt(x,y);canvas.style.cursor=h?resizeCursor(h):'grab';return;}
             if(drag.id!==e.pointerId)return;
             if(drag.kind==='erase'){eraseStroke(drag,x,y);draw();return;}
+            if(drag.kind==='mask'){
+                const d=drag,l=d.l,a=-l.angle*Math.PI/180,dx=x-d.x,dy=y-d.y;
+                const u=(dx*Math.cos(a)-dy*Math.sin(a))*(l.flip?-1:1),v=dx*Math.sin(a)+dy*Math.cos(a),clamp=n=>Math.max(-100,Math.min(100,n));
+                const nx=d.roomX>0.01?clamp(d.startX+u/d.roomX*100):d.startX,ny=d.roomY>0.01?clamp(d.startY+v/d.roomY*100):d.startY;
+                if(nx!==(l.maskX??0)||ny!==(l.maskY??0)){l.maskX=nx;l.maskY=ny;d.changed=nx!==d.startX||ny!==d.startY;draw();}return;
+            }
             drag.changed=true;
             if(drag.kind==='resize'){
                 const {l,op,vx,vy,scale,px,py}=drag,ratio=((x-px-op.x)*vx+(y-py-op.y)*vy)/(vx*vx+vy*vy);
@@ -12834,6 +12880,9 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     'use strict';
     // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
+        {id:'v121-mask-scroll',version:'V121',scope:'bfCoverStudio',target:'bfMaskPan',title:'Enquadre com o mouse',copy:'Dê duplo clique na forma com foto, arraste para posicionar e use o scroll para ampliar ou reduzir. Esc conclui o ajuste sem mover a camada.'},
+        {id:'v120-mask-pan',version:'V120',scope:'bfCoverStudio',target:'bfMaskPan',title:'Arraste a foto dentro da forma',copy:'Use Reposicionar foto para enquadrar com o mouse na própria capa. Clique em Concluir ou pressione Esc para voltar a mover a camada.'},
+        {id:'v119-studio-panel',version:'V119',scope:'bfCoverStudio',target:'bfStudioControls',title:'Ajustes mais compactos',copy:'Máscaras, controles de preenchimento e demais ajustes agora cabem na lateral, sem rolagem horizontal.'},
         {id:'v118-masks',version:'V118',scope:'bfCoverStudio',target:'bfMaskTools',title:'Fotos dentro dos elementos',copy:'Selecione uma forma e anexe uma foto ou busque na Magnific. Ajuste o enquadramento sem alterar o vetor; remova a máscara para voltar à cor original.'},
         {id:'v118-fill',version:'V118',scope:'bfCoverStudio',target:'bfMwOpacityWrap',title:'Preenchimento da camada',copy:'Controle a transparência de qualquer camada de 0 a 100%, independentemente da intensidade da sombra.'},
         {id:'v116-daily-dashboard',version:'V116',scope:'bfDailyDashboard',target:'bfDailyDashboard',title:'Produção diária por portal',copy:'Os envios completos ao Drive são contados por código IMG, sem duplicar reenvios. O painel é local e aparece apenas na página inicial.'},
@@ -13202,6 +13251,48 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
 #bfDailyNote{border-top:1px solid #e1e3e9;padding-top:7px}
 @media(min-width:1081px){.page-layout:has(#welcomeHero:not([style*="display: none"])) .side-tools-column:has(#bfArticleActions[hidden]):not(:has(#floatingSubpanel.visible)):not(:has(#floatingToolbar.visible)){display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;justify-content:end;gap:12px;max-height:none} .side-tools-column #bfDailyDashboard{grid-column:1/-1;justify-self:center}}
 @media(max-width:1080px){#bfDailyDashboard{width:min(340px,100%);flex-shrink:0}.page-layout:has(#welcomeHero:not([style*="display: none"])) .side-tools-column:has(#bfArticleActions[hidden]){flex-wrap:wrap}}
+</style>
+
+<style id="bfStudioV119Layout">
+/* V119 — painéis dimensionados pelo espaço disponível, não pelo texto da camada. */
+#bfCoverStudio .bfc-edit-panel{min-width:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;padding:10px}
+#bfCoverStudio .bfc-edit-panel .bfc-controls,
+#bfCoverStudio .bfc-edit-panel .bfc-edit-tab,
+#bfCoverStudio #bfMaskTools,#bfCoverStudio #bfMaskAdjust,
+#bfCoverStudio .bfc-edit-panel .bfc-shadow{grid-template-columns:minmax(0,1fr);min-width:0;width:100%;max-width:100%}
+#bfCoverStudio .bfc-edit-panel *,#bfCoverStudio .bfc-edit-panel *::before,#bfCoverStudio .bfc-edit-panel *::after{box-sizing:border-box}
+#bfCoverStudio .bfc-edit-panel :is(button,label,section,textarea,select,.bfc-edit-tabs,.bfc-actions,.bfc-ai-progress,.bf-mask-file,.bf-mask-heading,.mw99-palette,#bfMwLayerTools,#bfStudioTextControls){min-width:0;max-width:100%}
+#bfCoverStudio .bfc-edit-panel .bfc-btn{white-space:normal;overflow-wrap:anywhere;line-height:1.25;min-height:29px;padding:5px 6px}
+#bfCoverStudio .bfc-edit-panel .bfc-controls label:not(.bfc-shadow-toggle):not(.bfc-shadow-color){grid-template-columns:minmax(0,1fr) auto;gap:1px 5px;margin:0}
+#bfCoverStudio .bfc-edit-panel input[type=range]{display:block;width:100%;min-width:0;max-width:100%;margin:0;padding:0;height:17px;grid-column:1/-1}
+#bfCoverStudio .bfc-edit-panel input[type=range]:focus-visible{outline:2px solid #9da4b5;outline-offset:1px}
+#bfCoverStudio #bfMaskTools{background:#f5f6fa;border:1px solid #e1e3e9;border-radius:8px;padding:7px;gap:5px;margin:2px 0 3px}
+#bfCoverStudio #bfMaskTools .bf-mask-heading strong{font-size:11px;line-height:1.3;min-width:0}
+#bfCoverStudio .bf-mask-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;min-width:0}
+#bfCoverStudio #bfMaskTools .bf-mask-actions button{width:100%;min-width:0;white-space:normal;font-size:10px;padding:5px 3px;min-height:30px}
+#bfCoverStudio .bf-mask-file{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;min-width:0}
+#bfCoverStudio .bf-mask-file span{display:block;min-width:0;max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:10px}
+#bfCoverStudio #bfMaskReset,#bfCoverStudio #bfMaskRemove{width:24px;min-width:24px;max-width:24px;min-height:24px;height:24px;padding:0;display:grid;place-items:center;font-size:13px}
+#bfCoverStudio #bfMaskAdjust{gap:3px}
+#bfCoverStudio .bfc-edit-panel .bfc-actions button{display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:wrap;font-size:10px;padding:5px 2px}
+#bfCoverStudio .bfc-edit-panel .bfc-actions svg{flex:none;width:15px;height:15px}
+#bfCoverStudio .bfc-edit-panel .bfc-edit-tabs button{min-width:0;white-space:normal;padding:6px 1px;font-size:10px}
+#bfCoverStudio .bfc-edit-panel .bfc-ai-progress-head{min-width:0;flex-wrap:wrap}
+#bfCoverStudio .bfc-edit-panel .bfc-text-format{flex-wrap:wrap;min-width:0}
+#bfCoverStudio .bfc-edit-panel .bf-position-controls{min-width:0;max-width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:1050px){#bfCoverStudio .bfc-layout{grid-template-columns:minmax(205px,clamp(215px,20vw,295px)) minmax(0,1fr) minmax(230px,clamp(245px,18vw,285px))}}
+</style>
+<style id="bfStudioV120MaskPan">
+#bfCoverStudio #bfMaskPan{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0;font-size:11px;min-height:31px}
+#bfCoverStudio #bfMaskPan svg{flex:none}
+#bfCoverStudio #bfMaskPan[aria-pressed=true]{background:#e5f5ee;border-color:#098a69;color:#09674e}
+#bfCoverStudio #bfMaskPanHint{font-size:10px;line-height:1.35;margin:1px 0 2px;color:#646c83;overflow-wrap:anywhere}
+</style>
+<style id="bfStudioV121MaskZoom">
+#bfCoverStudio .bf-mask-zoom-row{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;font-size:11px;font-weight:600}
+#bfCoverStudio .bf-mask-zoom-actions{display:flex;align-items:center;gap:3px;min-width:0;flex:none}
+#bfCoverStudio .bf-mask-zoom-actions button{width:26px;min-width:26px;min-height:25px;padding:0;font-size:15px;line-height:1}
+#bfCoverStudio #bfMaskZoomValue{min-width:36px;text-align:center;font-variant-numeric:tabular-nums;font-size:11px}
 </style>
 </body>
 </html>
