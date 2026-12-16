@@ -2324,8 +2324,44 @@
 #bfCoverStudio #bfMaskAdjust input[type=range],#bfCoverStudio #bfMwOpacity{grid-column:1/-1;margin:0}
 #bfCoverStudio #bfMaskUpload{display:none!important}
 </style>
+
+<style id="bf-entry-style">
+body.bf-entry-locked{overflow:hidden!important}
+body.bf-entry-locked > :not(#bfEntryGate):not(script):not(style){opacity:0!important;pointer-events:none!important}
+#bfEntryGate{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:24px;background:linear-gradient(135deg,#191e31bd,#191e3190),url('./src/fundo.png') center/cover no-repeat,#191e31;color:#191e31;font-family:'Funnel Display',sans-serif;overflow:auto;z-index:2147483647}
+#bfEntryGate[open]{display:grid;place-items:center}
+#bfEntryGate::backdrop{background:#191e31}
+#bfEntryGate .bf-entry-card{width:min(100%,440px);background:white;border-radius:24px;padding:42px 36px 30px;text-align:center;box-shadow:0 25px 80px #0004}
+#bfEntryGate .bf-entry-logo{width:min(220px,80%);height:auto;display:block;margin:0 auto 30px}
+#bfEntryGate .bf-entry-tag{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#535d78;margin-bottom:12px}
+#bfEntryGate .bf-entry-tag::before{content:'';width:8px;height:8px;border-radius:50%;background:#e4e51b}
+#bfEntryGate h1{font-size:29px;line-height:1.15;font-weight:800;letter-spacing:-.7px;margin:0 0 12px}
+#bfEntryGate .bf-entry-desc{font-size:15px;line-height:1.55;color:#535d78;margin:0 0 28px}
+#bfEntryLogin{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;padding:14px 16px;min-height:50px;border:1px solid #dfe1e7;background:#fff;border-radius:12px;color:#191e31;font:700 15px 'Funnel Display',sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
+#bfEntryLogin:hover:not(:disabled){background:#f7f7e0;border-color:#c9ca18}
+#bfEntryLogin:focus-visible{outline:3px solid #a3a414;outline-offset:3px}
+#bfEntryLogin:disabled{opacity:.6;cursor:wait}
+#bfEntryStatus{min-height:20px;margin:14px 0 8px;font-size:12px;line-height:1.45;color:#535d78;overflow-wrap:anywhere}
+#bfEntryGate .bf-entry-footer{border-top:1px solid #e1e3e9;padding-top:18px;margin-top:14px;color:#6b7280;font-size:11.5px;line-height:1.55}
+@media(max-width:480px){#bfEntryGate{padding:16px}#bfEntryGate .bf-entry-card{padding:30px 24px 24px}#bfEntryGate h1{font-size:25px}}
+</style>
 </head>
-<body>
+<body class="bf-entry-locked">
+<dialog id="bfEntryGate" open closedby="none" aria-labelledby="bfEntryHeading" aria-describedby="bfEntryDescription">
+ <div class="bf-entry-card">
+  <img class="bf-entry-logo" src="./src/logo_beframe.png" alt="BeFrame" onerror="this.hidden=true">
+  <div class="bf-entry-tag">Seu espaço de criação</div>
+  <h1 id="bfEntryHeading">Bem-vindo ao BeFrame</h1>
+  <p class="bf-entry-desc" id="bfEntryDescription">Entre com sua conta Google para acessar o BeFrame e suas ferramentas de trabalho.</p>
+  <button type="button" id="bfEntryLogin" disabled><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.36Z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.89 6.62-2.41l-3.24-2.51c-.9.6-2.04.96-3.38.96-2.61 0-4.82-1.76-5.61-4.13H3.04v2.59A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.39 13.91a6 6 0 0 1 0-3.82V7.5H3.04a10 10 0 0 0 0 9l3.35-2.59Z"/><path fill="#EA4335" d="M12 5.96c1.47 0 2.79.5 3.83 1.49l2.87-2.87A9.58 9.58 0 0 0 12 2a10 10 0 0 0-8.96 5.5l3.35 2.59C7.18 7.72 9.39 5.96 12 5.96Z"/></svg><span id="bfEntryLoginLabel">Entrar com Google</span></button>
+  <p id="bfEntryStatus" role="status" aria-live="polite">Carregando autenticação Google…</p>
+  <div class="bf-entry-footer">Use a mesma conta que utiliza no Google Drive e no Google Docs.<br>BeFrame by Beside Media</div>
+ </div>
+</dialog>
+<script>
+(()=>{const gate=document.getElementById('bfEntryGate');gate.close();gate.showModal();gate.addEventListener('cancel',e=>e.preventDefault());gate.addEventListener('keydown',e=>e.stopPropagation());})();
+</script>
+
 
 <div id="bfSpotify129Home"><button type="button" id="bfSpotify129Launch" title="Abrir painel Spotify" aria-label="Abrir painel Spotify" aria-expanded="false" aria-controls="bfSpotify129Panel"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="#1ED760"/><path d="M5.5 9Q12 6 18.8 10M6.7 13Q12 10.6 17.6 14M8 16.5Q12 14.7 16 17" fill="none" stroke="#121212" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
 <aside id="bfSpotify129Panel" aria-label="Painel Spotify" hidden>
@@ -11706,6 +11742,42 @@ window.bfPdfDriveDownload=async (ref,knownMeta=null)=>{
 // Conta Google central: compartilha exclusivamente a sessão já usada por Drive e Docs.
 const accountDialog=$('bfGoogleAccountDialog');
 let accountLoading=false, accountStatus='';
+// Entrada obrigatória: usa a sessão OAuth existente, sem guardar tokens no navegador.
+const entryGate=$('bfEntryGate'),entryButton=$('bfEntryLogin');
+let entryEverConnected=false;
+function syncEntryGate(){
+ const locked=document.body.classList.contains('bf-entry-locked');
+ const connected=valid()&&!!account&&(!authBusy||!locked);
+ if(connected){
+  entryEverConnected=true;
+  document.body.classList.remove('bf-entry-locked');
+  if(entryGate.open)entryGate.close();
+  return;
+ }
+ document.body.classList.add('bf-entry-locked');
+ if(!entryGate.open)entryGate.showModal();
+ $('bfEntryHeading').textContent=entryEverConnected?'Reconecte sua conta':'Bem-vindo ao BeFrame';
+ $('bfEntryDescription').textContent=entryEverConnected?'Sua sessão Google foi encerrada ou expirou. Entre novamente para continuar.':'Entre com sua conta Google para acessar o BeFrame e suas ferramentas de trabalho.';
+ entryButton.disabled=busy||authBusy||accountLoading;
+ $('bfEntryLoginLabel').textContent=authBusy?'Conectando…':accountLoading?'Carregando…':'Entrar com Google';
+ $('bfEntryStatus').textContent=busy?'Aguarde a conclusão da operação em andamento.':accountStatus;
+}
+// Caso outro modal seja aberto enquanto a entrada está bloqueada, mantenha o login na frente.
+new MutationObserver(records=>{
+ if(!document.body.classList.contains('bf-entry-locked'))return;
+ if(records.some(r=>r.target!==entryGate&&r.target.open&&r.target instanceof HTMLDialogElement)){
+  if(entryGate.open)entryGate.close();entryGate.showModal();
+ }
+}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+function prepareEntryLogin(){
+ accountLoading=true;setAccountStatus('Carregando autenticação Google…');
+ loadGIS().then(()=>{accountLoading=false;setAccountStatus('');}).catch(e=>{accountLoading=false;setAccountStatus(e.message+' Tente novamente.');});
+}
+entryButton.onclick=()=>{
+ if(busy||authBusy||accountLoading)return;
+ if(!window.google?.accounts?.oauth2){prepareEntryLogin();return;}
+ $('bfGoogleAccountLogin').click();
+};
 function syncGoogleAccount(){
  const connected=valid(), blocked=busy||authBusy;
  const button=$('bfGoogleAccountButton');
@@ -11719,6 +11791,7 @@ function syncGoogleAccount(){
  $('bfGoogleAccountLogout').disabled=blocked;
  $('bfGoogleAccountClose').disabled=authBusy;
  $('bfGoogleAccountStatus').textContent=busy?'Aguarde a conclusão do envio para trocar ou desconectar a conta.':accountStatus;
+ syncEntryGate();
  renderLastExport();
  renderDailyDashboard();
  window.dispatchEvent(new Event('bf:google-account-change'));
@@ -11748,17 +11821,19 @@ $('bfGoogleAccountLogin').onclick=()=>{
     if(r.error||!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))throw Error(r.error_description||r.error||'Permissão não concedida.');
     token=r.access_token;expires=Date.now()+Math.max(0,Number(r.expires_in||3600)-60)*1000;authClient=id;
     const data=await googleCall(API+'/about?fields=user(displayName,emailAddress)');account=data.user?.emailAddress||data.user?.displayName||'';
+    if(!account)throw Error('Não foi possível identificar a conta Google.');
     authBusy=false;accountStatus='Conta conectada. Você já pode usar o Google Drive e o Google Docs.';controls();
    }catch(e){fail(e);}
   },error_callback:fail});
   client.requestAccessToken({prompt:'select_account'});
  }catch(e){fail(e);}
 };
-$('bfGoogleAccountLogout').onclick=()=>{if(busy||authBusy)return;accountStatus='Conta desconectada do BeFrame.';disconnect();};
+$('bfGoogleAccountLogout').onclick=()=>{if(busy||authBusy)return;closeGoogleAccount();accountStatus='Conta desconectada do BeFrame.';disconnect();};
 // Atualiza o indicador também quando a sessão expira ou a API invalida o token.
 setInterval(syncGoogleAccount,10000);
 window.addEventListener('focus',syncGoogleAccount);
 syncGoogleAccount();
+prepareEntryLogin();
 // V69: índice distribuído em propriedades públicas dos próprios PNGs no Drive.
 // Evita sobrescrever um JSON único quando vários designers trabalham ao mesmo tempo.
 const BANK_ROOT='1n-HAazUZnxTrFWIcMHTI20KTzhwBqAjZ';
