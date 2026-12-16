@@ -2338,17 +2338,59 @@ html.bf-corporate-locked #bfCorporateGate{display:flex;visibility:visible!import
 #bfCorporateGate button:disabled{opacity:.55;cursor:wait}#bfCorporateGate button[hidden]{display:none!important}#bfCorporateGate #bfCorporateReset{background:white;border-color:#dfe2eb;font-size:13px}
 #bfCorporateGateStatus{min-height:20px;overflow-wrap:anywhere}#bfCorporateGate .bf-login-domain{font-size:12px;color:#61697d}#bfGoogleAccountAvatar{width:38px;height:38px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px}#bfGoogleAccountAvatar[hidden]{display:none}
 #bfGoogleAccountButton span:first-of-type{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* V132 — entrada editorial, identidade Beframe */
+#bfCorporateGate{background:#191e31;color:#fff;padding:clamp(18px,4vw,64px);overflow:auto;isolation:isolate;align-items:safe center;justify-content:center}
+#bfCorporateGate::backdrop{background:#191e31}
+#bfCorporateGate::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 14% 15%,#343c58 0,transparent 57%),radial-gradient(ellipse at 100% 95%,#2e3449 0,transparent 50%);opacity:.85}
+#bfCorporateGate .bf-login-shell{width:min(1160px,100%);min-height:min(660px,calc(100dvh - 100px));display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,.85fr);border:1px solid #ffffff24;border-radius:28px;overflow:hidden;box-shadow:0 32px 100px #080b1766;background:#232a40;box-sizing:border-box}
+#bfCorporateGate .bf-login-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:30px;padding:clamp(30px,4vw,62px);background:linear-gradient(140deg,#252d45,#171c30 72%);min-width:0}
+#bfCorporateGate .bf-login-hero:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.24;background-image:linear-gradient(#ffffff16 1px,transparent 1px),linear-gradient(90deg,#ffffff16 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(140deg,#000,transparent 85%);pointer-events:none}
+#bfCorporateGate .bf-login-kicker{display:flex;align-items:center;gap:9px;font-size:11px;letter-spacing:.19em;font-weight:700;color:#e4e51b;text-transform:uppercase}
+#bfCorporateGate .bf-login-kicker:before{content:"";display:block;width:24px;height:3px;background:#e4e51b;border-radius:3px}
+#bfCorporateGate .bf-login-headline{font-size:clamp(36px,5.1vw,76px);line-height:.98;font-weight:800;letter-spacing:-.055em;color:#fff;max-width:540px;margin:22px 0 17px;text-wrap:balance}
+#bfCorporateGate .bf-login-headline em{font-style:normal;color:#e4e51b}
+#bfCorporateGate .bf-login-hero p{font-size:clamp(14px,1.3vw,17px);line-height:1.6;color:#b8c0d4;max-width:350px}
+#bfCorporateGate .bf-login-art{width:100%;height:auto;max-height:280px;display:block;overflow:visible;filter:drop-shadow(0 14px 20px #080b1744)}
+#bfCorporateGate .bf-login-footnote{display:flex;gap:12px;justify-content:space-between;align-items:center;color:#9ca6c0;font-size:10px;letter-spacing:.11em;text-transform:uppercase;font-weight:600}
+#bfCorporateGate .bf-login-card{width:100%;max-width:none;height:100%;border:0;border-radius:0;background:#f9fafc;box-shadow:none;padding:clamp(32px,4vw,55px);text-align:left;align-items:stretch;justify-content:center;gap:17px;min-width:0}
+#bfCorporateGate .bf-login-card img{width:195px;max-width:90%;height:auto;margin:0 0 26px;align-self:flex-start}
+#bfCorporateGate .bf-login-card .bf-login-eyebrow{font-size:10px;letter-spacing:.15em;font-weight:800;color:#707990;text-transform:uppercase}
+#bfCorporateGate h1{font-size:clamp(25px,2.5vw,35px);letter-spacing:-.045em;line-height:1.12;text-wrap:balance}
+#bfCorporateGate .bf-login-card p{font-size:14px;line-height:1.6;color:#61697d}
+#bfCorporateGate #bfCorporateLogin{min-height:53px;margin-top:8px;box-shadow:0 4px 0 #191e31;transition:background .15s,transform .15s,box-shadow .15s}
+#bfCorporateGate #bfCorporateLogin:not(:disabled):hover{background:#f2f33d;transform:translateY(-2px);box-shadow:0 6px 0 #191e31}
+#bfCorporateGate #bfCorporateLogin:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 #191e31}
+#bfCorporateGate #bfCorporateGateStatus{min-height:20px;font-size:12px;margin-top:2px}
+#bfCorporateGate .bf-login-domain{border-top:1px solid #dce0e9;padding-top:16px;display:flex;align-items:center;gap:8px;font-size:11px;line-height:1.45;color:#61697d;overflow-wrap:anywhere}
+#bfCorporateGate .bf-login-domain svg{flex:none}
+@media(max-width:760px){#bfCorporateGate{padding:16px}#bfCorporateGate .bf-login-shell{grid-template-columns:minmax(0,1fr);min-height:0;max-width:475px;border-radius:20px}#bfCorporateGate .bf-login-hero{padding:26px;gap:12px}#bfCorporateGate .bf-login-headline{font-size:38px;margin:12px 0 0}#bfCorporateGate .bf-login-hero p,#bfCorporateGate .bf-login-art,#bfCorporateGate .bf-login-footnote{display:none}#bfCorporateGate .bf-login-card{padding:28px;gap:13px}#bfCorporateGate .bf-login-card img{width:160px;margin-bottom:9px}}
+@media(min-width:761px) and (max-height:650px){#bfCorporateGate{padding:16px}#bfCorporateGate .bf-login-shell{min-height:0}#bfCorporateGate .bf-login-hero{padding:28px;gap:15px}#bfCorporateGate .bf-login-headline{font-size:45px}#bfCorporateGate .bf-login-art{max-height:180px}#bfCorporateGate .bf-login-card{padding:28px;gap:12px}#bfCorporateGate .bf-login-card img{margin-bottom:12px}}
 </style></head>
 <body>
 <dialog id="bfCorporateGate" aria-labelledby="bfCorporateGateTitle" aria-modal="true">
- <div class="bf-login-card">
+ <div class="bf-login-shell">
+  <section class="bf-login-hero" aria-label="Seu espaço de criação">
+   <div><div class="bf-login-kicker">Ambiente criativo · Beside Media</div><div class="bf-login-headline">Boas ideias<br>ganham <em>forma.</em></div><p>Um espaço para criar, organizar e entregar. Do primeiro esboço à última imagem.</p></div>
+   <svg class="bf-login-art" viewBox="0 0 520 250" fill="none" aria-hidden="true">
+    <defs><linearGradient id="bf132ArtGrad" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#353e5c"/><stop offset="1" stop-color="#1d2338"/></linearGradient></defs>
+    <circle cx="412" cy="101" r="88" stroke="#e4e51b" stroke-opacity=".28" stroke-dasharray="4 7"/><circle cx="412" cy="101" r="68" stroke="#e4e51b" stroke-opacity=".14"/>
+    <g transform="translate(35 22) rotate(-8 155 92)"><rect x="0" y="0" width="310" height="184" rx="14" fill="url(#bf132ArtGrad)" stroke="#69758f"/><rect x="17" y="17" width="276" height="150" rx="5" fill="#101629" stroke="#ffffff26"/><path d="M17 126Q80 55 146 106T293 85V167H17Z" fill="#687590"/><circle cx="219" cy="56" r="25" fill="#e4e51b"/><path d="M17 152Q88 85 152 132T293 112V167H17Z" fill="#e4e51b"/><rect x="33" y="34" width="70" height="6" rx="3" fill="#dce1ec"/><rect x="33" y="46" width="45" height="4" rx="2" fill="#7e8aa4"/></g>
+    <g transform="translate(224 46) rotate(9 128 84)"><rect x="0" y="0" width="270" height="168" rx="12" fill="#f4f5f8"/><path d="M12 12H258V156H12Z" fill="#e4e51b"/><path d="M12 12H145Q183 12 183 50V156H12Z" fill="#191e31"/><circle cx="195" cy="103" r="53" stroke="#191e31" stroke-width="12"/><rect x="31" y="32" width="90" height="8" rx="4" fill="#e4e51b"/><rect x="31" y="48" width="60" height="5" rx="2.5" fill="#f4f5f8"/><path d="M31 118L76 75L120 118Z" fill="#9da8c5"/><rect x="-1" y="-1" width="272" height="170" rx="12" stroke="#ffffff" stroke-opacity=".6"/></g>
+    <rect x="210" y="80" width="6" height="6" fill="#e4e51b"/><rect x="486" y="204" width="7" height="7" fill="#e4e51b"/><path d="M395 17H413M404 8V26M19 220H37M28 211V229" stroke="#e4e51b" stroke-width="2" stroke-linecap="round"/>
+   </svg>
+   <div class="bf-login-footnote"><span>Design · Produção · Organização</span><span>Beframe / 2026</span></div>
+  </section>
+  <div class="bf-login-card">
   <img src="./src/logo_beframe.png" alt="Beframe by Beside Media">
-  <h1 id="bfCorporateGateTitle">Bem-vindo ao Beframe</h1>
+  <div class="bf-login-eyebrow">Acesso à plataforma</div>
+  <h1 id="bfCorporateGateTitle">Bem-vindo de volta.</h1>
   <p>Entre com sua conta corporativa para acessar seu ambiente de produção.</p>
   <button type="button" id="bfCorporateLogin" disabled><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.36Z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.89 6.62-2.41l-3.24-2.51c-.9.6-2.04.96-3.38.96-2.6 0-4.8-1.76-5.6-4.12H3.06v2.59A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 13.92a6 6 0 0 1 0-3.84V7.49H3.06a10 10 0 0 0 0 9.02Z"/><path fill="#EA4335" d="M12 5.96c1.47 0 2.79.51 3.83 1.51l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.94 5.49l3.34 2.59C7.2 7.72 9.4 5.96 12 5.96Z"/></svg> Entrar com Google</button>
   <p id="bfCorporateGateStatus" role="status" aria-live="polite">Carregando autenticação…</p>
   <button type="button" id="bfCorporateReset" hidden>Sair e usar outra conta</button>
-  <div class="bf-login-domain">🔒 Acesso exclusivo a @stonkstutors.com</div>
+  <div class="bf-login-domain"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Acesso exclusivo a <strong>@stonkstutors.com</strong></span></div>
+  </div>
  </div>
 </dialog>
 
@@ -2356,7 +2398,8 @@ html.bf-corporate-locked #bfCorporateGate{display:flex;visibility:visible!import
 <aside id="bfSpotify129Panel" aria-label="Painel Spotify" hidden>
  <header id="bfSpotify129Head"><div class="bfs129-brand"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="#1ED760"/><path d="M5.5 9Q12 6 18.8 10M6.7 13Q12 10.6 17.6 14M8 16.5Q12 14.7 16 17" fill="none" stroke="#121212" stroke-width="1.7" stroke-linecap="round"/></svg> <strong>Spotify</strong></div><div class="bfs129-controls"><button type="button" id="bfSpotify130Expand" hidden title="Abrir painel completo" aria-label="Abrir painel completo">⤢</button><a id="bfSpotify129External" href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer" title="Abrir Spotify em outra janela" aria-label="Abrir Spotify em outra janela">↗</a><button type="button" id="bfSpotify129Min" title="Minimizar sem fechar o player" aria-label="Minimizar">−</button><button type="button" id="bfSpotify129Close" title="Fechar e parar o player" aria-label="Fechar e parar">×</button></div></header>
  <div class="bfs129-body">
-  <div class="bfs129-hint">Seu som, seu ritmo. Cole um link do Spotify para ouvir aqui.</div>
+  <form id="bfSpotify132SearchForm" role="search"><label for="bfSpotify132Search">Buscar no Spotify</label><div class="bfs129-entry"><input id="bfSpotify132Search" type="search" maxlength="200" placeholder="Música, artista, álbum ou playlist" autocomplete="off" required><button type="submit" title="Pesquisar no Spotify em uma janela separada"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg> Buscar ↗</button></div><div class="bfs132-search-note">Abre os resultados no Spotify. Para ouvir neste painel, copie o link da faixa ou playlist.</div><a id="bfSpotify132SearchFallback" hidden target="_blank" rel="noopener noreferrer">Abrir resultados em outra aba ↗</a></form>
+  <div class="bfs129-hint">Ou cole um link para ouvir aqui.</div>
   <form id="bfSpotify129Form"><label for="bfSpotify129Url">Link de música, álbum, playlist ou podcast</label><div class="bfs129-entry"><input id="bfSpotify129Url" type="text" placeholder="https://open.spotify.com/…" autocomplete="off" spellcheck="false" required><button type="submit">Abrir</button></div></form>
   <div id="bfSpotify129Status" role="status" aria-live="polite"></div>
   <div id="bfSpotify129Player" hidden></div>
@@ -2735,7 +2778,7 @@ html.bf-corporate-locked #bfCorporateGate{display:flex;visibility:visible!import
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V131
+            Beframe by Beside Media © 2026 · V132
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -13057,6 +13100,7 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     'use strict';
     // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
+        {id:'v132-spotify-search',version:'V132',scope:'bfSpotify129Panel',target:'bfSpotify132SearchForm',title:'Busque músicas no Spotify',copy:'Pesquise por música, artista ou playlist. Os resultados abrem no Spotify; copie o link escolhido para ouvir no player do Beframe.'},
         {id:'v131-corporate-login',version:'V131',scope:'bfGoogleAccountDialog',target:'bfGoogleAccountLogout',title:'Acesso corporativo',copy:'O login Google agora é obrigatório na entrada. Use sua conta @stonkstutors.com. Para trocar de conta, saia do Beframe.'},
         {id:"v130-spotify-hover",version:"V130",scope:"bfSpotify129Home",target:"bfSpotify129Launch",title:"Spotify ao passar o mouse",copy:"Com um player carregado e minimizado, passe o mouse sobre o ícone para acessar os controles do Spotify sem abrir o painel completo."},
         {id:"v129-spotify",version:"V129",scope:"bfSpotify129Home",target:"bfSpotify129Launch",title:"Seu Spotify no Beframe",copy:"Abra o painel flutuante, cole um link do Spotify e salve favoritos neste navegador. Minimize sem fechar o player."},
@@ -13597,6 +13641,7 @@ html:has(#bfCoverStudio[open]),body:has(#bfCoverStudio[open]){overflow:hidden;ov
 #bfSpotify129Panel.bfs130-quick #bfSpotify129Player iframe{border-radius:8px}
 @media(max-width:500px){#bfSpotify129Home{bottom:56px}#bfSpotify129Panel{bottom:112px}}
 @media(max-height:540px){#bfSpotify129Panel:not(.bfs130-quick){bottom:12px}}
+#bfSpotify132SearchForm{min-width:0;padding-bottom:10px;border-bottom:1px solid #333}#bfSpotify132SearchForm label{display:block;font-size:12px;font-weight:700;color:#eee;margin-bottom:6px}#bfSpotify132SearchForm .bfs129-entry button{display:flex;align-items:center;gap:4px;white-space:nowrap;padding-inline:8px}#bfSpotify132SearchForm input{width:0}#bfSpotify132SearchForm .bfs132-search-note{margin-top:6px;font-size:10.5px;color:#bcbcbc;line-height:1.4}#bfSpotify132SearchFallback{display:block;margin-top:6px;font-size:11px;color:#1ed760;text-decoration:underline}
 </style>
 <script id="bf-spotify129-script">
 (()=>{'use strict';
@@ -13628,6 +13673,9 @@ function toggle(){if(opened&&!minimized)minimize();else show();}
 function syncHost(){const inCover=!!cover?.open;home.hidden=inCover;const host=inCover?cover:document.body;if(panel.parentElement===host)return;endQuick();if(typeof host.moveBefore==='function'){try{host.moveBefore(panel,null);return;}catch{}}if(!active){host.append(panel);return;}if(!inCover){host.append(panel);message('O navegador pode reiniciar o player ao sair do editor.');}}
 launch.onclick=()=>{syncHost();toggle();};studio.onclick=()=>{syncHost();if(panel.parentElement!==cover){window.open(active?.url||'https://open.spotify.com/','_blank','noopener,noreferrer');return;}toggle();};
 $('bfSpotify129Min').onclick=minimize;$('bfSpotify129Close').onclick=()=>{close();syncHost();};form.onsubmit=e=>{e.preventDefault();const item=parse(input.value);if(!item){message('Cole um link válido de open.spotify.com ou uma URI Spotify.',true);return;}load(item);};
+const searchForm=$('bfSpotify132SearchForm'),searchInput=$('bfSpotify132Search'),searchFallback=$('bfSpotify132SearchFallback');
+searchForm.onsubmit=e=>{e.preventDefault();const q=searchInput.value.trim().slice(0,200);if(!q){searchInput.focus();return;}const url='https://open.spotify.com/search/'+encodeURIComponent(q);searchFallback.href=url;searchFallback.hidden=false;try{window.open(url,'_blank','popup,width=520,height=720,noopener,noreferrer');}catch{} };
+searchInput.addEventListener('input',()=>{searchFallback.hidden=true;});
 $('bfSpotify129Save').onclick=()=>{if(!active||favorites.some(f=>f.url===active.url))return;const name=prompt('Nome do favorito:',label(active));if(name===null)return;favorites.unshift({...active,name:name.trim().slice(0,100)||label(active)});favorites=favorites.slice(0,60);store();renderFavs();syncSave();};
 head.addEventListener('pointerdown',e=>{if(quick||e.button!==0||e.target.closest('button,a'))return;const r=panel.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};panel.style.left=r.left+'px';panel.style.top=r.top+'px';panel.style.bottom='auto';head.setPointerCapture(e.pointerId);});head.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;panel.style.left=e.clientX-drag.x+'px';panel.style.top=e.clientY-drag.y+'px';clampPosition();});for(const ev of ['pointerup','pointercancel','lostpointercapture'])head.addEventListener(ev,()=>drag=null);
 window.addEventListener('resize',()=>{if(quick)positionQuick();else clampPosition();});new MutationObserver(syncHost).observe(cover,{attributes:true,attributeFilter:['open']});cover.addEventListener('close',syncHost);
