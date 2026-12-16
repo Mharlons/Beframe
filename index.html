@@ -2324,12 +2324,19 @@
 #bfCoverStudio #bfMaskAdjust input[type=range],#bfCoverStudio #bfMwOpacity{grid-column:1/-1;margin:0}
 #bfCoverStudio #bfMaskUpload{display:none!important}
 </style>
+<style>
+html.bf131-locked body > :not(#bf131Gate):not(script):not(style){visibility:hidden!important;pointer-events:none!important}
+#bf131Gate{position:fixed;inset:0;z-index:2147483647;background:#f5f6f9;display:grid;place-items:center;padding:24px;color:#191e31;font-family:inherit;visibility:visible!important}#bf131Gate[hidden]{display:none!important}#bf131Gate .bf131Card{width:min(100%,410px);background:#fff;border:1px solid #dce0e8;border-radius:24px;padding:36px;box-shadow:0 16px 65px #191e3117;text-align:center}#bf131Gate h1{font-size:34px;letter-spacing:-2px;margin:0 0 8px}#bf131Gate p{font-size:14px;line-height:1.5;color:#626a80;margin:12px 0}#bf131Gate button{width:100%;border:1px solid #191e31;border-radius:12px;padding:12px;background:#e4e51b;color:#191e31;font:inherit;font-weight:800;cursor:pointer}#bf131Gate button[hidden]{display:none!important}#bf131SessionButton{display:inline-flex;align-items:center;gap:6px;max-width:min(240px,45vw);border:1px solid #dce0e8;background:white;color:#191e31;padding:7px 10px;border-radius:20px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}#bf131SessionLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bf131SessionButton[hidden]{display:none!important}
+</style>
+<script>document.documentElement.classList.add('bf131-locked');</script>
 </head>
 <body>
+<section id="bf131Gate" aria-label="Acesso corporativo" role="status"><div class="bf131Card"><div style="font-size:11px;font-weight:800;letter-spacing:2px;color:#656d81">BESIDE MEDIA · ÁREA INTERNA</div><h1>Beframe</h1><p id="bf131GateMessage">Validando sua sessão corporativa…</p><button type="button" id="bf131GateRetry" hidden>Entrar com conta corporativa</button><p style="font-size:11px">Acesso restrito a contas autorizadas pela empresa.</p></div></section>
+
 
 <div id="bfSpotify129Home"><button type="button" id="bfSpotify129Launch" title="Abrir painel Spotify" aria-label="Abrir painel Spotify" aria-expanded="false" aria-controls="bfSpotify129Panel"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="#1ED760"/><path d="M5.5 9Q12 6 18.8 10M6.7 13Q12 10.6 17.6 14M8 16.5Q12 14.7 16 17" fill="none" stroke="#121212" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
 <aside id="bfSpotify129Panel" aria-label="Painel Spotify" hidden>
- <header id="bfSpotify129Head"><div class="bfs129-brand"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="#1ED760"/><path d="M5.5 9Q12 6 18.8 10M6.7 13Q12 10.6 17.6 14M8 16.5Q12 14.7 16 17" fill="none" stroke="#121212" stroke-width="1.7" stroke-linecap="round"/></svg> <strong>Spotify</strong></div><div class="bfs129-controls"><a id="bfSpotify129External" href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer" title="Abrir Spotify em outra janela" aria-label="Abrir Spotify em outra janela">↗</a><button type="button" id="bfSpotify129Min" title="Minimizar sem fechar o player" aria-label="Minimizar">−</button><button type="button" id="bfSpotify129Close" title="Fechar e parar o player" aria-label="Fechar e parar">×</button></div></header>
+ <header id="bfSpotify129Head"><div class="bfs129-brand"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="#1ED760"/><path d="M5.5 9Q12 6 18.8 10M6.7 13Q12 10.6 17.6 14M8 16.5Q12 14.7 16 17" fill="none" stroke="#121212" stroke-width="1.7" stroke-linecap="round"/></svg> <strong>Spotify</strong></div><div class="bfs129-controls"><button type="button" id="bfSpotify130Expand" hidden title="Abrir painel completo" aria-label="Abrir painel completo">⤢</button><a id="bfSpotify129External" href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer" title="Abrir Spotify em outra janela" aria-label="Abrir Spotify em outra janela">↗</a><button type="button" id="bfSpotify129Min" title="Minimizar sem fechar o player" aria-label="Minimizar">−</button><button type="button" id="bfSpotify129Close" title="Fechar e parar o player" aria-label="Fechar e parar">×</button></div></header>
  <div class="bfs129-body">
   <div class="bfs129-hint">Seu som, seu ritmo. Cole um link do Spotify para ouvir aqui.</div>
   <form id="bfSpotify129Form"><label for="bfSpotify129Url">Link de música, álbum, playlist ou podcast</label><div class="bfs129-entry"><input id="bfSpotify129Url" type="text" placeholder="https://open.spotify.com/…" autocomplete="off" spellcheck="false" required><button type="submit">Abrir</button></div></form>
@@ -2351,9 +2358,10 @@
                 <span>Novidades</span>
             </button>
             <button type="button" id="bfMondayButton" aria-controls="bfMondayDialog" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Minhas demandas</span><span id="bfMondayDot" aria-hidden="true"></span></button>
-<button type="button" id="bfGoogleAccountButton" aria-haspopup="dialog" aria-controls="bfGoogleAccountDialog" aria-label="Conta Google">
+<button type="button" id="bf131SessionButton" hidden title="Sessão corporativa · clique para sair"><span aria-hidden="true" style="color:#138346">●</span><span id="bf131SessionLabel"></span><span aria-hidden="true">↗</span></button>
+            <button type="button" id="bfGoogleAccountButton" aria-haspopup="dialog" aria-controls="bfGoogleAccountDialog" aria-label="Conta Google">
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.36Z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.89 6.62-2.41l-3.24-2.51c-.9.6-2.04.96-3.38.96-2.61 0-4.82-1.76-5.61-4.13H3.04v2.59A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.39 13.91a6 6 0 0 1 0-3.82V7.5H3.04a10 10 0 0 0 0 9l3.35-2.59Z"/><path fill="#EA4335" d="M12 5.96c1.47 0 2.79.5 3.83 1.49l2.87-2.87A9.58 9.58 0 0 0 12 2a10 10 0 0 0-8.96 5.5l3.35 2.59C7.18 7.72 9.39 5.96 12 5.96Z"/></svg>
-                <span>Conta Google</span><span id="bfGoogleAccountDot" aria-hidden="true"></span>
+                <span>Google Drive</span><span id="bfGoogleAccountDot" aria-hidden="true"></span>
             </button>
         </div>
         <div class="logo-section">
@@ -2710,7 +2718,7 @@
             <div><strong>Créditos Magnific</strong><div id="bfCreditMini" style="font-size:12px;color:#646c83">Consumo estimado neste navegador</div></div><button type="button" id="bfCreditOpen" class="batch-action-btn">Ver consumo</button>
         </div>
         <div style="text-align:center; padding:24px 0 8px; color:#aaa; font-size:13px; font-weight:600; letter-spacing:.02em;">
-            Beframe by Beside Media © 2026 · V129
+            Beframe by Beside Media © 2026 · V131
         </div>
 
         <!-- Modal: Como funciona o Beframe -->
@@ -10919,12 +10927,12 @@
         function removeSelected(){if(!selected||locked()||saving||pending||drag)return;rememberStudio();const name=selected.name;if(drag?.l===selected){drag=null;canvas.style.cursor='grab';}layers=layers.filter(l=>l!==selected);selected=layers.at(-1)||null;sync();msg(`${name} removido da capa.`);}
         $('bfStudioRemove').onclick=removeSelected;
         // Remoção de fundo Magnific: somente a camada selecionada, via Worker protegido.
-        const aiUrl='https://beframe-magnific.mharlon-saramela.workers.dev/remove-background', tokenKey='bfStudioMagnificAccessV2';
+        const aiUrl='/api/beframe/magnific/remove-background', tokenKey='bfStudioMagnificAccessV2';
         const readStore=(store,key)=>{try{return window[store].getItem(key)||'';}catch{return '';}};
         const writeStore=(store,key,value)=>{try{if(value)window[store].setItem(key,value);else window[store].removeItem(key);}catch{}};
         // Acesso compartilhado predefinido a pedido do administrador. Público no HTML; nunca usar a chave Magnific aqui.
-        const defaultAiToken='BeFrame-BesideMedia-2026-Studio!84';
-        let aiToken=readStore('localStorage',tokenKey)||defaultAiToken;
+        const defaultAiToken='corporate-session-managed-by-server';
+        let aiToken=defaultAiToken;writeStore('localStorage',tokenKey,'');
         // Shared stock picker uses exactly the same access and editor state.
         window.bfStudioStockToken=()=>aiToken;
         window.bfStudioImportStock=async(file,title)=>{
@@ -10937,7 +10945,7 @@
         const aiResultCache=new WeakMap();
         
         function showAiSettings(){ $('bfStudioAiSettings').hidden=false; $('bfStudioAiToken').value=aiToken; }
-        $('bfStudioAiConfig').onclick=()=>{if($('bfStudioAiSettings').hidden)showAiSettings();else {$('bfStudioAiSettings').hidden=true;$('bfStudioAiToken').value='';}};
+        $('bfStudioAiConfig').onclick=()=>{msg('Acesso à Magnific vinculado à sessão corporativa. Se houver erro, procure o administrador.');}; $('bfStudioAiConfig').textContent='IA · acesso corporativo';
         $('bfStudioAiApply').onclick=()=>{try{const token=$('bfStudioAiToken').value.trim();if(token.length<32)throw new Error('Informe o código de acesso de pelo menos 32 caracteres (não a chave Magnific).');aiToken=token;writeStore('localStorage',tokenKey,aiToken);$('bfStudioAiSettings').hidden=true;$('bfStudioAiToken').value='';msg('Acesso salvo neste navegador.');if(selected)void aiRemoveBackground();}catch(e){msg(e.message);}};
         $('bfStudioAiForget').onclick=()=>{aiToken=defaultAiToken;writeStore('localStorage',tokenKey,'');$('bfStudioAiToken').value='';msg('Acesso padrão restaurado.');};
         async function aiRemoveBackground(){
@@ -10971,7 +10979,7 @@
                     if(!blob||blob.size>20*1024*1024)throw new Error('A imagem excede 20 MB após conversão. Use uma imagem menor.');
                     if(t!==session||!layers.includes(l))return;
                     msg('Magnific: removendo fundo… Continue editando a posição e o tamanho.');
-                    const response=await window.bfCreditFetch('background',3,aiUrl,{method:'POST',headers:{Authorization:'Bearer '+aiToken,'Content-Type':blob.type},body:blob,signal:controller.signal,redirect:'error'});
+                    const response=await window.bfCreditFetch('background',3,aiUrl,{method:'POST',headers:{'Content-Type':blob.type},body:blob,signal:controller.signal,redirect:'error'});
                     if(!response.ok){let error;try{error=(await response.json()).error;}catch{}if(response.status===401){aiToken='';writeStore('localStorage',tokenKey,'');if(t===session)showAiSettings();}throw new Error(error||`Falha no serviço (HTTP ${response.status}).`);}
                     msg('Recorte recebido. Aplicando sem alterar seus ajustes…');
                     const result=await response.blob();if(result.type!=='image/png')throw new Error('O serviço não retornou um PNG.');
@@ -11141,7 +11149,7 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id), dialog=$('bfStock'), results=$('bfStockResults'), status=$('bfStockStatus');
- const base='https://beframe-magnific.mharlon-saramela.workers.dev';
+ const base='/api/beframe/magnific';
  let dest=null, max=1, page=1, last=1, query=null, busy=false, selected=new Map(), shown=[], controller=null, ticket=0;
  const message=t=>status.textContent=t;
  let stockContext='',stockScroll=0,block=0,numberSignature='';
@@ -11171,7 +11179,7 @@
   const timeout=new AbortController(), timer=setTimeout(()=>timeout.abort(),90000);
   try{
    const send=path==='/stock/download'?((url,opts)=>window.bfCreditFetch('stock',null,url,opts)):fetch;
-   const r=await send(base+path,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(data),signal:timeout.signal});
+   const r=await send(base+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:timeout.signal});
    if(!r.ok){let detail='';try{detail=(await r.json()).error||'';}catch{}const error=Error(detail||`HTTP ${r.status}. Verifique se o Worker foi atualizado.`);error.status=r.status;throw error;}
    return binary?await r.blob():await r.json();
   }catch(e){if(e.name==='AbortError')throw Error('Tempo limite excedido. Tente novamente.');throw e;}finally{clearTimeout(timer);}
@@ -11415,7 +11423,7 @@
  <p id="bfGoogleAccountIdentity" role="status">Não conectado</p>
  <p>Uma única conta para importar imagens, editar documentos e salvar artes no Google Drive.</p>
  <div class="bf-google-actions"><button type="button" class="batch-action-btn" id="bfGoogleAccountLogin">Conectar conta Google</button><button type="button" class="batch-action-btn" id="bfGoogleAccountLogout" hidden>Sair da conta</button></div>
- <p id="bfGoogleAccountStatus" role="status" aria-live="polite"></p>
+ <p id="bfGoogleAccountStatus" role="status" aria-live="polite"></p><hr style="border:0;border-top:1px solid #e1e3e9;margin:14px 0"><div style="font-size:12px;font-weight:700">SESSÃO DO BEFRAME</div><p id="bf131DialogIdentity" style="overflow-wrap:anywhere;font-size:13px"></p><button type="button" class="batch-action-btn" id="bf131DialogLogout">Sair do Beframe</button>
 </dialog>
 <aside id="bfDriveTransfer" hidden aria-label="Envio ao Google Drive"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong>Google Drive</strong><button class="batch-action-btn" id="bfDriveTransferDismiss" type="button" hidden aria-label="Dispensar aviso">✕</button></div><div id="bfDriveTransferTitle"></div><progress id="bfDriveTransferProgress" max="1" value="0" aria-label="Progresso do envio"></progress><div id="bfDriveTransferStatus" role="status" aria-live="polite"></div><div class="bf-drive-row"><button class="batch-action-btn" id="bfDriveTransferDetails" type="button">Ver envio</button><button class="batch-action-btn bf-copy-prominent" id="bfDriveTransferCopy" type="button" hidden>Copiar link da pasta</button><a id="bfDriveTransferLink" target="_blank" rel="noopener noreferrer" hidden>Abrir pasta ↗</a></div></aside>
 <script>
@@ -11580,7 +11588,7 @@ function resetChoice(){$('bfDriveChoose').hidden=true;$('bfDriveFolderChoice').r
 async function destination(article){const root=await api('/files/'+ROOT,{fields:'id,name,mimeType,driveId,capabilities(canAddChildren)'});if(root.mimeType!==FOLDER)throw Error('Pasta principal inválida.');driveId=root.driveId||'';const {year,yy,month}=dateParts(),p=$('bfDrivePortal').value;const yf=await folder(ROOT,year);const dirs=await list(yf.id,`mimeType = ${qstr(FOLDER)}`);const aliases=portals[p].map(x=>norm(x+'_'+yy));const matches=dirs.filter(x=>aliases.includes(norm(x.name)));let pf;if(matches.length===1)pf=matches[0];else{const key=year+'|'+p;const select=$('bfDriveFolderChoice');if(choiceKey===key&&!$('bfDriveChoose').hidden&&select.value)pf=dirs.find(x=>x.id===select.value);if(!pf){if(!dirs.length)throw Error('Nenhuma pasta de portal encontrada no ano '+year+'.');select.replaceChildren();opt(select,'','Escolha uma pasta…');(matches.length?matches:dirs).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).forEach(x=>opt(select,x.id,x.name));choiceKey=key;$('bfDriveChoose').hidden=false;throw Error('Não foi possível identificar uma pasta única do portal. Selecione a pasta correta e clique em Salvar novamente.');}}const monthDirs=await list(pf.id,`mimeType = ${qstr(FOLDER)}`);const monthMatches=monthDirs.filter(x=>norm(x.name)===norm(month));if(monthMatches.length>1)throw Error('Há mais de uma pasta correspondente ao mês. Confira no Drive.');let mf=monthMatches[0];if(!mf){if(!confirm(`A pasta ${month} não existe em ${pf.name}. Deseja criá-la?`))throw Error('Envio cancelado. Nenhum arquivo enviado.');mf=await folder(pf.id,month,true);}const actualPath=`${root.name} / ${yf.name} / ${pf.name} / ${mf.name} / ${article}`;$('bfDrivePath').textContent=actualPath;if(!confirm('Confirma o destino das imagens?\n'+actualPath))throw Error('Envio cancelado. Nenhum arquivo enviado.');return folder(mf.id,article,true);}
 async function upload(parent,name,blob,existing){const boundary='beframe_'+crypto.randomUUID().replace(/-/g,'');const meta=existing?{name}:{name,parents:[parent],mimeType:'image/jpeg'};const body=new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: image/jpeg\r\n\r\n`,blob,`\r\n--${boundary}--\r\n`]);const url=UPLOAD+'/files'+(existing?'/'+encodeURIComponent(existing.id):'')+'?'+new URLSearchParams({uploadType:'multipart',supportsAllDrives:'true',fields:'id,name,size'});const result=await googleCall(url,{method:existing?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});if(!result.id||result.name!==name||(result.size!=null&&Number(result.size)!==blob.size))throw Error('O Drive não confirmou o arquivo '+name+'. Confira a pasta.');return result;}
 function disconnect(revoke=true){const old=token;token='';expires=0;account='';authClient='';if(revoke&&old&&window.google?.accounts?.oauth2)try{google.accounts.oauth2.revoke(old,()=>{});}catch{}controls();}
-$('bfDriveConnect').onclick=()=>{const id=$('bfDriveClient').value.trim();if(!/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(id)){msg('Informe o ID do cliente OAuth de aplicativo da Web.');$('bfDriveConfig').hidden=false;return;}if(!window.google?.accounts?.oauth2){msg('Autenticação Google ainda não carregada.');return;}const hadAccount=valid();disconnect(false);remember(id);authBusy=true;controls();msg('Autorize o acesso na janela do Google.');try{const client=google.accounts.oauth2.initTokenClient({client_id:id,scope:SCOPE,include_granted_scopes:false,callback:async response=>{try{if(response.error)throw Error(response.error_description||response.error);if(!response.access_token||!google.accounts.oauth2.hasGrantedAllScopes(response,SCOPE))throw Error('A permissão de Drive não foi concedida.');token=response.access_token;expires=Date.now()+Math.max(0,Number(response.expires_in||3600)-60)*1000;authClient=id;const data=await googleCall(API+'/about?fields=user(displayName,emailAddress)');account=data.user?.emailAddress||data.user?.displayName||'';await api('/files/'+ROOT,{fields:'id,name'});$('bfDriveConfig').hidden=true;msg('Conta conectada. Confira o artigo, portal, ano e mês e salve as imagens.');}catch(e){disconnect(false);msg(e.message);}finally{authBusy=false;controls();}},error_callback:e=>{authBusy=false;msg('Autenticação não concluída: '+(e.type||'janela fechada'));controls();}});client.requestAccessToken({prompt:hadAccount?'select_account':''});}catch(e){authBusy=false;controls();msg(e.message);}};
+$('bfDriveConnect').onclick=()=>{const id=$('bfDriveClient').value.trim();if(!/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(id)){msg('Informe o ID do cliente OAuth de aplicativo da Web.');$('bfDriveConfig').hidden=false;return;}if(!window.google?.accounts?.oauth2){msg('Autenticação Google ainda não carregada.');return;}const hadAccount=valid();disconnect(false);remember(id);authBusy=true;controls();msg('Autorize o acesso na janela do Google.');try{const client=google.accounts.oauth2.initTokenClient({client_id:id,scope:SCOPE,include_granted_scopes:false,callback:async response=>{try{if(response.error)throw Error(response.error_description||response.error);if(!response.access_token||!google.accounts.oauth2.hasGrantedAllScopes(response,SCOPE))throw Error('A permissão de Drive não foi concedida.');token=response.access_token;expires=Date.now()+Math.max(0,Number(response.expires_in||3600)-60)*1000;authClient=id;const data=await googleCall(API+'/about?fields=user(displayName,emailAddress)');account=await window.bf131CheckDriveAccount(data.user?.emailAddress);await api('/files/'+ROOT,{fields:'id,name'});$('bfDriveConfig').hidden=true;msg('Conta conectada. Confira o artigo, portal, ano e mês e salve as imagens.');}catch(e){disconnect(false);msg(e.message);}finally{authBusy=false;controls();}},error_callback:e=>{authBusy=false;msg('Autenticação não concluída: '+(e.type||'janela fechada'));controls();}});client.requestAccessToken({prompt:hadAccount?'select_account':'',hint:window.bf131Identity?.email||''});}catch(e){authBusy=false;controls();msg(e.message);}};
 // Google Docs: mesma sessão OAuth, sem expor o token nem ampliar o escopo Drive.
 window.bfDocsSession=()=>({valid:valid(),account:valid()?account:''});
 window.bfDocsCall=async(id,batch)=>{
@@ -11666,11 +11674,11 @@ window.bfPdfDriveAuthorize=async(purpose="images")=>{
      try{
       if(r.error||!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))throw Error(r.error_description||r.error||'Permissão não concedida.');
       token=r.access_token;expires=Date.now()+Math.max(0,Number(r.expires_in||3600)-60)*1000;authClient=id;
-      const data=await googleCall(API+'/about?fields=user(displayName,emailAddress)');account=data.user?.emailAddress||data.user?.displayName||'';
+      const data=await googleCall(API+'/about?fields=user(displayName,emailAddress)');account=await window.bf131CheckDriveAccount(data.user?.emailAddress);
       authBusy=false;loading=false;controls();finish(true);
      }catch(e){disconnect(false);fail(e);}
     },error_callback:fail});
-    client.requestAccessToken({prompt:'select_account'});
+    client.requestAccessToken({prompt:'select_account',hint:window.bf131Identity?.email||''});
    }catch(e){fail(e);}
   };
   d.showModal();loadGIS().then(()=>{if(!finished){connect.disabled=false;status.textContent=purpose==='docs'?'Selecione a conta com acesso ao documento.':'Selecione a conta com acesso às imagens.';}}).catch(e=>{if(!finished){status.textContent=e.message;}});
@@ -11747,11 +11755,11 @@ $('bfGoogleAccountLogin').onclick=()=>{
    try{
     if(r.error||!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))throw Error(r.error_description||r.error||'Permissão não concedida.');
     token=r.access_token;expires=Date.now()+Math.max(0,Number(r.expires_in||3600)-60)*1000;authClient=id;
-    const data=await googleCall(API+'/about?fields=user(displayName,emailAddress)');account=data.user?.emailAddress||data.user?.displayName||'';
+    const data=await googleCall(API+'/about?fields=user(displayName,emailAddress)');account=await window.bf131CheckDriveAccount(data.user?.emailAddress);
     authBusy=false;accountStatus='Conta conectada. Você já pode usar o Google Drive e o Google Docs.';controls();
    }catch(e){fail(e);}
   },error_callback:fail});
-  client.requestAccessToken({prompt:'select_account'});
+  client.requestAccessToken({prompt:'select_account',hint:window.bf131Identity?.email||''});
  }catch(e){fail(e);}
 };
 $('bfGoogleAccountLogout').onclick=()=>{if(busy||authBusy)return;accountStatus='Conta desconectada do BeFrame.';disconnect();};
@@ -12627,7 +12635,7 @@ dialog[open] > #bfQuality{right:max(18px,4vw);bottom:max(18px,6vh)}
   alphaScan.width=0;alphaScan.height=0;c.width=0;c.height=0;
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),125000);let output;
   try{
-   const r=await window.bfCreditFetch('quality',Math.max(iw,ih)<=900?50:65,'https://beframe-magnific.mharlon-saramela.workers.dev/upscale-precision?mode=photo',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'image/png'},body:b,signal:controller.signal,redirect:'error'});
+   const r=await window.bfCreditFetch('quality',Math.max(iw,ih)<=900?50:65,'/api/beframe/magnific/upscale-precision?mode=photo',{method:'POST',headers:{'Content-Type':'image/png'},body:b,signal:controller.signal,redirect:'error'});
    if(!r.ok){let message;try{message=(await r.json()).error;}catch{}throw Error(message||`HTTP ${r.status}. Verifique o Worker e os créditos.`);}
    output=await fromBlob(await r.blob());
   }catch(e){if(e.name==='AbortError')throw Error('Tempo limite. A chamada pode ter consumido créditos; confira o painel antes de repetir.');throw e;}finally{clearTimeout(timeout);}
@@ -12995,6 +13003,8 @@ for(const [id,minWide,minNarrow,maxCols] of [['bfStudioPeople',125,105,8],['bfSt
     'use strict';
     // V77: posicionamento adaptativo sem colisões com painéis fixos; IDs estáveis.
     const features=[
+        {id:"v131-corporate-session",version:"V131",scope:"bfGoogleAccountButton",target:"bf131SessionButton",title:"Sessão corporativa",copy:"O acesso ao Beframe agora depende de uma sessão corporativa validada pelo servidor. Conecte o Drive com a mesma conta."},
+        {id:"v130-spotify-hover",version:"V130",scope:"bfSpotify129Home",target:"bfSpotify129Launch",title:"Spotify ao passar o mouse",copy:"Com um player carregado e minimizado, passe o mouse sobre o ícone para acessar os controles do Spotify sem abrir o painel completo."},
         {id:"v129-spotify",version:"V129",scope:"bfSpotify129Home",target:"bfSpotify129Launch",title:"Seu Spotify no Beframe",copy:"Abra o painel flutuante, cole um link do Spotify e salve favoritos neste navegador. Minimize sem fechar o player."},
         {id:"v128-docs-logo",version:"V128",scope:"bfDocsDialog",target:"bfDocsAnalyze",title:"Logos não são sugestões de imagem",copy:"Links de logos e ícones de aplicativos são ignorados na nomenclatura. Códigos indevidos já existentes aparecem na conferência antes da remoção."},
         {id:"v127-refine",version:"V127",scope:"bfCoverStudio",target:"bfMwRandom",title:"Grafismos refinados",copy:"Curvas completas, contornos suaves e composições com melhor acabamento nos oito portais mais recentes."},
@@ -13524,11 +13534,20 @@ html:has(#bfCoverStudio[open]),body:has(#bfCoverStudio[open]){overflow:hidden;ov
 #bfSpotify129Panel *{box-sizing:border-box}#bfSpotify129Head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid #333;cursor:grab;touch-action:none;flex:none;background:#202020}#bfSpotify129Head:active{cursor:grabbing}.bfs129-brand,.bfs129-controls{display:flex;align-items:center;gap:7px}.bfs129-brand strong{font-size:15px}#bfSpotify129Panel button,#bfSpotify129Panel input,#bfSpotify129Panel a{font:inherit}#bfSpotify129Panel button{cursor:pointer}#bfSpotify129Panel .bfs129-controls button,#bfSpotify129Panel .bfs129-controls a{display:grid;place-items:center;width:28px;height:28px;color:#eee;border:0;border-radius:6px;background:transparent;text-decoration:none;font-size:20px;line-height:1;padding:0}#bfSpotify129Panel .bfs129-controls button:hover,#bfSpotify129Panel .bfs129-controls a:hover{background:#444}
 #bfSpotify129Panel .bfs129-body{padding:12px;overflow:auto;overscroll-behavior:contain;min-height:0;display:grid;gap:10px}.bfs129-hint,.bfs129-footer{font-size:12px;line-height:1.4;color:#bcbcbc}.bfs129-footer{border-top:1px solid #333;padding-top:9px}.bfs129-footer a{color:#1ed760!important;text-decoration:underline}#bfSpotify129Form label{display:block;font-size:11px;color:#c9c9c9;margin-bottom:5px}.bfs129-entry{display:flex;gap:6px;min-width:0}.bfs129-entry input{flex:1;min-width:0;border:1px solid #4b4b4b;background:#282828;color:#fff;border-radius:7px;padding:9px;font-size:12px!important;outline-color:#1ed760}.bfs129-entry button{border:0;border-radius:7px;background:#1ed760;color:#101010;padding:7px 12px;font-weight:700!important;font-size:12px!important}#bfSpotify129Status{font-size:12px;color:#c7c7c7;line-height:1.3}#bfSpotify129Status:empty{display:none}#bfSpotify129Status[data-error="true"]{color:#ff9c9c}#bfSpotify129Player{width:100%;min-width:0;line-height:0}#bfSpotify129Player iframe{width:100%;border:0;border-radius:12px;display:block}#bfSpotify129Save{width:100%;border:1px solid #555;background:#292929;border-radius:7px;color:#fff;padding:7px;font-size:12px!important}.bfs129-favhead{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #333;padding-top:8px;font-size:12px}.bfs129-favhead small{color:#aaa;font-size:10px}#bfSpotify129Favs{display:grid;gap:5px;max-height:125px;overflow:auto}.bfs129-favrow{display:flex;gap:4px;min-width:0}.bfs129-favrow button{border:0;background:#292929;color:#eee;border-radius:6px;padding:7px;font-size:12px!important}.bfs129-favrow button:first-child{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bfs129-favrow button:hover{background:#414141}.bfs129-empty{font-size:12px;color:#a6a6a6}
 @media(max-height:540px){#bfSpotify129Panel{max-height:calc(100dvh - 24px);bottom:12px}}@media(max-width:500px){#bfSpotify129Home{left:10px;bottom:10px}#bfSpotify129Panel{left:10px;bottom:66px}}
+/* V130: separate launch button from credit badge; quick view reuses the active embed. */
+#bfSpotify129Home{bottom:64px}#bfSpotify129Panel{bottom:122px}
+#bfSpotify129Panel.bfs130-quick{visibility:visible;pointer-events:auto;transform:none;left:var(--bf130-x,12px)!important;top:var(--bf130-y,12px)!important;bottom:auto!important;width:min(344px,calc(100vw - 16px));max-height:calc(100dvh - 16px);border-radius:13px}
+#bfSpotify129Panel.bfs130-quick #bfSpotify129Head{cursor:default;touch-action:auto;padding:7px 10px}
+#bfSpotify129Panel.bfs130-quick .bfs129-body{padding:8px;gap:0}
+#bfSpotify129Panel.bfs130-quick .bfs129-body>:not(#bfSpotify129Player),#bfSpotify129Panel.bfs130-quick #bfSpotify129Min,#bfSpotify129Panel.bfs130-quick #bfSpotify129Close{display:none!important}
+#bfSpotify129Panel.bfs130-quick #bfSpotify129Player iframe{border-radius:8px}
+@media(max-width:500px){#bfSpotify129Home{bottom:56px}#bfSpotify129Panel{bottom:112px}}
+@media(max-height:540px){#bfSpotify129Panel:not(.bfs130-quick){bottom:12px}}
 </style>
 <script id="bf-spotify129-script">
 (()=>{'use strict';
 const $=id=>document.getElementById(id), panel=$('bfSpotify129Panel'),home=$('bfSpotify129Home'),launch=$('bfSpotify129Launch'),studio=$('bfSpotify129Studio'),cover=$('bfCoverStudio'),form=$('bfSpotify129Form'),input=$('bfSpotify129Url'),player=$('bfSpotify129Player'),status=$('bfSpotify129Status'),saveRow=$('bfSpotify129SaveRow'),favBox=$('bfSpotify129Favs'),head=$('bfSpotify129Head'),external=$('bfSpotify129External');
-const KEY='beframe.spotify.favorites.v129';let favorites=[],active=null,opened=false,minimized=false,drag=null;
+const KEY='beframe.spotify.favorites.v129';let favorites=[],active=null,opened=false,minimized=false,drag=null,quick=false,quickAnchor=null,quickTimer=null;
 function parse(raw){raw=String(raw||'').trim();let m=raw.match(/^spotify:(track|album|playlist|artist|episode|show):([A-Za-z0-9]{22})$/);if(!m){try{const u=new URL(raw);if(u.protocol!=='https:'||u.hostname!=='open.spotify.com'||u.port||u.username||u.password)return null;m=u.pathname.match(/^\/(?:intl-[a-zA-Z-]+\/)?(?:embed\/)?(track|album|playlist|artist|episode|show)\/([A-Za-z0-9]{22})\/?$/);}catch{return null;}}if(!m)return null;return {type:m[1],id:m[2],url:'https://open.spotify.com/'+m[1]+'/'+m[2]};}
 try{const saved=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(saved))favorites=saved.slice(0,60).map(f=>{const item=parse(f?.url);return item?{...item,name:String(f.name||'').slice(0,100)}:null;}).filter(Boolean);}catch{}
 function store(){try{localStorage.setItem(KEY,JSON.stringify(favorites));}catch{message('Não foi possível salvar neste navegador.',true);}}
@@ -13538,19 +13557,42 @@ function renderFavs(){favBox.replaceChildren();if(!favorites.length){const empty
 function syncSave(){$('bfSpotify129Save').disabled=!!active&&favorites.some(f=>f.url===active.url);$('bfSpotify129Save').textContent=$('bfSpotify129Save').disabled?'✓ Salvo nos favoritos':'＋ Salvar nos favoritos';}
 function load(item){if(active?.url===item.url&&player.firstElementChild){message();return;}active=item;input.value=item.url;message();const frame=document.createElement('iframe');frame.title='Spotify — '+label(item);frame.setAttribute('allow','autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');frame.setAttribute('allowfullscreen','');frame.setAttribute('referrerpolicy','strict-origin-when-cross-origin');frame.src='https://open.spotify.com/embed/'+item.type+'/'+item.id+'?utm_source=generator&theme=0';frame.height=['track','episode'].includes(item.type)?'152':'352';player.replaceChildren(frame);player.hidden=false;saveRow.hidden=false;external.href=item.url;syncSave();}
 function clampPosition(){if(!panel.style.left||!panel.style.top||panel.hidden||minimized)return;const w=panel.offsetWidth,h=panel.offsetHeight;panel.style.left=Math.max(8,Math.min(parseFloat(panel.style.left)||8,innerWidth-w-8))+'px';panel.style.top=Math.max(8,Math.min(parseFloat(panel.style.top)||8,innerHeight-h-8))+'px';}
-function syncButtons(){for(const b of [launch,studio])b?.setAttribute('aria-expanded',String(opened&&!minimized));}
-function show(){opened=true;minimized=false;panel.hidden=false;panel.classList.remove('bfs129-minimized');syncButtons();clampPosition();}
-function minimize(){if(!opened)return;minimized=true;panel.classList.add('bfs129-minimized');syncButtons();}
-function close(){opened=false;minimized=false;panel.hidden=true;panel.classList.remove('bfs129-minimized');player.replaceChildren();player.hidden=true;saveRow.hidden=true;active=null;external.href='https://open.spotify.com/';message();syncButtons();}
+function syncButtons(){for(const b of [launch,studio])b?.setAttribute('aria-expanded',String(opened&&(!minimized||quick)));}
+function cancelQuickTimer(){clearTimeout(quickTimer);quickTimer=null;}
+function endQuick(){cancelQuickTimer();if(!quick)return;quick=false;quickAnchor=null;panel.classList.remove('bfs130-quick');$('bfSpotify130Expand').hidden=true;syncButtons();}
+function positionQuick(){if(!quick||!quickAnchor)return;const a=quickAnchor.getBoundingClientRect(),w=panel.offsetWidth,h=panel.offsetHeight;let x=a.left,y=a.top-h-8;if(y<8)y=a.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,innerHeight-h-8);panel.style.setProperty('--bf130-x',Math.max(8,Math.min(x,innerWidth-w-8))+'px');panel.style.setProperty('--bf130-y',y+'px');}
+function startQuick(anchor){cancelQuickTimer();if(!active||!opened||!minimized||!player.firstElementChild)return;if(cover.open&&panel.parentElement!==cover)return;if(!cover.open&&panel.parentElement!==document.body)return;quick=true;quickAnchor=anchor;panel.classList.add('bfs130-quick');$('bfSpotify130Expand').hidden=false;positionQuick();syncButtons();}
+function scheduleQuickEnd(e){const keyboard=e?.type==='focusout'||e?.type==='blur';cancelQuickTimer();if(quick)quickTimer=setTimeout(()=>{if(panel.matches(':hover')||quickAnchor?.matches(':hover')||(keyboard&&panel.contains(document.activeElement)))return;endQuick();},260);}
+for(const b of [launch,studio]){b.addEventListener('pointerenter',()=>startQuick(b));b.addEventListener('pointerleave',scheduleQuickEnd);b.addEventListener('focus',()=>startQuick(b));b.addEventListener('blur',scheduleQuickEnd);}
+panel.addEventListener('pointerenter',cancelQuickTimer);panel.addEventListener('pointerleave',scheduleQuickEnd);panel.addEventListener('focusout',scheduleQuickEnd);
+$('bfSpotify130Expand').onclick=()=>show();
+function show(){endQuick();opened=true;minimized=false;panel.hidden=false;panel.classList.remove('bfs129-minimized');syncButtons();clampPosition();}
+function minimize(){endQuick();if(!opened)return;minimized=true;panel.classList.add('bfs129-minimized');syncButtons();}
+function close(){endQuick();opened=false;minimized=false;panel.hidden=true;panel.classList.remove('bfs129-minimized');player.replaceChildren();player.hidden=true;saveRow.hidden=true;active=null;external.href='https://open.spotify.com/';message();syncButtons();}
 function toggle(){if(opened&&!minimized)minimize();else show();}
 // Native modal dialogs are in the top layer. Atomic move preserves the embedded player when supported.
-function syncHost(){const inCover=!!cover?.open;home.hidden=inCover;const host=inCover?cover:document.body;if(panel.parentElement===host)return;if(typeof host.moveBefore==='function'){try{host.moveBefore(panel,null);return;}catch{}}if(!active){host.append(panel);return;}if(!inCover){host.append(panel);message('O navegador pode reiniciar o player ao sair do editor.');}}
+function syncHost(){const inCover=!!cover?.open;home.hidden=inCover;const host=inCover?cover:document.body;if(panel.parentElement===host)return;endQuick();if(typeof host.moveBefore==='function'){try{host.moveBefore(panel,null);return;}catch{}}if(!active){host.append(panel);return;}if(!inCover){host.append(panel);message('O navegador pode reiniciar o player ao sair do editor.');}}
 launch.onclick=()=>{syncHost();toggle();};studio.onclick=()=>{syncHost();if(panel.parentElement!==cover){window.open(active?.url||'https://open.spotify.com/','_blank','noopener,noreferrer');return;}toggle();};
 $('bfSpotify129Min').onclick=minimize;$('bfSpotify129Close').onclick=()=>{close();syncHost();};form.onsubmit=e=>{e.preventDefault();const item=parse(input.value);if(!item){message('Cole um link válido de open.spotify.com ou uma URI Spotify.',true);return;}load(item);};
 $('bfSpotify129Save').onclick=()=>{if(!active||favorites.some(f=>f.url===active.url))return;const name=prompt('Nome do favorito:',label(active));if(name===null)return;favorites.unshift({...active,name:name.trim().slice(0,100)||label(active)});favorites=favorites.slice(0,60);store();renderFavs();syncSave();};
-head.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button,a'))return;const r=panel.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};panel.style.left=r.left+'px';panel.style.top=r.top+'px';panel.style.bottom='auto';head.setPointerCapture(e.pointerId);});head.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;panel.style.left=e.clientX-drag.x+'px';panel.style.top=e.clientY-drag.y+'px';clampPosition();});for(const ev of ['pointerup','pointercancel','lostpointercapture'])head.addEventListener(ev,()=>drag=null);
-window.addEventListener('resize',clampPosition);new MutationObserver(syncHost).observe(cover,{attributes:true,attributeFilter:['open']});cover.addEventListener('close',syncHost);
-panel.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();minimize();(cover.open?studio:launch).focus({preventScroll:true});}});panel.addEventListener('wheel',e=>e.stopPropagation());renderFavs();syncHost();syncButtons();
+head.addEventListener('pointerdown',e=>{if(quick||e.button!==0||e.target.closest('button,a'))return;const r=panel.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};panel.style.left=r.left+'px';panel.style.top=r.top+'px';panel.style.bottom='auto';head.setPointerCapture(e.pointerId);});head.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;panel.style.left=e.clientX-drag.x+'px';panel.style.top=e.clientY-drag.y+'px';clampPosition();});for(const ev of ['pointerup','pointercancel','lostpointercapture'])head.addEventListener(ev,()=>drag=null);
+window.addEventListener('resize',()=>{if(quick)positionQuick();else clampPosition();});new MutationObserver(syncHost).observe(cover,{attributes:true,attributeFilter:['open']});cover.addEventListener('close',syncHost);
+panel.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();minimize();(cover.open?studio:launch).focus({preventScroll:true});endQuick();}});panel.addEventListener('wheel',e=>e.stopPropagation());renderFavs();syncHost();syncButtons();
+})();
+</script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), gate=$('bf131Gate'), message=$('bf131GateMessage'), retry=$('bf131GateRetry');
+let pending=null;window.bf131Identity=null;
+function lock(text){window.bf131Identity=null;document.documentElement.classList.add('bf131-locked');gate.hidden=false;message.textContent=text;retry.hidden=false;retry.focus();}
+function unlock(identity){window.bf131Identity=Object.freeze({email:identity.email.toLowerCase()});$('bf131SessionLabel').textContent=identity.email;$('bf131SessionButton').title='Sessão corporativa: '+identity.email+' · clique para sair';$('bf131SessionButton').hidden=false;$('bf131DialogIdentity').textContent=identity.email;gate.hidden=true;document.documentElement.classList.remove('bf131-locked');}
+function check(){if(pending)return pending;pending=(async()=>{try{const r=await fetch('/api/beframe/session',{credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json'}});if(!r.ok||!(r.headers.get('content-type')||'').includes('application/json'))throw Error();const j=await r.json();if(j.authenticated!==true||typeof j.email!=='string'||!j.email.includes('@'))throw Error();if(window.bf131Identity&&window.bf131Identity.email!==j.email.toLowerCase()){location.reload();return null;}unlock(j);return window.bf131Identity;}catch{lock('Sessão indisponível ou expirada. Abra o endereço corporativo protegido pelo Cloudflare e entre com sua conta.');return null;}finally{pending=null;}})();return pending;}
+window.bf131SessionReady=check();
+window.bf131CheckDriveAccount=async email=>{const id=await check();const actual=String(email||'').trim().toLowerCase();if(!id||actual!==id.email)throw Error('Use a mesma conta corporativa da sessão do Beframe para conectar o Google Drive.');return actual;};
+retry.onclick=()=>location.reload();
+function logout(){if(!confirm('Sair do Beframe? Salve o trabalho antes de encerrar a sessão.'))return;lock('Encerrando a sessão…');location.replace('/cdn-cgi/access/logout');}
+$('bf131SessionButton').onclick=logout;$('bf131DialogLogout').onclick=logout;
+window.addEventListener('focus',()=>{void check();});setInterval(()=>{void check();},60000);
 })();
 </script>
 </body>
